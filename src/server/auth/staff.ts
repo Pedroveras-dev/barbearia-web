@@ -60,7 +60,7 @@ async function withStaffLock<T>(
 /** Target user of the actor's shop; a user of another shop behaves as missing. */
 async function findTarget(tx: Executor, actor: AuthSession, targetUserId: string) {
   const [target] = await tx
-    .select({ id: users.id, role: users.role, active: users.active })
+    .select({ id: users.id, username: users.username, role: users.role, active: users.active })
     .from(users)
     .where(and(eq(users.shopId, actor.shopId), sql`${users.id}::text = ${targetUserId}`));
   if (!target) throw new StaffFailure(fail("not_found", NOT_FOUND));
@@ -115,7 +115,7 @@ export async function issueBarberReset(actor: AuthSession, targetUserId: string,
     if (target.role !== "barber" || !target.active) throw new StaffFailure(fail("forbidden", FORBIDDEN));
     const code = await issuePasswordToken(tx, { shopId: actor.shopId, userId: target.id, purpose: "recovery", now });
     await appendAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "password_token.issued", targetUserId: target.id, reason: "recovery", at: now });
-    return code;
+    return { username: target.username, ...code };
   });
 }
 

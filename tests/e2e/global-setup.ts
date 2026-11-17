@@ -1,9 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
+
+import { hash, type Algorithm } from "@node-rs/argon2";
 
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import type { TestProject } from "vitest/node";
 
 import { resolveTestDatabaseUrl } from "../integration/test-database";
 
@@ -15,7 +19,7 @@ export const E2E_ROOT_DOMAIN = "barbearia.test";
  * with shops A and B, so the real proxy and routing are exercised over HTTP.
  * Requires `npm run build` first.
  */
-export default async function globalSetup(): Promise<() => Promise<void>> {
+export default async function globalSetup(project: TestProject): Promise<() => Promise<void>> {
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run `npm run build` before the e2e tests");
   const databaseUrl = resolveTestDatabaseUrl();
 
@@ -26,6 +30,20 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await pool.query(
       "INSERT INTO shops (slug, name) VALUES ('a', 'Barbearia A (fictícia)'), ('b', 'Barbearia B (fictícia)')",
     );
+    // Test credentials are random per run: nothing reusable is committed.
+    const passwords = { ownerA: newPassword(), barberA: newPassword(), ownerB: newPassword() };
+    for (const [slug, username, role, password] of [
+      ["a", "dono", "owner", passwords.ownerA],
+      ["a", "barbeiro", "barber", passwords.barberA],
+      ["b", "dono", "owner", passwords.ownerB],
+    ] as const) {
+      const passwordHash = await hash(password, { algorithm: 2 as Algorithm, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
+      await pool.query(
+        "INSERT INTO users (shop_id, username, role, password_hash) SELECT id, $2, $3, $4 FROM shops WHERE slug = $1",
+        [slug, username, role, passwordHash],
+      );
+    }
+    project.provide("passwords", passwords);
   } finally {
     await pool.end();
   }
@@ -39,6 +57,16 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   return async () => {
     server.kill("SIGTERM");
   };
+}
+
+function newPassword(): string {
+  return `${randomBytes(12).toString("base64url")} ${randomBytes(6).toString("hex")}`;
+}
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    passwords: { ownerA: string; barberA: string; ownerB: string };
+  }
 }
 
 function waitForReady(server: ChildProcess): Promise<void> {

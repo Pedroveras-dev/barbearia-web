@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getPlatformEnv } from "@/lib/env";
+import { getAuthConfig } from "@/server/auth/config";
+import { sessionCookieName } from "@/server/auth/cookie";
+import { checkSession } from "@/server/auth/sessions";
+import type { ShopId } from "@/server/db/shop-id";
 import { getShopByHost } from "@/server/tenant/resolve";
 import { decideRoute } from "@/server/tenant/routing";
 
@@ -24,7 +28,41 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const shop = await getShopByHost(decision.host, PLATFORM_ROOT_DOMAIN);
   if (!shop) return reject(404);
 
+  if (isProtectedPath(request.nextUrl.pathname)) {
+    const gate = await gateProtected(request, shop.id);
+    if (gate) return gate;
+  }
+
   return withVaryHost(NextResponse.rewrite(internalUrl(request, decision.rewritePath)));
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return pathname === "/painel" || pathname.startsWith("/painel/");
+}
+
+/**
+ * Protected area: answers with real status codes (303 to the login page, 403
+ * for a session of another shop) before rendering. This is not the
+ * authorization itself: pages and actions re-check the session next to the
+ * data. Here user activity is recorded (`touch`), except for automatic
+ * prefetches, so background requests never keep a session alive.
+ */
+async function gateProtected(request: NextRequest, shopId: ShopId): Promise<NextResponse | null> {
+  const token = request.cookies.get(sessionCookieName(getAuthConfig()))?.value;
+  const check = await checkSession(token, shopId, new Date(), { touch: !isPrefetch(request) });
+  if (check.status === "foreign") return reject(403);
+  if (check.status === "valid") return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return null; // Server Actions refuse on their own.
+  const path = check.status === "ended" ? "/entrar?motivo=sessao-expirada" : "/entrar";
+  // Built on request.url (same origin Next compares with), which Next turns into a
+  // relative Location, so the browser stays on the public host it used (verified by HTTP test).
+  const location = new URL(path, request.url).toString();
+  return withVaryHost(new NextResponse(null, { status: 303, headers: { location, "cache-control": "no-store" } }));
+}
+
+function isPrefetch(request: NextRequest): boolean {
+  const purpose = `${request.headers.get("sec-purpose") ?? ""} ${request.headers.get("purpose") ?? ""}`;
+  return request.headers.has("next-router-prefetch") || purpose.includes("prefetch");
 }
 
 /**
@@ -45,8 +83,10 @@ function internalUrl(request: NextRequest, pathname: string): URL {
   return target;
 }
 
-function reject(status: 400 | 404): NextResponse {
-  const body = status === 400 ? "Requisição inválida" : "Página não encontrada";
+const REJECT_BODY = { 400: "Requisição inválida", 403: "Acesso negado", 404: "Página não encontrada" } as const;
+
+function reject(status: keyof typeof REJECT_BODY): NextResponse {
+  const body = REJECT_BODY[status];
   return withVaryHost(
     new NextResponse(body, {
       status,

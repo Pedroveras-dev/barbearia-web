@@ -1,0 +1,96 @@
+"use client";
+
+import { barberResetAction, createBarberAction, deactivateAction, revokeSessionsAction } from "../actions";
+import type { ActionResult } from "../contracts";
+import { ActionForm, useActionForm } from "./action-form";
+import { FormMessage, SubmitButton, TextField } from "./form-parts";
+
+export type StaffRow = { id: string; username: string; role: "owner" | "barber"; active: boolean; hasPassword: boolean };
+type IssuedCode = ActionResult<{ username: string; code: string; expiresAt: string }>;
+
+/** Owner-only UI. Hiding it from barbers is cosmetic: every action is authorized on the server. */
+export function StaffManager({ members, currentUserId }: { members: StaffRow[]; currentUserId: string }) {
+  const { state: created, pending, formProps } = useActionForm(createBarberAction);
+  return (
+    <section aria-labelledby="equipe" className="flex flex-col gap-4">
+      <h2 id="equipe" className="text-xl font-semibold">
+        Equipe
+      </h2>
+      <ul className="flex flex-col gap-3">
+        {members.map((member) => (
+          <MemberRow key={member.id} member={member} isSelf={member.id === currentUserId} />
+        ))}
+      </ul>
+      <ActionForm formProps={formProps} className="flex flex-col gap-3 rounded-md border border-muted p-4">
+        <h3 className="font-semibold">Adicionar barbeiro</h3>
+        <TextField label="Usuário do barbeiro" name="usuario" autoCapitalize="none" spellCheck={false} autoComplete="off" required />
+        <FormMessage state={created} />
+        <IssuedCodeBox state={created} />
+        <SubmitButton pending={pending} pendingLabel="Criando…" tall>
+          Criar acesso
+        </SubmitButton>
+      </ActionForm>
+    </section>
+  );
+}
+
+function MemberRow({ member, isSelf }: { member: StaffRow; isSelf: boolean }) {
+  const deactivate = useActionForm(deactivateAction);
+  const revoke = useActionForm(revokeSessionsAction);
+  const reset = useActionForm(barberResetAction);
+  const deactivated = deactivate.state;
+  const revoked = revoke.state;
+  const role = member.role === "owner" ? "Dono" : "Barbeiro";
+  const status = !member.active ? "desativado" : member.hasPassword ? "ativo" : "aguardando senha";
+
+  return (
+    <li className="flex flex-col gap-2 rounded-md border border-muted p-3">
+      <p>
+        <strong>{member.username}</strong> — {role} ({status}){isSelf ? " · você" : ""}
+      </p>
+      {member.active && !isSelf ? (
+        <div className="flex flex-wrap gap-2">
+          <ActionButton form={revoke} userId={member.id} label="Encerrar sessões" />
+          {member.role === "barber" ? (
+            <>
+              <ActionButton form={reset} userId={member.id} label="Gerar novo código" />
+              <ActionButton form={deactivate} userId={member.id} label="Desativar" />
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {revoked?.ok ? <p role="status">Sessões encerradas.</p> : null}
+      <FormMessage state={deactivated ?? revoked ?? reset.state} />
+      <IssuedCodeBox state={reset.state} />
+    </li>
+  );
+}
+
+function ActionButton({ form, userId, label }: { form: ReturnType<typeof useActionForm>; userId: string; label: string }) {
+  return (
+    <ActionForm formProps={form.formProps}>
+      <input type="hidden" name="usuarioId" value={userId} />
+      <button
+        type="submit"
+        disabled={form.pending}
+        className="min-h-14 rounded-md border border-foreground px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      >
+        {label}
+      </button>
+    </ActionForm>
+  );
+}
+
+/** The one-time code is shown once, only in this response, and is never stored in plain text. */
+function IssuedCodeBox({ state }: { state: IssuedCode }) {
+  if (!state?.ok) return null;
+  return (
+    <div role="status" className="flex flex-col gap-1 rounded-md bg-foreground/5 p-3">
+      <p>
+        Código para <strong>{state.data.username}</strong> definir a senha (válido até {state.data.expiresAt}):
+      </p>
+      <code className="break-all text-lg">{state.data.code}</code>
+      <p className="text-sm text-muted">Mostrado só agora. Entregue pessoalmente; o acesso é em /definir-senha.</p>
+    </div>
+  );
+}
