@@ -1,108 +1,108 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 17/11/2026 (America/Fortaleza), primeira sessão do Claude Code no projeto.
+Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (2ª entrega: skills, T04 local, CI).
 Responsável pela próxima atualização: integrante que iniciar a próxima sessão.
+Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
 ## Estado confirmado
 
-- Pasta do projeto continha **apenas o pacote documental** (`00_COMECE_AQUI.md`, `CLAUDE.md`, `docs/claude/*`, `docs/referencias/guia-desenvolvimento-original.md`). Não era repositório git.
-- **Ausentes no projeto** (verificados em 17/11): `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`, `package.json`, lockfile, `.env*`. A busca se limitou a `/home/zeraora/barbearia_web/`.
-- Como não havia código nem bootstrap, foi criada a **fundação local da Fase 1** a partir do scaffold oficial `create-next-app@16.4.6` (não do ZIP citado no guia).
-- Nada foi implantado; nenhuma conta, servidor, credencial real ou serviço externo foi usado. Downloads: pacotes npm, imagem Docker `postgres:18-alpine` e a fonte Outfit (baixada pelo `next/font` no build).
+- Fontes atuais (Jp, 17/11): guia + decisões confirmadas em `DECISOES.md` + estado verificado do repositório.
+- **Continuam ausentes:** `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`.
+- `~/Downloads/Barbearia_Web_Claude_Code_30_11_2026.zip` foi conferido: é idêntico, byte a byte, ao pacote documental já commitado (8 arquivos).
+- Fundação local da Fase 1 a partir do scaffold oficial do Next 16.4.6, não do ZIP do guia.
+- Nada foi implantado, enviado ao GitHub ou feito em serviço externo. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
 
 ## Recorte de entrega
 
-Meta solicitada: 30/11/2026, America/Fortaleza.
-Recorte proposto: Fase 1 vendável + requisitos operacionais do piloto (ver `02_PROGRAMADO.md`).
-Confirmação da equipe após diagnóstico: **pendente**.
-Fases 0 a 5 concluídas: **não comprovado**. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+Meta: 30/11/2026, America/Fortaleza — **Fase 1 vendável**, condicionada a progresso comprovado e operação mínima (D-J03).
+Equipe e capacidade: **pendentes** (D-J04). Planejamento por frentes; nenhuma pessoa ou hora presumida.
+Fases 0 a 5 concluídas: **não comprovado**.
 
-Leitura do diagnóstico: a ausência do bootstrap custou pouco (a fundação local ficou pronta no primeiro dia), mas a ausência das **fontes de produto e de design** (A01) é o maior risco do prazo: fila (A05), papéis (A04), fotos (A06) e layout dependem delas. Com 13 dias restantes e equipe/disponibilidade ainda não informadas (A03), a Fase 1 em 30/11 continua **viável apenas como proposta condicionada**.
+### Riscos do prazo (atualizado com evidências de 17/11)
+
+| Risco | Situação | Efeito |
+|---|---|---|
+| Capacidade da equipe desconhecida | Aberto | Não é possível confirmar 30/11. Em 17/11 foram concluídas localmente T00, T01 e T04 e parte de T03 |
+| Design ausente (A01) | Aberto | Telas da Fase 1 com tokens provisórios; layout definitivo depende de fonte ou aprovação de Jp |
+| Infraestrutura/domínio (Fase 0, A07) | Não iniciado | Staging, HTTPS, backup e restore ficam sem prazo até haver acesso. **Bloqueia a publicação**, não o desenvolvimento local |
+| Comportamento do Next 16 (rewrite, Vary) | Mitigado | Achado e corrigido por teste HTTP; restrição operacional D-T14 e pendência P-T01 registradas |
 
 ## Trabalho atual
 
-Branch: `feat/t01-local-foundation` (local, sem push).
-Próxima tarefa executável: **T04 (parte local)** — `getShopByHost`: domínio raiz por variável validada, extração do subdomínio, slugs reservados, host desconhecido → 404 seguro, testes A/B com host trocado. Em paralelo, sem custo externo: workflow de CI (GitHub Actions com serviço PostgreSQL) **apenas como arquivo**, sem habilitar deploy.
-Dependências imediatas: decisões de A07 (cadeia de proxy confiável, domínio raiz) antes de fechar T04; fontes A01.
+Branch: `feat/t04-host-resolution` (local, sem remoto). Base: `feat/t01-local-foundation`.
+**Próxima tarefa executável: T05 — autenticação e papéis** (matriz D-J/A04 já confirmada): usuários por barbearia, senha com hash forte, sessão `httpOnly` restrita ao host, papéis dono/barbeiro, 403 para sessão de outra barbearia, primeiro dono pelo onboarding técnico, sem barbearia sem dono ativo.
 
 ## Registro de tarefas
 
-| ID | Responsável | Estado | Evidência | Próximo passo |
+| ID | Frente | Estado | Evidência | Próximo passo |
 |---|---|---|---|---|
-| T00 | Claude (sessão 1) | Implementada localmente | Inventário acima; revisão da equipe pendente | Equipe confirmar recorte, pessoas e onde estão as fontes |
-| T01 | Claude (sessão 1) | Implementada localmente | `npm run check` exit 0 em 17/11; lockfile criado; `.env.example` fictício | CI como arquivo; outro integrante reproduzir com `npm ci` |
-| T03 | Claude (sessão 1) | Em andamento | `tenantDb` para `haircuts` + 8 testes A/B em PostgreSQL real | Estender a cada nova tabela; host/sessão/cache em T04/T05 |
-| T02, T04–T14 | A definir | A iniciar | Nenhuma | Refinar após decisões A01–A09 |
+| T00 | Produto/coordenação | Implementada localmente | Inventário; decisões A01, A03–A07 respondidas por Jp em 17/11 | Revisão da equipe |
+| T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 24 | Executar a CI no GitHub após o primeiro push autorizado |
+| T03 | Backend/dados | Em andamento | `tenantDb` + 8 testes A/B (Postgres real) | Estender a cada nova tabela |
+| T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review` sem achados | Proxy confiável e domínio real (A07) antes do staging |
+| T12 (parcial) | Infra/qualidade | Em andamento | `.github/workflows/ci.yml` preparado e simulado localmente | Rodar no GitHub; staging e backup dependem da Fase 0 |
+| T02, T05–T11, T13, T14 | — | A iniciar | — | T05 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 
-## O que foi construído (commit `5a65221`)
+## Entrega de 17/11 (2ª rodada)
 
-| Área | Arquivos | Observação |
+| Área | Arquivos | Motivo |
 |---|---|---|
-| App | `src/app/{layout,page}.tsx`, `globals.css` | pt-BR, Outfit via `next/font`, `noindex`; página neutra sem recursos simulados; tokens **provisórios** |
-| Ambiente | `src/lib/env.ts`, `.env.example`, `compose.yaml`, `scripts/db/init-test-db.sql` | Env validado por Zod, lido sob demanda; Postgres só em `127.0.0.1:54329`; bases `barbearia_dev` e `barbearia_test` |
-| Dados | `src/server/db/{schema,client,tenant,shop-id}.ts`, `drizzle/0000_init_shops_haircuts.sql` | `shops` (plataforma) e `haircuts` (`shop_id` NOT NULL, FK `restrict`, índice); SQL revisado |
-| Isolamento | `tenantDb(shopId)` | `shopId` só vem do fechamento; recurso de outra barbearia = inexistente (`null`/`false`); ID malformado não chega ao banco |
-| Plataforma | `src/server/platform/{shops,shop-input}.ts`, `scripts/create-shop.ts`, `scripts/seed-dev.ts` | Onboarding manual (guia 1.1); slug validado; duplicidade via constraint do banco |
-| Qualidade | `eslint.config.mjs`, `vitest.config.mts`, `tests/**` | `max-lines` 350, `no-explicit-any`, bloqueio de import do banco em app/features/components |
+| Resolução por host | `src/proxy.ts`, `src/server/tenant/{host,routing,resolve}.ts`, `src/lib/hostname.ts`, `src/lib/env.ts` | Host → plataforma ou barbearia; rejeição segura; só o header `Host` |
+| Páginas | `src/app/(platform)/page.tsx`, `src/app/(tenant)/[domain]/page.tsx`, `src/app/not-found.tsx` | Separação plataforma/barbearia; 404 em pt-BR |
+| Feature | `src/features/shops/{index.ts,server/current-shop.ts}` | Revalidação Host × segmento interno na página |
+| Slug | `src/server/platform/shop-input.ts` | Mínimo de 1 caractere, para `a.barbearia.test` (D-T15) |
+| Testes | `tests/unit/tenant-*.test.ts`, `tests/integration/host-resolution.test.ts`, `tests/e2e/*` | A/B, headers falsificados, sufixos enganosos, rota interna |
+| CI | `.github/workflows/ci.yml` | `npm ci` + `npm run check` com Postgres temporário |
+| Docs | `docs/claude/{DECISOES,SKILLS,STATUS}.md`, `CLAUDE.md`, `.env.example` | Decisões de Jp, skills, estado |
 
-## Comandos executados e resultado (17/11/2026)
+## Comandos e testes executados (17/11/2026)
 
 | Comando | Resultado |
 |---|---|
-| `npm install --save-exact …` | OK após trocar `@types/node` 26→24 (peer do Vitest 5); 0 vulnerabilidades; scripts de instalação do esbuild **não aprovados** (funciona sem eles) |
-| `docker compose up -d --wait db` | Container `barbearia-web-dev-db` saudável |
-| `npm run db:generate` | Gerou `0000_init_shops_haircuts.sql` |
-| `npm run lint` | OK |
-| `npm run typecheck` | Falhou com `tsc` puro (`LayoutProps` é gerado pelo Next); corrigido para `next typegen && tsc --noEmit` → OK |
-| `npm run test` | 3 arquivos, 32 testes OK (unit + integration) |
-| Prova de mutação | Removido o filtro `shop_id` de `tenantDb` → 3 testes A/B falharam; código restaurado → 32 OK |
-| `npm run check` | **exit 0** (lint, tipos, 32 testes, build com rota `/` estática) |
-| `npm run db:migrate` / `db:seed` (2×) | Migração aplicada na base dev; seed criou A (2 cortes) e B (1 corte); 2ª execução idempotente |
-| `shop:create` com `painel` / slug duplicado | Recusados (`invalid_input` / `slug_taken`) |
-| `drizzle-kit migrate` com URL não local | Recusado pela trava antes de conectar |
+| `npx vitest run --project unit` | 74 testes OK (host, rotas, slug, ID) |
+| `npx vitest run --project integration` | 23 testes OK (A/B no Postgres real, `getCurrentShop` com segmento adulterado e headers forjados) |
+| `npm run test:e2e` (1ª execução) | **3 falhas reais**: rewrite virando proxy externo (404) e 500 com `X-Forwarded-Proto` forjado; 308 na barra final. Corrigido (D-T14, D-T16) |
+| `npm run test:e2e` (2ª) | **1 falha**: `Vary: Host` descartado pelo Next. Tentativa via `next.config` sem efeito e revertida → pendência P-T01; teste passa a exigir `private, no-store` |
+| `npm run test:e2e` (final) | 19 testes OK |
+| Mutação 1: proxy confia em `X-Forwarded-Host` | 2 testes HTTP falharam (detectado) → restaurado |
+| Mutação 2: sem bloqueio do segmento interno nem revalidação na página | 4 testes HTTP falharam (detectado) → restaurado |
+| `npm run check` | **exit 0**: lint, typecheck, 97 testes, build, 19 testes HTTP |
+| Simulação da CI (clone limpo, `node:24`, Postgres 18 descartável): `npm ci && npm run check` | **exit 0**: Node 24.22.3, npm 11.19.1, 97 + 19 testes |
+| `/security-review` sobre `1d408f7..179e37d` | Sem vulnerabilidade alta ou média (ref local temporária `origin/HEAD` criada só para a ferramenta e removida depois) |
 
-Não executado: verificação no navegador (página é só um placeholder), CI, staging, testes de host/sessão/cache/arquivos (não existem ainda).
+**CI:** preparada, revisada e simulada localmente. **Não executada no GitHub** (não há remoto nem push autorizado).
+**Não verificado:** navegador (páginas ainda são placeholders), staging, proxy reverso real.
 
-## Testes de A/B e casos de borda
+## Testes de A/B e casos de borda (T04)
 
-`tests/integration/tenant-isolation.test.ts` (PostgreSQL real): listagem só do próprio tenant; leitura, atualização e exclusão com ID de B a partir de A falham sem alterar B; `shopId` forjado nos valores é ignorado em create/update; IDs malformados (`../barbearia-b`, `1 OR 1=1`, vazio) tratados como inexistentes; dono opera o próprio recurso; slug duplicado e reservado recusados.
-**Ainda não cobertos:** host, sessão/cookie, cache, uploads — dependem de T04, T05, T09, T10.
+- Hosts `a.barbearia.test` e `b.barbearia.test` alternados: cada um recebe só a própria barbearia e os próprios cortes (integração + HTTP).
+- Plataforma (`barbearia.test`, `www.barbearia.test`): página da plataforma, nunca de uma barbearia.
+- Headers forjados (`X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Shop-Id`, `X-Tenant`): ignorados.
+- Sufixos enganosos e hosts inválidos (`a.barbearia.test.evil.tld`, `evilbarbearia.test`, `x.a.barbearia.test`, ponto final, porta inválida, userinfo, IPv6, não-ASCII, IP): 404 (ou 400 sem `Host`), sem dados.
+- Barbearia inexistente (`c.barbearia.test`): 404 real, antes do streaming.
+- Rota interna `/<host>/…` acessada diretamente (maiúsculas, `%2E`, barra final, a partir da plataforma ou de outra barbearia): 404, sem dados.
 
 ## Decisões e perguntas
 
-| ID | Decisão | Estado | Evidência/responsável |
-|---|---|---|---|
-| D-P01 | Fase 1 como recorte para 30/11 | Proposta | Confirmar com Jp/equipe |
-| D-P02 | Separar PoCs futuras do que bloqueia o piloto | Proposta | Não marcar Fase 0 como concluída |
-| D-P03 | Papéis, fila e autorização de fotos | Pendente | A04–A06; depende das fontes |
-| D-T01 | Next 16.4.6 com padrões do scaffold oficial (Turbopack, `cacheComponents`, `partialPrefetching`) | Técnica, reversível | 17/11, Claude. `cacheComponents` exige atenção ao ler `headers()` por host (T04) |
-| D-T02 | TypeScript 5.9.3 e ESLint 9 (versões do scaffold), não TS 7/ESLint 10 | Técnica, reversível | Compatibilidade com `eslint-config-next` 16.4.6 |
-| D-T03 | `@types/node` 24 | Técnica | Peer do Vitest 5 (`^22 ‖ ≥24`). Versão do Node em produção: **pendente** |
-| D-T04 | PostgreSQL 18 local via Docker; driver `pg` desde o início | Técnica, reversível | Recomendação da avaliação (§4) de validar o driver de produção cedo. Versão de produção e uso de Neon no preview: pendentes |
-| D-T05 | Recurso de outra barbearia se comporta como inexistente (futuro 404) | Técnica | Evita sondagem de IDs. Distinto do 403 do guia 1.3 (sessão de outra barbearia), que entra em T05 |
-| D-T06 | Slug: 3–63 caracteres e reservas extras (`mail`, `staging`, `cdn`, `static`, `assets`, `docs`, `suporte`, `plataforma`, `operador`) | **Proposta** | Guia só lista `www, api, painel, admin, app, status` "e semelhantes" |
-| D-T07 | Repositório git criado; pacote documental commitado em `main` (`ccfdb6b`); trabalho em branch | Técnica | Sem remoto configurado |
-| D-T08 | `AGENTS.md` atual é o bloco gerado pelo Next 16 | Registro | O `AGENTS.md` da equipe (ciclos de review 3–8) **continua ausente**; mesclar quando chegar |
+Todas em [`DECISOES.md`](DECISOES.md). Resumo do que mudou nesta rodada: D-J01 a D-J10 (confirmadas por Jp), papéis (A04), proposta da fila (A05), contrato de cortes, D-T09 a D-T18, P-T01.
 
-### Perguntas que exigem decisão (não implementadas por isso)
+### Bloqueios reais da próxima tarefa (T05)
 
-1. **A01** — Onde estão `navalha_barber-final.zip` e os documentos de origem? Se existirem, comparar com a fundação antes de T04.
-2. **A03** — Quem são os integrantes, papéis e horas disponíveis até 30/11?
-3. **A04** — Matriz de papéis: quem cria usuários, edita conteúdo/horários/fila e revoga acesso?
-4. **A05** — Tabela de precedência dos seis estados da fila (ex.: "fechado" vs. "pausa" vs. "desatualizado") e limiar de "fila cheia".
-5. **A07** — Domínio raiz da plataforma e se haverá proxy (Traefik) confiável na frente do app para o host encaminhado.
-6. Campos de um corte além do nome (descrição, preço exibido, fotos antes/depois?) — dependem de `PRODUCT.md`/design.
+Nenhum bloqueio total. A parte central de T05 pode avançar com a matriz confirmada. Dependem de decisão **antes do piloto**, mas não de começar:
+
+1. Recuperação de acesso do dono (sem e-mail/WhatsApp automatizado na Fase 1: procedimento manual pela equipe?).
+2. Duração e expiração da sessão; limite de tentativas de login.
 
 ## Evidências a preencher durante o desenvolvimento
 
-- Branch e commits: `main` → `ccfdb6b`; `feat/t01-local-foundation` → `5a65221` (+ commit deste STATUS)
-- Comandos executados e resultado: ver tabela acima
-- Testes de A/B e casos de borda: ver seção acima (somente camada de dados)
-- Revisão, staging e aceite: **não registrado**
+- Branch e commits: `main` → `ccfdb6b`; `feat/t01-local-foundation` → `5a65221`, `1d408f7`; `feat/t04-host-resolution` → `179e37d` + commits de CI e docs desta rodada
+- Comandos executados e resultado: tabela acima
+- Testes de A/B e casos de borda: seção acima
+- Revisão, staging e aceite: revisão de segurança automatizada registrada; revisão humana, staging e aceite **não registrados**
 - Backup/restore, rollback e monitoramento: **não registrado**
-- Autorizações externas concedidas, com escopo e data: nenhuma solicitada
-- Bloqueios e próximo passo: fontes A01 e decisões A03–A07; próximo passo T04 local
+- Autorizações externas concedidas: instalação de skills/plugins gratuitos de fonte confiável (Jp, 17/11). Nenhuma instalação foi necessária. Push, deploy e serviços pagos: não autorizados
+- Bloqueios e próximo passo: ver acima; próximo passo T05
 
 Campos vazios significam **não registrado**, nunca sucesso implícito.
