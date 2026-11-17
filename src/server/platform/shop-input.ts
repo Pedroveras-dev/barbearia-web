@@ -24,12 +24,12 @@ export const RESERVED_SHOP_SLUGS: ReadonlySet<string> = new Set([
   ...PROPOSED_RESERVED_SLUGS,
 ]);
 
-/** DNS label: lowercase letters, digits and inner hyphens; 3–63 chars (length floor is a proposal). */
+/** DNS label: lowercase letters, digits and inner hyphens; 1–63 chars. */
 export const shopSlugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3)
+  .min(1)
   .max(63)
   .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "Use letras minúsculas, números e hífen interno")
   .refine((slug) => !RESERVED_SHOP_SLUGS.has(slug), "Endereço reservado pela plataforma");

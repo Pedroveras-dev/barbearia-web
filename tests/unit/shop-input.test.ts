@@ -11,14 +11,15 @@ describe("shopSlugSchema", () => {
     expect(shopSlugSchema.safeParse(slug).success).toBe(false);
   });
 
-  it.each(["-abc", "abc-", "ab", "a_b_c", "barbearia.a", "barbeária", "a".repeat(64)])(
+  it.each(["-abc", "abc-", "", "a_b_c", "barbearia.a", "barbeária", "a".repeat(64)])(
     "rejects invalid DNS label %s",
     (slug) => {
       expect(shopSlugSchema.safeParse(slug).success).toBe(false);
     },
   );
 
-  it("accepts a 63-char label", () => {
+  it("accepts 1- and 63-char labels (a.barbearia.test is a confirmed test host)", () => {
+    expect(shopSlugSchema.safeParse("a").success).toBe(true);
     expect(shopSlugSchema.safeParse("a".repeat(63)).success).toBe(true);
   });
 });
