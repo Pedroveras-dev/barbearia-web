@@ -3,7 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { DatabaseError } from "pg";
 
-import { getDb } from "@/server/db/client";
+import { getDb, type Executor } from "@/server/db/client";
 import { shops } from "@/server/db/schema";
 import { toShopId, type ShopId } from "@/server/db/shop-id";
 
@@ -25,7 +25,11 @@ function toPlatformShop(row: typeof shops.$inferSelect): PlatformShop {
   return { id: toShopId(row.id), slug: row.slug, name: row.name, createdAt: row.createdAt };
 }
 
-export async function createShop(input: unknown): Promise<CreateShopResult> {
+/**
+ * Low-level shop insert. Production onboarding goes through `onboardShop`,
+ * which also creates the first owner (a shop must never lack an active owner).
+ */
+export async function createShop(input: unknown, db: Executor = getDb()): Promise<CreateShopResult> {
   const parsed = createShopInputSchema.safeParse(input);
   if (!parsed.success) {
     const message = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
@@ -33,7 +37,7 @@ export async function createShop(input: unknown): Promise<CreateShopResult> {
   }
 
   try {
-    const [row] = await getDb().insert(shops).values(parsed.data).returning();
+    const [row] = await db.insert(shops).values(parsed.data).returning();
     if (!row) throw new Error("Insert returned no row");
     return { ok: true, data: toPlatformShop(row) };
   } catch (error) {

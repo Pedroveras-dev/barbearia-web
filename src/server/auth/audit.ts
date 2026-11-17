@@ -1,0 +1,38 @@
+import "server-only";
+
+import type { Executor } from "@/server/db/client";
+import { auditEvents } from "@/server/db/schema";
+import type { ShopId } from "@/server/db/shop-id";
+
+export type AuditAction =
+  | "shop.onboarded"
+  | "user.created"
+  | "user.deactivated"
+  | "user.role_changed"
+  | "sessions.revoked"
+  | "password_token.issued"
+  | "password.set"
+  | "password.recovered";
+
+export type AuditEntry = {
+  shopId: ShopId;
+  actor: { type: "operator"; label: string } | { type: "user"; userId: string } | { type: "system" };
+  action: AuditAction;
+  targetUserId?: string;
+  reason?: string;
+  at: Date;
+};
+
+/** Append-only (UPDATE/DELETE blocked in the database). Never pass tokens, passwords or hashes. */
+export async function appendAudit(db: Executor, entry: AuditEntry): Promise<void> {
+  await db.insert(auditEvents).values({
+    shopId: entry.shopId,
+    actorType: entry.actor.type,
+    actorUserId: entry.actor.type === "user" ? entry.actor.userId : null,
+    actorLabel: entry.actor.type === "operator" ? entry.actor.label : null,
+    action: entry.action,
+    targetUserId: entry.targetUserId ?? null,
+    reason: entry.reason ?? null,
+    createdAt: entry.at,
+  });
+}
