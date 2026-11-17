@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (2ª entrega: skills, T04 local, CI).
+Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (3ª entrega: T05 local — autenticação e papéis).
 Responsável pela próxima atualização: integrante que iniciar a próxima sessão.
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -29,8 +29,8 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-Branch: `feat/t04-host-resolution` (local, sem remoto). Base: `feat/t01-local-foundation`.
-**Próxima tarefa executável: T05 — autenticação e papéis** (matriz D-J/A04 já confirmada): usuários por barbearia, senha com hash forte, sessão `httpOnly` restrita ao host, papéis dono/barbeiro, 403 para sessão de outra barbearia, primeiro dono pelo onboarding técnico, sem barbearia sem dono ativo.
+Branch: `feat/t05-auth` (local, sem remoto). Base: `feat/t04-host-resolution`.
+**Próxima tarefa executável:** confirmar no `02_PROGRAMADO.md` a próxima da Fase 1 (provável T06/T07: dados da barbearia e fila com a proposta A05). Pendentes de T05 antes do piloto: lista de operadores autorizados, registro do canal verificado, limpeza de tabelas, senhas vazadas.
 
 ## Registro de tarefas
 
@@ -41,9 +41,21 @@ Branch: `feat/t04-host-resolution` (local, sem remoto). Base: `feat/t01-local-fo
 | T03 | Backend/dados | Em andamento | `tenantDb` + 8 testes A/B (Postgres real) | Estender a cada nova tabela |
 | T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
 | T12 (parcial) | Infra/qualidade | Em andamento | `.github/workflows/ci.yml` preparado e simulado localmente | Rodar no GitHub; staging e backup dependem da Fase 0 |
-| T02, T05–T11, T13, T14 | — | A iniciar | — | T05 a seguir |
+| T05 | Backend/dados + interface | **Implementada localmente** | `npm run check` exit 0: 179 testes unit/integração + 31 HTTP; 5 mutações detectadas; navegador (login, erro, expiração, saída, 360 px, teclado); `/security-review`: nenhum achado reportado. Detalhes em `AUTENTICACAO.md` | HTTPS/proxy real em staging (P-T02); revisão humana |
+| T02, T06–T11, T13, T14 | — | A iniciar | — | — |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
+
+## Entrega de 17/11 (3ª rodada — T05)
+
+- Commits: `139c9b0` (ajustes de registro da T04), `1689f1b` (schema, migration, regras puras), `3ede494` (servidor: login, sessão, limite, equipe, recuperação), `5e64ab2` (interface e proxy) + commit de docs.
+- Testes: unit 124 (regras de senha, sessão, papéis, origem, tokens, config); integração 55 com PostgreSQL real (login, limite com 20 tentativas paralelas, expiração, revogação, sessão de outra barbearia, último dono sob concorrência, código expirado/reusado/de outra barbearia/concorrente, auditoria append-only); HTTP 31 (cookie `__Host-`, 303/403, headers forjados, logout, origens recusadas).
+- Mutações detectadas: limite ignorando bloqueio (3 falhas), sem trava da barbearia (1), sem checagem de sessão estrangeira (1), código reutilizável (2), sem checagem de papel na transação (3).
+- Navegador (Next dev, `demo.localhost`, banco dev): definir senha com erro de senha curta; login com erro genérico e correto; criação de barbeiro com código; expiração por inatividade (sessão envelhecida 61 min no banco dev) → mensagem; saída → mensagem; 360 px sem rolagem horizontal, botões ≥ 56 px, login só com teclado; sem erros no console/servidor.
+- Problema real achado no navegador e corrigido: `redirect()` em Server Action com JS caía no 404 (D-T20).
+- TDD: aplicado com falha observada para as regras puras; os testes da camada com banco foram escritos depois do código e compensados pelas mutações acima.
+- Banco dev: migration `0001` aplicada; barbearia fictícia `demo` criada por `shop:create`. `barbearia-a`/`barbearia-b` antigas seguem sem dono.
+- `.claude/launch.json` (servidor de preview local) criado e **não** commitado.
 
 ## Entrega de 17/11 (2ª rodada)
 

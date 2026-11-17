@@ -128,6 +128,8 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | D-T16 | Rewrite montado sobre `request.url` (e não sobre `request.nextUrl.clone()`), com verificação de que a origem não muda | Com `X-Forwarded-Proto` forjado, a versão anterior gerava 500 e uma requisição externa para `https://localhost` (achado pelo teste HTTP) |
 | D-T17 | `npm run check` inclui `test:e2e` (build de produção + `next start` + HTTP com `Host` arbitrário) | Só o servidor real comprova o proxy, os rewrites e os headers |
 | D-T18 | CI em Node 24 (LTS); desenvolvimento local testado em Node 26 | `@types/node` 24 alinhado. Versão de produção ainda **pendente** |
+| D-T19 | Sessões próprias no PostgreSQL (token aleatório, só SHA-256 no banco) + Argon2id via `@node-rs/argon2` 2.2.2; sem biblioteca de autenticação | Better Auth exige identidade global; Auth.js Credentials não revoga; ver `AUTENTICACAO.md` §1 |
+| D-T20 | Transições de autenticação com JS devolvem `redirectTo` e o cliente navega; logout é Route Handler `POST /sair` | `redirect()` em Server Action com JS ignora o rewrite do proxy e cai no 404 (Next 16.4.6, visto no navegador) |
 
 ### Reprodução de D-T14 (17/11/2026)
 
@@ -142,6 +144,7 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | Data | Escopo | Ferramenta | Resultado |
 |---|---|---|---|
 | 17/11/2026 | Diff `1d408f7..179e37d` (T04: proxy, resolução por host, páginas de tenant, testes) | `/security-review` (embutido no Claude Code), com subagente de análise | **Nenhum achado reportado nesta execução.** Critério da ferramenta: só vulnerabilidades altas ou médias, com confiança ≥ 8/10 após filtragem de falsos positivos; exclui por regra negação de serviço, limitação de taxa, falta de hardening e arquivos de teste. Pontos examinados: acesso à rota interna, headers forjados, SSRF por rewrite, cache entre hosts, injeção. **Limites:** análise estática por LLM, só sobre o diff; não é pentest nem revisão humana; não cobre infraestrutura, proxy reverso nem CDN |
+| 17/11/2026 | Diff `139c9b0..5e64ab2` (T05: autenticação, sessões, limite, recuperação, equipe, proxy) | `/security-review` (embutido), com subagente de análise | **Nenhum achado reportado nesta execução** (mesmo critério da T04: alto/médio, confiança ≥ 8/10). Observação abaixo do limiar: dono pode desativar/encerrar sessões de outro dono (relevante só quando houver múltiplos donos). Limites: análise estática por LLM sobre o diff; não é pentest nem revisão humana |
 
 ## 10. Pendências que afetam tarefas próximas
 
@@ -150,7 +153,7 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | A07 | Cadeia de proxy confiável em produção (Traefik/Coolify) e domínio raiz real | Fechar T04 para staging/produção (não bloqueia local) |
 | P-T01 | `Vary: Host` ausente nas páginas renderizadas (Next 16.4.6). Hoje não há risco de dados: as páginas da barbearia são `private, no-store`, e caches HTTP usam o host na chave. A página estática da plataforma sai com `s-maxage` de 1 ano | Antes de pôr CDN/cache compartilhado na frente: confirmar que ele usa o host na chave ou que o proxy reverso acrescenta `Vary: Host` |
 | P-T02 | Validar na infraestrutura real (staging): endereço de escuta do Next, comportamento do rewrite atrás do proxy reverso, `private, no-store` nas páginas da barbearia e chave de cache/CDN por host. Não ampliar a exposição de rede para contornar D-T14 | Staging (não bloqueia o desenvolvimento local) |
-| A04-det | Recuperação de acesso, expiração/revogação de sessão, limite de tentativas | T05 |
+| A04-det | **Resolvida (Jp, 17/11):** sessão 8 h/60 min, limite 5/15/15, recuperação manual com código de 15 min. Implementada localmente (T05), ver `AUTENTICACAO.md`. Restam: operadores autorizados, registro do canal verificado, dono agindo sobre outro dono (decidir com múltiplos donos), limite por IP (A07), lista ampla de senhas vazadas | Piloto |
 | A05-det | Formato do horário de funcionamento; fronteira dos 120 min; relógio futuro | T07 |
 | A06 | Fluxo de autorização de fotos de clientes | T10 |
 | A01 | Documentos de origem e design | Layout definitivo (tokens atuais são provisórios) |

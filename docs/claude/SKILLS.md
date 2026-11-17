@@ -22,10 +22,10 @@ As três categorias são diferentes e não se somam:
 
 | Skill | Autor e fonte | Carregada e usada? | Observação |
 |---|---|---|---|
-| `/security-review` | Anthropic, embutida no Claude Code | **T04: sim**, sobre `1d408f7..179e37d` | Revisão automatizada; ver escopo e limites em `DECISOES.md` §9 |
+| `/security-review` | Anthropic, embutida no Claude Code | **T04 e T05: sim** (`1d408f7..179e37d`; `139c9b0..5e64ab2`) | Revisão automatizada; ver escopo e limites em `DECISOES.md` §9 |
 | `/code-review` | Anthropic, embutida no Claude Code | Não usada até agora | Disponível para revisão de correção antes de integrar |
 | `claude-code-setup:claude-automation-recommender` | Anthropic, plugin `claude-code-setup` (marketplace oficial) | **T05: sim**, a pedido de Jp | Somente leitura; recomendações registradas no relatório da sessão |
-| `superpowers:*` (verification-before-completion, test-driven-development) | Jesse Vincent, `github.com/obra/superpowers`, via marketplace oficial | **T04: não carregada.** T05: ver `STATUS.md` | Disponível na sessão; não foi carregada na rodada da T04 |
+| `superpowers:*` (verification-before-completion, test-driven-development) | Jesse Vincent, `github.com/obra/superpowers`, via marketplace oficial | **T04: não carregada. T05: `test-driven-development` carregada e usada** (falha observada nas regras puras) | Disponível na sessão; não foi carregada na rodada da T04 |
 
 Disponíveis nesta máquina mas **não adotadas** por procedência não verificada no projeto: skills do pacote `anthropic-skills:*` sem autor/repositório identificáveis (ex.: `email-and-password-best-practices`, `better-auth-best-practices`, `create-auth`, `owasp-security`). O nome do pacote não comprova autoria.
 
