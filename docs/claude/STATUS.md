@@ -25,7 +25,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 | Capacidade da equipe desconhecida | Aberto | Não é possível confirmar 30/11. Em 17/11 foram concluídas localmente T00, T01 e T04 e parte de T03 |
 | Design ausente (A01) | Aberto | Telas da Fase 1 com tokens provisórios; layout definitivo depende de fonte ou aprovação de Jp |
 | Infraestrutura/domínio (Fase 0, A07) | Não iniciado | Staging, HTTPS, backup e restore ficam sem prazo até haver acesso. **Bloqueia a publicação**, não o desenvolvimento local |
-| Comportamento do Next 16 (rewrite, Vary) | Mitigado | Achado e corrigido por teste HTTP; restrição operacional D-T14 e pendência P-T01 registradas |
+| Comportamento do Next 16 (rewrite, Vary) | Mitigado localmente | Achado e corrigido por teste HTTP; restrição observada D-T14 (com reprodução) e pendências P-T01/P-T02 para staging |
 
 ## Trabalho atual
 
@@ -39,7 +39,7 @@ Branch: `feat/t04-host-resolution` (local, sem remoto). Base: `feat/t01-local-fo
 | T00 | Produto/coordenação | Implementada localmente | Inventário; decisões A01, A03–A07 respondidas por Jp em 17/11 | Revisão da equipe |
 | T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 24 | Executar a CI no GitHub após o primeiro push autorizado |
 | T03 | Backend/dados | Em andamento | `tenantDb` + 8 testes A/B (Postgres real) | Estender a cada nova tabela |
-| T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review` sem achados | Proxy confiável e domínio real (A07) antes do staging |
+| T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
 | T12 (parcial) | Infra/qualidade | Em andamento | `.github/workflows/ci.yml` preparado e simulado localmente | Rodar no GitHub; staging e backup dependem da Fase 0 |
 | T02, T05–T11, T13, T14 | — | A iniciar | — | T05 a seguir |
 
@@ -70,7 +70,7 @@ Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente,
 | Mutação 2: sem bloqueio do segmento interno nem revalidação na página | 4 testes HTTP falharam (detectado) → restaurado |
 | `npm run check` | **exit 0**: lint, typecheck, 97 testes, build, 19 testes HTTP |
 | Simulação da CI (clone limpo, `node:24`, Postgres 18 descartável): `npm ci && npm run check` | **exit 0**: Node 24.22.3, npm 11.19.1, 97 + 19 testes |
-| `/security-review` sobre `1d408f7..179e37d` | Sem vulnerabilidade alta ou média (ref local temporária `origin/HEAD` criada só para a ferramenta e removida depois) |
+| `/security-review` sobre `1d408f7..179e37d` | Nenhum achado reportado nesta execução (critério e limites em `DECISOES.md` §9; ref local temporária `origin/HEAD` criada só para a ferramenta e removida depois) |
 
 **CI:** preparada, revisada e simulada localmente. **Não executada no GitHub** (não há remoto nem push autorizado).
 **Não verificado:** navegador (páginas ainda são placeholders), staging, proxy reverso real.

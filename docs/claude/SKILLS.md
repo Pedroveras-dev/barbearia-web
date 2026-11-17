@@ -1,41 +1,59 @@
-# Skills e plugins do Claude Code — Barbearia Web
+# Referências, skills e plugins do Claude Code — Barbearia Web
 
-Avaliação feita em 17/11/2026 com Claude Code 2.1.319. Critério (Jp, 17/11/2026): só fontes da Anthropic, dos mantenedores oficiais da tecnologia ou de fornecedores reconhecidos com autoria e repositório verificáveis; o menor conjunto útil; sem alterar configurações globais nem ampliar permissões.
+Avaliação inicial em 17/11/2026 com Claude Code 2.1.319. Critério (Jp, 17/11/2026): só fontes da Anthropic, dos mantenedores oficiais da tecnologia ou de fornecedores reconhecidos com autoria e repositório verificáveis; o menor conjunto útil; sem alterar configurações globais nem ampliar permissões.
 
-**Resultado:** nenhuma instalação nova foi necessária para a T04 e a CI. Nada foi adicionado em `.claude/` nem em configurações globais.
+**Instalações:** nenhuma. Nada foi adicionado em `.claude/` nem em configurações globais.
 
-## Em uso
+As três categorias são diferentes e não se somam:
 
-| Nome | Autor e fonte | Versão/revisão | Para quê | Etapas |
-|---|---|---|---|---|
-| Documentação do Next.js no pacote + bloco `AGENTS.md` | Vercel/Next.js, `node_modules/next/dist/docs/` | Igual ao `next` instalado (16.4.6) | Fonte da API da versão real: proxy, `headers()`, Cache Components, streaming | Todas que tocam Next.js |
-| `/security-review` | Anthropic, embutido no Claude Code | Versão do Claude Code | Revisão de segurança do diff da branch | Toda mudança de isolamento, autenticação, upload ou rota pública |
-| `/code-review` | Anthropic, embutido no Claude Code | Versão do Claude Code | Revisão de correção do diff | Antes de cada integração |
-| `superpowers:verification-before-completion`, `superpowers:test-driven-development` | Jesse Vincent, `github.com/obra/superpowers` (listado no marketplace oficial `anthropics/claude-plugins-official`) | Commit fixado pelo marketplace | Evidência antes de declarar algo pronto; testes primeiro | Todas |
+- **Referência técnica:** documentação lida para decidir; não é uma skill.
+- **Skill:** instrução empacotada que o Claude Code carrega sob demanda (`Skill`/`/nome`).
+- **Plugin:** pacote instalável que pode trazer skills, hooks, agentes ou servidores MCP.
 
-## Recomendadas para etapas futuras (não instaladas)
+## 1. Referências técnicas
 
-| Nome | Autor e fonte | Quando | Observação |
+| Referência | Fonte | Versão | Uso registrado |
 |---|---|---|---|
-| `next-dev-loop` | Vercel, `github.com/vercel/next.js/tree/canary/skills/next-dev-loop` | T06–T09 (telas) | Exige `npm i -g agent-browser` (instalação **global**) e `next dev` rodando. Decidir antes de instalar |
-| `claude-security` | Anthropic, `claude-plugins-official` (v0.12.0) | T13, antes do piloto | Varredura profunda, cara em tokens; grava `CLAUDE-SECURITY-*/` na raiz (adicionar ao `.gitignore`) |
-| `playwright` | Microsoft, `claude-plugins-official` | T06–T09, se o navegador embutido não bastar | Servidor MCP |
-| `github` (MCP) | GitHub, `claude-plugins-official` | Depois do primeiro push | Exige autenticação; sem remoto hoje |
+| Documentação do Next.js no pacote (`node_modules/next/dist/docs/`) e bloco gerado no `AGENTS.md` | Vercel/Next.js | Igual ao `next` instalado (16.4.6) | T04: proxy, `headers()`, Cache Components, 404 durante streaming. T05: autenticação, cookies, Server Actions |
+| Código-fonte do Next.js instalado (`node_modules/next/dist/server/`) | Vercel/Next.js | 16.4.6 | T04: comportamento do rewrite e do `Vary` |
+| NIST SP 800-63B-4, OWASP Password Storage / Session Management / ASVS 5.0 | NIST, OWASP | Versões vigentes em 11/2026 | T05: política de senha, hash, sessão (resumo em `AUTENTICACAO.md`) |
 
-## Avaliadas e não adotadas
+## 2. Skills
 
-- `security-guidance` (Anthropic): instala hooks permanentes em toda edição, fim de turno e commit, faz chamadas extras de LLM e instala o Agent SDK via pip. Intrusivo demais para agora.
-- `context7` (Upstash): manda consultas a um serviço externo; a documentação local do Next.js cobre a necessidade.
-- `vercel`: integração de deploy, fora do escopo atual.
+| Skill | Autor e fonte | Carregada e usada? | Observação |
+|---|---|---|---|
+| `/security-review` | Anthropic, embutida no Claude Code | **T04: sim**, sobre `1d408f7..179e37d` | Revisão automatizada; ver escopo e limites em `DECISOES.md` §9 |
+| `/code-review` | Anthropic, embutida no Claude Code | Não usada até agora | Disponível para revisão de correção antes de integrar |
+| `claude-code-setup:claude-automation-recommender` | Anthropic, plugin `claude-code-setup` (marketplace oficial) | **T05: sim**, a pedido de Jp | Somente leitura; recomendações registradas no relatório da sessão |
+| `superpowers:*` (verification-before-completion, test-driven-development) | Jesse Vincent, `github.com/obra/superpowers`, via marketplace oficial | **T04: não carregada.** T05: ver `STATUS.md` | Disponível na sessão; não foi carregada na rodada da T04 |
+
+Disponíveis nesta máquina mas **não adotadas** por procedência não verificada no projeto: skills do pacote `anthropic-skills:*` sem autor/repositório identificáveis (ex.: `email-and-password-best-practices`, `better-auth-best-practices`, `create-auth`, `owasp-security`). O nome do pacote não comprova autoria.
+
+## 3. Plugins
+
+| Plugin | Fonte | Situação | Quando considerar |
+|---|---|---|---|
+| `superpowers` | obra/superpowers, marketplace oficial | Já habilitado no usuário (não instalado por este projeto) | — |
+| `claude-code-setup` | Anthropic, marketplace oficial | Já habilitado no usuário | — |
+| `next-dev-loop` (skill da Vercel) | `github.com/vercel/next.js/tree/canary/skills/next-dev-loop` | Não instalado | T06–T09 (telas). Exige `npm i -g agent-browser` (instalação **global**): decidir antes |
+| `claude-security` | Anthropic, marketplace oficial (v0.12.0) | Não instalado | T13, antes do piloto. Grava `CLAUDE-SECURITY-*/` na raiz (adicionar ao `.gitignore`) |
+| `playwright` (MCP) | Microsoft, marketplace oficial | Não instalado | Se o navegador embutido do app não bastar |
+| `github` (MCP) | GitHub, marketplace oficial | Não instalado | Depois do primeiro push autorizado |
+
+Avaliados e não adotados:
+
+- `security-guidance` (Anthropic): hooks permanentes em toda edição, fim de turno e commit; chamadas extras de LLM; instala o Agent SDK via pip.
+- `context7` (Upstash): envia consultas a serviço externo; a documentação local cobre a necessidade.
+- `vercel`: deploy, fora do escopo.
 - `typescript-lsp`: exige binário global.
-- PostgreSQL e GitHub Actions: nenhuma skill dos mantenedores oficiais foi encontrada; usar a documentação oficial.
+- PostgreSQL e GitHub Actions: nenhuma skill dos mantenedores oficiais encontrada; usar a documentação oficial.
 
 ## Como reproduzir em outra máquina
 
 1. Instale o Claude Code; o marketplace `anthropics/claude-plugins-official` já vem registrado.
 2. `npm ci` no projeto: a documentação do Next.js vem junto em `node_modules/next/dist/docs/`.
 3. `/security-review` e `/code-review` já fazem parte do Claude Code.
-4. Superpowers (opcional, por usuário): `/plugin install superpowers@claude-plugins-official`.
-5. Para uma skill recomendada, leia o `SKILL.md` e os hooks antes de instalar e registre aqui: data, versão e escopo.
+4. Opcional, por usuário: `/plugin install superpowers@claude-plugins-official`.
+5. Antes de instalar qualquer item recomendado, leia o `SKILL.md`, scripts e hooks e registre aqui data, versão e escopo.
 
 Reavaliar só quando surgir uma necessidade concreta, não a cada tarefa.

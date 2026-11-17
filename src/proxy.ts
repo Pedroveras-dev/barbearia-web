@@ -33,9 +33,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
  * localhost and follows X-Forwarded-Proto), and a different origin turns the
  * rewrite into an external proxy request — verified on Next 16.4.6
  * (server/lib/router-utils/resolve-routes.js). Never use client data as origin.
- * Operational constraint (D-T14): do not start the server bound to 127.x or ::1
- * (`next start -H 127.0.0.1`): Next.js then compares against a different origin
- * and every rewrite becomes an external proxy request.
+ * Observed locally on Next 16.4.6 (D-T14, not a general Next.js rule): with
+ * `next start -H 127.0.0.1` the tenant rewrite answers 404; `-H localhost`
+ * works. Re-validate behind the real reverse proxy (P-T02).
  */
 function internalUrl(request: NextRequest, pathname: string): URL {
   const base = new URL(request.url);
