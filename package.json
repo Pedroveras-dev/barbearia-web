@@ -19,9 +19,11 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --conditions=react-server scripts/seed-dev.ts",
     "shop:create": "tsx --conditions=react-server scripts/create-shop.ts",
-    "test:e2e": "vitest run --project e2e"
+    "test:e2e": "vitest run --project e2e",
+    "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
     "pg": "8.23.1",

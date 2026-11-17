@@ -1,6 +1,7 @@
 import "server-only";
 
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase, type NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
+import type { PgDatabase } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
 
 import { getServerEnv } from "@/lib/env";
@@ -8,6 +9,8 @@ import { getServerEnv } from "@/lib/env";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
+/** The database or an open transaction. */
+export type Executor = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 let pool: Pool | undefined;
 let database: Database | undefined;
