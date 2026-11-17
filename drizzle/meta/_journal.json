@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794939527196,
+      "tag": "0000_init_shops_haircuts",
+      "breakpoints": true
+    }
+  ]
+}
