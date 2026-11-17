@@ -1,0 +1,147 @@
+# Decisões, regras e arquitetura adotadas — Barbearia Web
+
+Documento **criado pela equipe/Claude** a partir do guia e das instruções de Jp. **Não é** um dos documentos de origem citados no guia (`PRODUCT.md`, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `AGENTS.md`), que continuam ausentes. Se eles aparecerem, comparar diferenças antes de alterar o projeto.
+
+Classificação usada:
+
+- **Confirmada (Jp)** — instrução explícita de Jp, com data.
+- **Confirmada (guia)** — texto do guia em `docs/referencias/guia-desenvolvimento-original.md`.
+- **Proposta** — ainda precisa ser validada (por Jp, pela barbearia piloto ou por documento de origem).
+- **Pendente** — sem decisão; não implementar a parte que depende dela.
+- **Técnica** — escolha reversível de implementação, justificada aqui.
+
+## 1. Fontes vigentes
+
+| ID | Decisão | Classe | Data |
+|---|---|---|---|
+| D-J01 | Documentos de origem e `navalha_barber-final.zip` **não foram fornecidos**. Fontes atuais: guia + decisões de Jp registradas aqui | Confirmada (Jp) | 17/11/2026 |
+| D-J01a | O arquivo `Barbearia_Web_Claude_Code_30_11_2026.zip` (Downloads) foi conferido: é **idêntico byte a byte** ao pacote documental já commitado (`ccfdb6b`); não contém código nem documentos de origem | Verificado | 17/11/2026 |
+| D-J02 | Seguir com a base local já validada; não aguardar o ZIP | Confirmada (Jp) | 17/11/2026 |
+
+## 2. Prazo e equipe
+
+| ID | Decisão | Classe | Data |
+|---|---|---|---|
+| D-J03 | Data-alvo 30/11/2026 para a **Fase 1 vendável**, condicionada a evidências de progresso e operação mínima | Confirmada (Jp) | 17/11/2026 |
+| D-J04 | Integrantes e horas **pendentes**; planejar por frentes, sem inventar pessoas ou capacidade | Confirmada (Jp) / Pendente | 17/11/2026 |
+
+## 3. Papéis da Fase 1 (A04)
+
+Confirmada (Jp), 17/11/2026. **Implementação:** na tarefa de autenticação (T05), não na T04.
+
+| Capacidade | Dono | Barbeiro | Visitante |
+|---|---|---|---|
+| Ver informações públicas da barbearia | ✓ | ✓ | ✓ |
+| Consultar conteúdo da própria barbearia (inclusive não publicado) | ✓ | ✓ | — |
+| Gerenciar dados públicos, horários e identidade visual | ✓ | — | — |
+| Criar, editar e retirar da publicação cortes e fotos | ✓ | — | — |
+| Operar a fila e atualizar suas informações | ✓ | ✓ | — |
+| Criar e desativar acessos de barbeiros | ✓ | — | — |
+| Revogar sessões de barbeiros | ✓ | — | — |
+| Administrar usuários, permissões, identidade ou publicação | ✓ | — | — |
+
+Regras associadas:
+
+- O primeiro dono é criado pelo **onboarding técnico** (`npm run shop:create` estendido em T05). Sem cadastro público nesta etapa.
+- A barbearia **nunca pode ficar sem dono ativo** (precisa ser garantido no servidor e testado com concorrência).
+- **Pendentes:** transferência de propriedade e múltiplos donos (decisão específica futura).
+- **Pendente:** dono pode revogar a própria sessão em outros dispositivos? Recuperação de acesso do dono? (detalhar em T05).
+
+## 4. Termômetro da fila (A05)
+
+**Proposta de Jp para validar com a barbearia piloto**, 17/11/2026. Não é informação recuperada do guia. **Implementação:** tarefa da fila (T07), onde a precedência e os limites viram testes.
+
+Ordem de avaliação (o primeiro que se aplicar vence):
+
+| # | Estado | Condição |
+|---|---|---|
+| 1 | Fechado | Fora do horário de funcionamento configurado |
+| 2 | Desatualizado | Durante o funcionamento, sem atualização válida ou com mais de 120 min desde a última |
+| 3 | Pausa | Atualização válida e pausa ativada |
+| 4 | Sem fila | Espera informada = 0 |
+| 5 | Fila cheia | Espera ≥ limite configurado |
+| 6 | Fila normal | 0 < espera < limite |
+
+- Validade de 120 min e lembrete aos 60 min: **Confirmada (guia)**.
+- Seis estados: **Confirmada (guia)**. Ordem acima: **Proposta (Jp)**.
+- Limite de "fila cheia" = **60 min, configurável por barbearia**: **Proposta (Jp)** — valor de produto, não do guia.
+- Fase 1 usa **estimativa manual** do painel; cálculo por atendimentos/agenda é Fase 2: **Confirmada (Jp)**.
+- Fechado, pausa e desatualizado **não exibem** estimativa antiga como atual: **Confirmada (Jp)**.
+- **Pendentes para T07:** fronteira exata de 120 min (o guia diz que 120 min **e 1 s** já é desatualizado, então 120:00 ainda é válido); comportamento na virada de dia e com relógio futuro; formato do horário de funcionamento (intervalos, pausa de almoço, feriados).
+
+## 5. Domínio, host e proxy (A07)
+
+| ID | Decisão | Classe | Data |
+|---|---|---|---|
+| D-J05 | Domínio de produção **pendente**; não bloqueia o trabalho local | Confirmada (Jp) | 17/11/2026 |
+| D-J06 | Domínio raiz vem da configuração (`PLATFORM_ROOT_DOMAIN`) | Confirmada (Jp) | 17/11/2026 |
+| D-J07 | Hosts fictícios de teste: `a.barbearia.test`, `b.barbearia.test` (não são domínios contratados) | Confirmada (Jp) | 17/11/2026 |
+| D-J08 | Acesso local direto: **não** confiar em `X-Forwarded-Host` nem em headers de tenant enviados pelo cliente. Confiança em proxy reverso fica para quando a infraestrutura for conhecida | Confirmada (Jp) | 17/11/2026 |
+| D-J09 | O host **seleciona** a barbearia; não autoriza dados privados nem mutações | Confirmada (Jp) / guia | 17/11/2026 |
+| D-J10 | Slugs reservados obrigatórios do guia: `www`, `api`, `painel`, `admin`, `app`, `status` | Confirmada (guia) | — |
+| D-P04 | Reservas adicionais: `mail`, `staging`, `cdn`, `static`, `assets`, `docs`, `suporte`, `plataforma`, `operador` | **Proposta (Claude)**, implementada e marcada no código como proposta | 17/11/2026 |
+| D-T15 | Slug com **1–63** caracteres (limite de um rótulo DNS). O mínimo de 3 que eu tinha proposto foi retirado porque impedia `a.barbearia.test`, host de teste definido por Jp (D-J07) | Técnica, segue D-J07 | 17/11/2026 |
+
+## 6. Contrato de cortes para a vitrine
+
+**Proposta de contrato (Jp)**, 17/11/2026. Implementação na tarefa da vitrine (T09); hoje a tabela `haircuts` tem apenas `id`, `shop_id`, `name`, `created_at`, `updated_at`.
+
+- `id`, `shop_id`; `name`; `slug` único **dentro da barbearia**; `description` opcional; `category` opcional (filtros); estado de publicação; ordem de exibição; `created_at`, `updated_at`.
+- Fotos relacionadas ao corte, com ordenação e texto alternativo. Fluxo de imagens e autorização de fotos de clientes: detalhar em T10.
+- **Fora da Fase 1:** preço por barbeiro, duração, disponibilidade e a estrutura de serviços/agenda (Fase 2).
+- **Pendentes:** categorias fixas ou livres por barbearia; estados de publicação exatos (ex.: rascunho/publicado/retirado).
+
+## 7. Arquitetura efetivamente adotada
+
+Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
+
+| Tema | Adotado | Classe |
+|---|---|---|
+| Stack | Next.js 16.4.6 (App Router, Turbopack, Cache Components), React 19.3, TS 5.9 strict, Tailwind 4, Drizzle 0.45 + `pg`, Zod 4, Vitest 5, ESLint 9 | Confirmada (guia) + versões técnicas |
+| Banco local | PostgreSQL 18 em Docker, `127.0.0.1:54329`; base `_test` separada | Técnica |
+| Acesso a dados | `tenantDb(shopId)` em `src/server/db/tenant.ts`; recurso de outra barbearia = inexistente | Confirmada (guia) + Técnica |
+| Operações de plataforma | Centralizadas em `src/server/platform/` | Confirmada (CLAUDE.md) |
+| Resolução de tenant | `src/server/tenant/`: normalização e classificação do host (funções puras) + `getShopByHost` (somente leitura) | Confirmada (guia) |
+| Roteamento | `src/proxy.ts` usa **apenas** o header `Host`. Sem `Host` → 400; host inválido, desconhecido ou de barbearia inexistente → 404 antes de renderizar. Barbearia → rewrite interno `/<host>/…` montado sobre `request.url`. Rota interna acessada diretamente → 404 | **Implementação comprovada** (testes HTTP com `next start`) |
+| Páginas de tenant | `src/app/(tenant)/[domain]/` revalida o host da requisição contra o segmento antes de ler dados | **Implementação comprovada** (integração + teste de mutação) |
+| Cache HTTP | Páginas da barbearia: `private, no-store`. Rejeições do proxy: `no-store` + `Vary: Host` | **Comprovada** por teste HTTP |
+| `Vary: Host` | Presente só nas respostas do próprio proxy (rejeições). **Ausente** nas páginas renderizadas: o Next 16.4.6 descarta o valor, venha ele do proxy ou de `headers()` no `next.config` (testado e revertido) | **Pendente P-T01** (ver seção 9) |
+| CI | `.github/workflows/ci.yml`: `npm ci` + `npm run check` com Postgres 18 temporário (service), Node 24, actions oficiais fixadas por SHA, `contents: read`, sem deploy e sem secrets | **Preparada e simulada localmente; não executada no GitHub** |
+
+## 8. Decisões técnicas (reversíveis)
+
+| ID | Decisão | Motivo |
+|---|---|---|
+| D-T01 | Padrões do scaffold oficial do Next 16.4.6 | Combinação testada pelo próprio Next |
+| D-T02 | TypeScript 5.9 / ESLint 9 | Versões do scaffold; compatibilidade com `eslint-config-next` |
+| D-T03 | `@types/node` 24 | Peer do Vitest 5. Versão do Node em produção: **pendente** |
+| D-T04 | Driver `pg` desde o início | Validar o driver de produção cedo (avaliação §4) |
+| D-T05 | Recurso de outra barbearia se comporta como inexistente | Evita sondagem de IDs; o 403 do guia 1.3 (sessão de outra barbearia) entra em T05 |
+| D-T07 | Git local; trabalho em branches por tarefa | Sem remoto configurado |
+| D-T08 | `AGENTS.md` atual é o bloco gerado pelo Next | O `AGENTS.md` da equipe continua ausente |
+| D-T09 | Existência da barbearia é verificada **no proxy** (consulta ao banco) | Com Cache Components, `notFound()` durante o streaming responde 200 + `noindex`; a documentação do Next 16 indica o Proxy para um 404 real |
+| D-T10 | Segmento interno `[domain]` recebe o **host normalizado** (não o slug) | Prepara domínio próprio (Fase 5) sem mudar a estrutura; o guia nomeia o segmento `[domain]` |
+| D-T11 | Host com ponto final (`a.barbearia.test.`), mais de um nível de subdomínio, porta inválida, userinfo ou caracteres fora de ASCII → rejeitado | Evita chaves de cache/cookie duplicadas e ambiguidades |
+| D-T12 | `www.<raiz>` é tratado como host da plataforma, igual à raiz | `www` é reservado pelo guia; redirecionar para a raiz é decisão futura de SEO |
+| D-T13 | Sem cache da consulta de barbearia no proxy por enquanto | Cache exige política de invalidação (remoção/renomeação de slug); medir antes |
+| D-T14 | **Restrição operacional:** não iniciar o servidor com `-H 127.0.0.1` ou `-H ::1`. Usar `localhost`, `0.0.0.0` ou omitir | No Next 16.4.6, o `request.url` troca `127.x`/`::1` por `localhost`, mas a origem que ele compara mantém o valor do `-H`. Com origens diferentes, todo rewrite vira requisição de proxy externo (verificado em `resolve-routes.js` e por teste HTTP) |
+| D-T16 | Rewrite montado sobre `request.url` (e não sobre `request.nextUrl.clone()`), com verificação de que a origem não muda | Com `X-Forwarded-Proto` forjado, a versão anterior gerava 500 e uma requisição externa para `https://localhost` (achado pelo teste HTTP) |
+| D-T17 | `npm run check` inclui `test:e2e` (build de produção + `next start` + HTTP com `Host` arbitrário) | Só o servidor real comprova o proxy, os rewrites e os headers |
+| D-T18 | CI em Node 24 (LTS); desenvolvimento local testado em Node 26 | `@types/node` 24 alinhado. Versão de produção ainda **pendente** |
+
+## 9. Revisões de segurança
+
+| Data | Escopo | Ferramenta | Resultado |
+|---|---|---|---|
+| 17/11/2026 | Diff `1d408f7..179e37d` (T04) | `/security-review` (Claude Code), com subagente de análise | Nenhuma vulnerabilidade alta ou média com confiança ≥ 0,7. Verificados: acesso à rota interna, headers forjados, SSRF por rewrite, cache entre hosts, injeção |
+
+## 10. Pendências que afetam tarefas próximas
+
+| ID | Pendência | Bloqueia |
+|---|---|---|
+| A07 | Cadeia de proxy confiável em produção (Traefik/Coolify) e domínio raiz real | Fechar T04 para staging/produção (não bloqueia local) |
+| P-T01 | `Vary: Host` ausente nas páginas renderizadas (Next 16.4.6). Hoje não há risco de dados: as páginas da barbearia são `private, no-store`, e caches HTTP usam o host na chave. A página estática da plataforma sai com `s-maxage` de 1 ano | Antes de pôr CDN/cache compartilhado na frente: confirmar que ele usa o host na chave ou que o proxy reverso acrescenta `Vary: Host` |
+| A04-det | Recuperação de acesso, expiração/revogação de sessão, limite de tentativas | T05 |
+| A05-det | Formato do horário de funcionamento; fronteira dos 120 min; relógio futuro | T07 |
+| A06 | Fluxo de autorização de fotos de clientes | T10 |
+| A01 | Documentos de origem e design | Layout definitivo (tokens atuais são provisórios) |

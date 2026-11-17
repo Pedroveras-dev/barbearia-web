@@ -10,6 +10,9 @@ Meta solicitada: 30/11/2026, America/Fortaleza. O pacote propõe entregar a Fase
 
 @docs/claude/01_CONTEXTO.md
 @docs/claude/STATUS.md
+@docs/claude/DECISOES.md
+
+Skills: antes de cada tarefa, consulte `docs/claude/SKILLS.md` e use as relevantes (ex.: documentação do Next.js em `node_modules/next/dist/docs/` antes de código Next; `/security-review` em mudanças de isolamento, autenticação ou upload). Skill complementa testes e critérios de aceite, nunca os substitui. Só instale novas skills de fonte verificável e registre-as nesse arquivo.
 
 Antes da primeira implementação, leia também `docs/claude/02_PROGRAMADO.md`, `docs/claude/04_AVALIACAO.md` e `docs/referencias/guia-desenvolvimento-original.md`. Depois, releia somente as partes relevantes à tarefa.
 
