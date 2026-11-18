@@ -20,7 +20,8 @@
     "db:seed": "tsx --conditions=react-server scripts/seed-dev.ts",
     "shop:create": "tsx --conditions=react-server scripts/create-shop.ts",
     "test:e2e": "vitest run --project e2e",
-    "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts"
+    "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts",
+    "shop:branding": "tsx --conditions=react-server scripts/set-shop-branding.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

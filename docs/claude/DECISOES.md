@@ -45,6 +45,7 @@ Regras associadas:
 - O primeiro dono é criado pelo **onboarding técnico** (`npm run shop:create` estendido em T05). Sem cadastro público nesta etapa.
 - A barbearia **nunca pode ficar sem dono ativo** (precisa ser garantido no servidor e testado com concorrência).
 - **Pendentes:** transferência de propriedade e múltiplos donos (decisão específica futura).
+- **Ajuste confirmado (Jp, 17/11/2026):** o dono administra apenas acessos de **barbeiros**. Não cria, promove, desativa, rebaixa nem redefine a senha de outro dono (nem a própria pelo painel). A recuperação do dono segue o procedimento técnico autorizado.
 - **Pendente:** dono pode revogar a própria sessão em outros dispositivos? Recuperação de acesso do dono? (detalhar em T05).
 
 ## 4. Termômetro da fila (A05)
@@ -127,9 +128,13 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | D-T14 | **Restrição observada (não é regra geral do Next.js):** no ambiente local abaixo, `next start -H 127.0.0.1` faz o rewrite da barbearia responder 404; com `-H localhost` responde 200. Use `-H localhost` localmente. **Não** usar `0.0.0.0` nem omitir `-H` só para contornar: ampliaria a exposição de rede. O endereço de escuta em produção será definido e validado com a infraestrutura (P-T02) | Ver “Reprodução de D-T14” abaixo. Hipótese, pela leitura de `resolve-routes.js`: a origem usada na comparação do rewrite mantém o valor de `-H`, enquanto `request.url` troca `127.x`/`::1` por `localhost`. Não verificado em outras versões nem atrás de proxy reverso |
 | D-T16 | Rewrite montado sobre `request.url` (e não sobre `request.nextUrl.clone()`), com verificação de que a origem não muda | Com `X-Forwarded-Proto` forjado, a versão anterior gerava 500 e uma requisição externa para `https://localhost` (achado pelo teste HTTP) |
 | D-T17 | `npm run check` inclui `test:e2e` (build de produção + `next start` + HTTP com `Host` arbitrário) | Só o servidor real comprova o proxy, os rewrites e os headers |
-| D-T18 | CI em Node 24 (LTS); desenvolvimento local testado em Node 26 | `@types/node` 24 alinhado. Versão de produção ainda **pendente** |
+| D-T18 | ~~CI em Node 24 (LTS); desenvolvimento local testado em Node 26~~ **Substituída por D-T21** | `@types/node` 24 alinhado. Versão de produção ainda **pendente** |
 | D-T19 | Sessões próprias no PostgreSQL (token aleatório, só SHA-256 no banco) + Argon2id via `@node-rs/argon2` 2.2.2; sem biblioteca de autenticação | Better Auth exige identidade global; Auth.js Credentials não revoga; ver `AUTENTICACAO.md` §1 |
 | D-T20 | Transições de autenticação com JS devolvem `redirectTo` e o cliente navega; logout é Route Handler `POST /sair` | `redirect()` em Server Action com JS ignora o rewrite do proxy e cai no 404 (Next 16.4.6, visto no navegador) |
+| D-T21 | **Node 26** (LTS ativa em 11/2026) para desenvolvimento, testes e CI: `.nvmrc` = 26 (usado pela CI via `node-version-file`), `engines.node` `>=26 <27`, `@types/node` 26.6.6 | Alinha a máquina de desenvolvimento (26.13) e a CI. Verificado em contêiner limpo `node:26` (v26.13.1, npm 11.20.0): `npm ci`, hash Argon2 e `npm run check` com exit 0. `@node-rs/argon2` usa N-API (binário pré-compilado, sem script de instalação). Versão de produção = a mesma até a Fase 0 dizer o contrário |
+| D-T22 | Dono administra só barbeiros; papel não muda pelo painel; trigger no banco garante dono ativo | Ajuste de Jp (17/11): administração de outros donos e transferência estão pendentes |
+| D-T23 | Identidade por barbearia em `shop_branding` (JSON validado), lida por `tenantDb(shopId).branding` e resolvida para variáveis `--bw-*` fixas; gravação só por comando técnico com validação estrita | Sem CSS do usuário; padrão previsível em falha; detalhes em `DESIGN.md` |
+| D-T24 | Proposta visual atual (A escuro/latão, B claro/verde; Outfit; faixa listrada como assinatura) | **Proposta (Claude)**, sem fonte de design aprovada (A01); avaliar com Jp/piloto |
 
 ### Reprodução de D-T14 (17/11/2026)
 
@@ -156,4 +161,5 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | A04-det | **Resolvida (Jp, 17/11):** sessão 8 h/60 min, limite 5/15/15, recuperação manual com código de 15 min. Implementada localmente (T05), ver `AUTENTICACAO.md`. Restam: operadores autorizados, registro do canal verificado, dono agindo sobre outro dono (decidir com múltiplos donos), limite por IP (A07), lista ampla de senhas vazadas | Piloto |
 | A05-det | Formato do horário de funcionamento; fronteira dos 120 min; relógio futuro | T07 |
 | A06 | Fluxo de autorização de fotos de clientes | T10 |
-| A01 | Documentos de origem e design | Layout definitivo (tokens atuais são provisórios) |
+| A01 | Documentos de origem e design | Layout definitivo. A proposta atual da T06 (`DESIGN.md`) precisa de avaliação de Jp/piloto |
+| PILOTO | Antes do piloto: operadores autorizados à recuperação; registro do canal verificado do dono; limpeza e retenção de `sessions`, `login_throttles`, `password_tokens` e auditoria; verificação de senhas comprometidas; HTTPS real, proxy reverso e cache (A07/P-T01/P-T02) | Piloto |

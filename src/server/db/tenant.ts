@@ -3,10 +3,12 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { getDb } from "./client";
-import { haircuts, type Haircut } from "./schema";
+import { haircuts, shopBranding, type Haircut } from "./schema";
 import { isUuid, type ShopId } from "./shop-id";
 
 export type HaircutValues = { name: string };
+/** Raw stored branding; callers must resolve it (server/branding) before use. */
+export type StoredBranding = { theme: unknown; content: unknown; updatedAt: Date };
 
 /**
  * Tenant-scoped data access. Every statement is bound to `shopId`, which comes
@@ -55,6 +57,18 @@ export function tenantDb(shopId: ShopId) {
         const rows = await db.delete(haircuts).where(ownHaircut(id)).returning({ id: haircuts.id });
         return rows.length > 0;
       },
+    },
+
+    branding: {
+      async get(): Promise<StoredBranding | null> {
+        const [row] = await db
+          .select({ theme: shopBranding.theme, content: shopBranding.content, updatedAt: shopBranding.updatedAt })
+          .from(shopBranding)
+          .where(eq(shopBranding.shopId, shopId))
+          .limit(1);
+        return row ?? null;
+      },
+
     },
   };
 }

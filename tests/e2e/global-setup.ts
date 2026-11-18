@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { hash, type Algorithm } from "@node-rs/argon2";
 
@@ -44,6 +44,23 @@ export default async function globalSetup(project: TestProject): Promise<() => P
       );
     }
     project.provide("passwords", passwords);
+
+    // Demo identities for A and B, plus a shop whose stored theme is broken (fallback test).
+    for (const [slug, file] of [["a", "barbearia-a"], ["b", "barbearia-b"]] as const) {
+      const data = JSON.parse(readFileSync(`scripts/themes/${file}.json`, "utf8"));
+      await pool.query(
+        "INSERT INTO shop_branding (shop_id, theme, content) SELECT id, $2, $3 FROM shops WHERE slug = $1",
+        [slug, data.theme, data.content],
+      );
+    }
+    await pool.query("INSERT INTO shops (slug, name) VALUES ('quebrada', 'Barbearia Quebrada (fictícia)')");
+    await pool.query(
+      "INSERT INTO shop_branding (shop_id, theme, content) SELECT id, $1, $2 FROM shops WHERE slug = 'quebrada'",
+      [
+        { version: 1, mode: "light", colors: { primary: "red;}body{display:none" }, radius: "huge" },
+        { tagline: "<script>alert(1)</script>" },
+      ],
+    );
   } finally {
     await pool.end();
   }

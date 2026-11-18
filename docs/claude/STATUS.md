@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (3ª entrega: T05 local — autenticação e papéis).
+Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (4ª entrega: ajustes da T05 e T06 local — identidade visual por barbearia).
 Responsável pela próxima atualização: integrante que iniciar a próxima sessão.
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -29,24 +29,45 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-Branch: `feat/t05-auth`. Base: `feat/t04-host-resolution`.
+Branch: `feat/t06-tema`. Base: `feat/t05-auth` (com os ajustes da T05: `5ec907d`, `89874a2`, `d198384`).
+**Commits locais ainda não enviados:** os ajustes da T05 e toda a T06 (push não pedido nesta rodada).
 Remoto: `https://github.com/Pedroveras-dev/barbearia-web` (privado), configurado e com push em 17/11/2026, autorizado por Jp: `main` (`ccfdb6b`), `feat/t01-local-foundation` (`1d408f7`), `feat/t04-host-resolution` (`1ef48ce`), `feat/t05-auth` (`24c20b7`), todas com upstream. Sem force-push, merge ou deploy.
 **CI no GitHub: ainda não executada.** O workflow dispara em `pull_request` e em push para `main`, e `main` ainda não contém `.github/workflows/ci.yml`; o push das branches de tarefa não dispara. Para rodar, é preciso abrir um PR (ex.: `feat/t05-auth` → `main`) — ação ainda não autorizada.
-**Próxima tarefa executável:** confirmar no `02_PROGRAMADO.md` a próxima da Fase 1 (provável T06/T07: dados da barbearia e fila com a proposta A05). Pendentes de T05 antes do piloto: lista de operadores autorizados, registro do canal verificado, limpeza de tabelas, senhas vazadas.
+**Próxima tarefa executável: T07** — termômetro e painel da fila, com a proposta A05 (seis estados, validade de 120 min) e as pendências A05-det. Depois, T08.
+CI no GitHub: o Actions não criou execuções para os PRs 1–3 mesmo após reabertura (billing, e-mail, permissões e status verificados). Seguir sem a CI do GitHub por enquanto (Jp, 17/11); validação local equivalente em contêiner Node 26.
 
 ## Registro de tarefas
 
 | ID | Frente | Estado | Evidência | Próximo passo |
 |---|---|---|---|---|
 | T00 | Produto/coordenação | Implementada localmente | Inventário; decisões A01, A03–A07 respondidas por Jp em 17/11 | Revisão da equipe |
-| T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 24 | Executar a CI no GitHub após o primeiro push autorizado |
+| T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 26 (D-T21) | CI no GitHub sem execuções (ver acima) |
 | T03 | Backend/dados | Em andamento | `tenantDb` + 8 testes A/B (Postgres real) | Estender a cada nova tabela |
 | T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
 | T12 (parcial) | Infra/qualidade | Em andamento | `.github/workflows/ci.yml` preparado e simulado localmente | Rodar no GitHub; staging e backup dependem da Fase 0 |
-| T05 | Backend/dados + interface | **Implementada localmente** | `npm run check` exit 0: 179 testes unit/integração + 31 HTTP; 5 mutações detectadas; navegador (login, erro, expiração, saída, 360 px, teclado); `/security-review`: nenhum achado reportado. Detalhes em `AUTENTICACAO.md` | HTTPS/proxy real em staging (P-T02); revisão humana |
-| T02, T06–T11, T13, T14 | — | A iniciar | — | — |
+| T05 | Backend/dados + interface | **Implementada e validada localmente** (Jp, 17/11) | Ajustes: dono administra só barbeiros, trigger de dono ativo, regularização de A/B. Testes da 3ª rodada + novos (ver abaixo) | Pendências de piloto e staging (abaixo) |
+| T06 | Interface/design | **Implementada localmente** | Tema por `shop_id`, componentes compartilhados, A e B distintos na mesma build; 219 testes unit/integração + 36 HTTP; auditoria AA no navegador. Detalhes em `DESIGN.md` | Avaliação visual de Jp; aceite |
+| T02, T07–T11, T13, T14 | — | A iniciar | — | T07 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
+
+## Entrega de 17/11 (4ª rodada — ajustes da T05 e T06)
+
+**Ajustes da T05**
+- `5ec907d`: dono administra só barbeiros (desativar, encerrar sessões e gerar código sobre um dono, inclusive si mesmo, → negado); troca de papel removida do painel; trigger `users_keep_active_owner` (migration 0002) impede deixar a barbearia sem dono ativo por qualquer caminho, com teste de concorrência. Teste de dois donos se desativando: ambas negadas, os dois ativos.
+- `89874a2`: `regularizeShopOwner` + `npm run db:seed` idempotente e não destrutivo. Base dev: `barbearia-a` (2 cortes) e `barbearia-b` (1 corte) ganharam dono, dados preservados; 2ª execução sem mudanças. Códigos só no terminal.
+- `d198384`: Node 26 em `.nvmrc`, `engines` e CI; `@types/node` 26.6.6 (D-T21). Contêiner limpo `node:26`: `npm ci`, Argon2 e `npm run check` exit 0 (185 + 31 testes naquele momento).
+
+**T06** (`a6fce1f`, `1051710`, `57a8e1e` + docs)
+- Dados: `shop_branding` (migration 0003), `resolveTheme`/`resolveContent` puros, `shop:branding` com validação estrita e auditoria; identidades fictícias de A e B em `scripts/themes/`.
+- Interface: tokens em `globals.css`, componentes em `src/components/ui`, `ThemeScope` no layout das barbearias; início público, entrar, definir senha e painel temáticos.
+- Testes: unit 29 novos (contraste WCAG, fallback, injeção de CSS, monograma, conteúdo); integração 5 novos (A/B isolados, alterar A não muda B, entrada inválida não grava, auditoria); HTTP 5 novos (A ≠ B alternando hosts, login temático, alteração de A só em A, tema quebrado → padrão sem injeção, plataforma neutra).
+- `npm run check` exit 0: lint, tipos, **219** testes unit/integração, build, **36** HTTP.
+- Navegador (Next dev, base local): A (escuro) e B (claro) em início, entrar, definir senha e painel; erro de login, senha definida, expiração (sessão envelhecida 61 min) e saída com mensagens; sair em B não afeta a sessão de A; tema inválido gravado direto no banco para `demo` → paleta escura padrão, `<script>` exibido como texto, aviso ao dono no painel.
+- Acessibilidade (skill `design:accessibility-review` + script no navegador, 4 telas × 2 barbearias × 360/1280 px): nenhum texto abaixo de AA (mínimo 6,53:1 em B e 7,68:1 em A); sem campo sem rótulo; 1 `h1` e 1 `main` por tela; sem rolagem horizontal; foco visível de 3 px. Achado e corrigido: links "Definir senha"/"Entrar" com 18 px de altura → 44 × 44 px.
+- Console sem erros nem avisos de hidratação; servidor sem erros.
+- Não feito: leitor de tela real e zoom de 200%.
+- TDD: testes falharam antes do código no ajuste de donos, na regularização e no resolvedor de tema; os testes de integração de `shop_branding` e os HTTP foram escritos junto com o código.
 
 ## Entrega de 17/11 (3ª rodada — T05)
 
@@ -102,12 +123,14 @@ Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente,
 
 Todas em [`DECISOES.md`](DECISOES.md). Resumo do que mudou nesta rodada: D-J01 a D-J10 (confirmadas por Jp), papéis (A04), proposta da fila (A05), contrato de cortes, D-T09 a D-T18, P-T01.
 
-### Bloqueios reais da próxima tarefa (T05)
+### Pendências antes do piloto (não bloqueiam a T07)
 
-Nenhum bloqueio total. A parte central de T05 pode avançar com a matriz confirmada. Dependem de decisão **antes do piloto**, mas não de começar:
-
-1. Recuperação de acesso do dono (sem e-mail/WhatsApp automatizado na Fase 1: procedimento manual pela equipe?).
-2. Duração e expiração da sessão; limite de tentativas de login.
+1. Operadores autorizados a emitir códigos de recuperação.
+2. Registro do canal verificado de cada dono.
+3. Limpeza e retenção de `sessions`, `login_throttles`, `password_tokens` e da auditoria.
+4. Verificação de senhas comprometidas (lista ampla offline ou serviço externo autorizado).
+5. HTTPS real, proxy reverso e comportamento de cache/CDN (A07, P-T01, P-T02).
+6. Avaliação da proposta visual (A01) e decisão sobre múltiplos donos/transferência.
 
 ## Evidências a preencher durante o desenvolvimento
 
@@ -116,7 +139,7 @@ Nenhum bloqueio total. A parte central de T05 pode avançar com a matriz confirm
 - Testes de A/B e casos de borda: seção acima
 - Revisão, staging e aceite: revisão de segurança automatizada registrada; revisão humana, staging e aceite **não registrados**
 - Backup/restore, rollback e monitoramento: **não registrado**
-- Autorizações externas concedidas: instalação de skills/plugins gratuitos de fonte confiável (Jp, 17/11). Nenhuma instalação foi necessária. Push, deploy e serviços pagos: não autorizados
-- Bloqueios e próximo passo: ver acima; próximo passo T05
+- Autorizações externas concedidas: skills/plugins gratuitos de fonte confiável (Jp, 17/11; nenhuma instalação feita); remoto GitHub e push dos commits existentes (Jp, 17/11); PR 1 e Auto-fix (Jp, 17/11). Deploy e serviços pagos: não autorizados
+- Bloqueios e próximo passo: ver acima; próximo passo T07
 
 Campos vazios significam **não registrado**, nunca sucesso implícito.

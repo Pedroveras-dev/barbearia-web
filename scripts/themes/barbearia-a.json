@@ -1,0 +1,22 @@
+{
+  "theme": {
+    "version": 1,
+    "mode": "dark",
+    "colors": {
+      "background": "#18212D",
+      "surface": "#222D3B",
+      "text": "#F1EEE8",
+      "muted": "#B9C1CC",
+      "primary": "#E2A65B",
+      "accent": "#C9583F",
+      "border": "#3A4759"
+    },
+    "radius": "sm",
+    "monogram": "A"
+  },
+  "content": {
+    "tagline": "Corte clássico, navalha quente e conversa boa. Conteúdo fictício de demonstração.",
+    "about": "Barbearia de bairro com cadeiras antigas restauradas e atendimento por ordem de chegada. Este texto é fictício e serve só para demonstrar a identidade visual.",
+    "neighborhood": "Bairro fictício A, Fortaleza"
+  }
+}

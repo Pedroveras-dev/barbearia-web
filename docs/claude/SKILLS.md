@@ -24,7 +24,9 @@ As três categorias são diferentes e não se somam:
 |---|---|---|---|
 | `/security-review` | Anthropic, embutida no Claude Code | **T04 e T05: sim** (`1d408f7..179e37d`; `139c9b0..5e64ab2`) | Revisão automatizada; ver escopo e limites em `DECISOES.md` §9 |
 | `/code-review` | Anthropic, embutida no Claude Code | Não usada até agora | Disponível para revisão de correção antes de integrar |
-| `claude-code-setup:claude-automation-recommender` | Anthropic, plugin `claude-code-setup` (marketplace oficial) | **T05: sim**, a pedido de Jp | Somente leitura; recomendações registradas no relatório da sessão |
+| `claude-code-setup:claude-automation-recommender` | Anthropic, plugin `claude-code-setup` (marketplace oficial) | **T05: sim**, a pedido de Jp | Somente leitura. Sugestões de hooks/automações ficam no **backlog** (Jp, 17/11): nada instalado |
+| `frontend-design` | Anthropic, marketplace oficial `claude-plugins-official` (v1.1.1) | **T06: lido do cache do marketplace** (SKILL.md), não instalado | Direção visual: plano de tokens antes do código, evitar padrões genéricos, um único elemento marcante |
+| `design:accessibility-review` | Anthropic, plugin `design` 1.2.0 (já habilitado) | **T06: sim** | Roteiro WCAG 2.1 AA; auditoria automatizada no navegador (contraste, alvos, rótulos, landmarks) + teclado |
 | `superpowers:*` (verification-before-completion, test-driven-development) | Jesse Vincent, `github.com/obra/superpowers`, via marketplace oficial | **T04: não carregada. T05: `test-driven-development` carregada e usada** (falha observada nas regras puras) | Disponível na sessão; não foi carregada na rodada da T04 |
 
 Disponíveis nesta máquina mas **não adotadas** por procedência não verificada no projeto: skills do pacote `anthropic-skills:*` sem autor/repositório identificáveis (ex.: `email-and-password-best-practices`, `better-auth-best-practices`, `create-auth`, `owasp-security`). O nome do pacote não comprova autoria.

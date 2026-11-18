@@ -7,6 +7,7 @@ import type { ShopId } from "@/server/db/shop-id";
 export type AuditAction =
   | "shop.onboarded"
   | "shop.owner_regularized"
+  | "shop.branding_updated"
   | "user.created"
   | "user.deactivated"
   | "user.role_changed"

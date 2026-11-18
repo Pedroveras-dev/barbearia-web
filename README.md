@@ -4,7 +4,7 @@ Plataforma multi-tenant de sites para barbearias. Planejamento e regras: [`docs/
 
 ## Requisitos locais
 
-- Node.js ≥ 20.9 (testado com 26.13) e npm 11 — use `npm ci` (há `package-lock.json`).
+- Node.js 26 (`.nvmrc`; `nvm use` se usar nvm) e npm 11 — use `npm ci` (há `package-lock.json`).
 - Docker, para o PostgreSQL de desenvolvimento (descartável, só em `127.0.0.1:54329`).
 
 ## Primeira execução
@@ -14,7 +14,7 @@ npm ci
 cp .env.example .env.local   # valores fictícios, apenas locais
 npm run db:up                # PostgreSQL 18 com as bases barbearia_dev e barbearia_test
 npm run db:migrate           # aplica drizzle/*.sql na base de desenvolvimento
-npm run db:seed              # Barbearia A e B fictícias (idempotente); imprime o código para o dono definir a senha
+npm run db:seed              # Barbearia A e B fictícias, com dono e identidade de demonstração (idempotente, não apaga nada)
 npm run check                # lint + tipos + testes + build + testes HTTP
 npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-senha
 ```
@@ -29,6 +29,7 @@ npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-s
 | `npm run db:migrate` | Aplica migrations; recusa banco não local sem `ALLOW_NON_LOCAL_MIGRATION=yes` (exige autorização específica) |
 | `npm run shop:create -- --slug x --name "Y" --owner dono --operator "Nome"` | Onboarding técnico: barbearia + primeiro dono + código de uso único (15 min) para o dono definir a senha |
 | `npm run auth:recover-owner -- --shop x --user dono --operator "Nome" --confirmed-via "..." --reason "..."` | Recuperação manual de acesso do dono (procedimento em [`AUTENTICACAO.md`](docs/claude/AUTENTICACAO.md)) |
+| `npm run shop:branding -- --shop x --file identidade.json --operator "Nome"` | Aplica a identidade visual de uma barbearia (ver [`DESIGN.md`](docs/claude/DESIGN.md)) |
 | `npm run db:down` | Para o banco local (`-- -v` apaga o volume) |
 
 ## Regras de arquitetura já aplicadas
@@ -37,4 +38,4 @@ npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-s
 - `src/server/platform/` concentra operações fora do tenant (criar/buscar barbearia).
 - ESLint bloqueia `src/app`, `src/features` e `src/components` de importar o cliente do banco, `drizzle-orm`, `pg` ou `server/platform`.
 - Autenticação e papéis: [`docs/claude/AUTENTICACAO.md`](docs/claude/AUTENTICACAO.md).
-- Tokens visuais em `globals.css` são **provisórios** até `docs/design.md` ser disponibilizado.
+- Identidade visual por barbearia, tokens e componentes: [`docs/claude/DESIGN.md`](docs/claude/DESIGN.md) (proposta atual, sem fonte de design aprovada).

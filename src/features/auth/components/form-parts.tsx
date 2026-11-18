@@ -1,33 +1,13 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 import type { ActionResult } from "../contracts";
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string };
-
-/** Labeled input, 44 px minimum height; paste and password managers are never blocked. */
-export function TextField({ label, hint, className, ...input }: TextFieldProps) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
-        {label}
-      </label>
-      <input
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`min-h-11 rounded-md border border-muted bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${className ?? ""}`}
-        {...input}
-      />
-      {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
+export { TextField } from "@/components/ui/text-field";
 
 export function SubmitButton({
   children,
@@ -41,21 +21,13 @@ export function SubmitButton({
   tall?: boolean;
 }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`${tall ? "min-h-14" : "min-h-11"} rounded-md bg-foreground px-4 font-semibold text-background disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground`}
-    >
-      {pending ? pendingLabel : children}
-    </button>
+    <Button type="submit" size={tall ? "lg" : "md"} pending={pending} pendingLabel={pendingLabel}>
+      {children}
+    </Button>
   );
 }
 
-/** Error text announced by screen readers; ok results render nothing here. */
+/** The live region exists before any error, so screen readers announce the message when it appears. */
 export function FormMessage({ state }: { state: ActionResult<unknown> }) {
-  return (
-    <p role="alert" aria-live="assertive" className="min-h-6 text-sm font-medium text-red-800">
-      {state && !state.ok ? `⚠ ${state.error.message}` : ""}
-    </p>
-  );
+  return <div aria-live="assertive">{state && !state.ok ? <Notice tone="error">{state.error.message}</Notice> : null}</div>;
 }
