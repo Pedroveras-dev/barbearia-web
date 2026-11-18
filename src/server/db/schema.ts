@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -146,6 +147,20 @@ export const auditEvents = pgTable(
   },
   (table) => [index("audit_events_shop_idx").on(table.shopId, table.createdAt)],
 );
+
+/**
+ * Visual identity and public text of a shop (tenant table, one row per shop).
+ * Stored as validated JSON; read through `tenantDb(shopId).branding` and always
+ * re-resolved with safe defaults (server/branding/theme.ts).
+ */
+export const shopBranding = pgTable("shop_branding", {
+  shopId: uuid("shop_id")
+    .primaryKey()
+    .references(() => shops.id, { onDelete: "cascade" }),
+  theme: jsonb("theme").notNull().default({}),
+  content: jsonb("content").notNull().default({}),
+  updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+});
 
 export type Shop = typeof shops.$inferSelect;
 export type Haircut = typeof haircuts.$inferSelect;

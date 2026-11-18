@@ -1,0 +1,22 @@
+{
+  "theme": {
+    "version": 1,
+    "mode": "light",
+    "colors": {
+      "background": "#F3F6F4",
+      "surface": "#FFFFFF",
+      "text": "#17261F",
+      "muted": "#4A5B52",
+      "primary": "#1D6A4C",
+      "accent": "#B0303F",
+      "border": "#C9D4CD"
+    },
+    "radius": "lg",
+    "monogram": "B"
+  },
+  "content": {
+    "tagline": "Degradê, barba desenhada e um café enquanto espera. Conteúdo fictício de demonstração.",
+    "about": "Espaço claro e tranquilo, com foco em cortes modernos e acabamento cuidadoso. Este texto é fictício e serve só para demonstrar a identidade visual.",
+    "neighborhood": "Bairro fictício B, Fortaleza"
+  }
+}
