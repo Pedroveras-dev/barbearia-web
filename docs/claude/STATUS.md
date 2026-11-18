@@ -10,7 +10,7 @@ Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: 
 - **Continuam ausentes:** `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`.
 - `~/Downloads/Barbearia_Web_Claude_Code_30_11_2026.zip` foi conferido: é idêntico, byte a byte, ao pacote documental já commitado (8 arquivos).
 - Fundação local da Fase 1 a partir do scaffold oficial do Next 16.4.6, não do ZIP do guia.
-- Nada foi implantado, enviado ao GitHub ou feito em serviço externo. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+- Código enviado ao GitHub (repositório privado, 17/11/2026). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
 
 ## Recorte de entrega
 
@@ -29,7 +29,9 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-Branch: `feat/t05-auth` (local, sem remoto). Base: `feat/t04-host-resolution`.
+Branch: `feat/t05-auth`. Base: `feat/t04-host-resolution`.
+Remoto: `https://github.com/Pedroveras-dev/barbearia-web` (privado), configurado e com push em 17/11/2026, autorizado por Jp: `main` (`ccfdb6b`), `feat/t01-local-foundation` (`1d408f7`), `feat/t04-host-resolution` (`1ef48ce`), `feat/t05-auth` (`24c20b7`), todas com upstream. Sem force-push, merge ou deploy.
+**CI no GitHub: ainda não executada.** O workflow dispara em `pull_request` e em push para `main`, e `main` ainda não contém `.github/workflows/ci.yml`; o push das branches de tarefa não dispara. Para rodar, é preciso abrir um PR (ex.: `feat/t05-auth` → `main`) — ação ainda não autorizada.
 **Próxima tarefa executável:** confirmar no `02_PROGRAMADO.md` a próxima da Fase 1 (provável T06/T07: dados da barbearia e fila com a proposta A05). Pendentes de T05 antes do piloto: lista de operadores autorizados, registro do canal verificado, limpeza de tabelas, senhas vazadas.
 
 ## Registro de tarefas
