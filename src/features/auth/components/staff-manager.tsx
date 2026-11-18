@@ -2,6 +2,9 @@
 
 import { barberResetAction, createBarberAction, deactivateAction, revokeSessionsAction } from "../actions";
 import type { ActionResult } from "../contracts";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+
 import { ActionForm, useActionForm } from "./action-form";
 import { FormMessage, SubmitButton, TextField } from "./form-parts";
 
@@ -13,7 +16,7 @@ export function StaffManager({ members, currentUserId }: { members: StaffRow[]; 
   const { state: created, pending, formProps } = useActionForm(createBarberAction);
   return (
     <section aria-labelledby="equipe" className="flex flex-col gap-4">
-      <h2 id="equipe" className="text-xl font-semibold">
+      <h2 id="equipe" className="text-title font-semibold">
         Equipe
       </h2>
       <ul className="flex flex-col gap-3">
@@ -21,7 +24,7 @@ export function StaffManager({ members, currentUserId }: { members: StaffRow[]; 
           <MemberRow key={member.id} member={member} isSelf={member.id === currentUserId} />
         ))}
       </ul>
-      <ActionForm formProps={formProps} className="flex flex-col gap-3 rounded-md border border-muted p-4">
+      <ActionForm formProps={formProps} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
         <h3 className="font-semibold">Adicionar barbeiro</h3>
         <TextField label="Usuário do barbeiro" name="usuario" autoCapitalize="none" spellCheck={false} autoComplete="off" required />
         <FormMessage state={created} />
@@ -44,7 +47,7 @@ function MemberRow({ member, isSelf }: { member: StaffRow; isSelf: boolean }) {
   const status = !member.active ? "desativado" : member.hasPassword ? "ativo" : "aguardando senha";
 
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-muted p-3">
+    <li className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
       <p>
         <strong>{member.username}</strong> — {role} ({status}){isSelf ? " · você" : ""}
       </p>
@@ -56,7 +59,7 @@ function MemberRow({ member, isSelf }: { member: StaffRow; isSelf: boolean }) {
           <ActionButton form={deactivate} userId={member.id} label="Desativar" />
         </div>
       ) : null}
-      {revoked?.ok ? <p role="status">Sessões encerradas.</p> : null}
+      {revoked?.ok ? <Notice tone="success">Sessões encerradas.</Notice> : null}
       <FormMessage state={deactivated ?? revoked ?? reset.state} />
       <IssuedCodeBox state={reset.state} />
     </li>
@@ -67,13 +70,9 @@ function ActionButton({ form, userId, label }: { form: ReturnType<typeof useActi
   return (
     <ActionForm formProps={form.formProps}>
       <input type="hidden" name="usuarioId" value={userId} />
-      <button
-        type="submit"
-        disabled={form.pending}
-        className="min-h-14 rounded-md border border-foreground px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-      >
+      <Button type="submit" variant="secondary" size="lg" pending={form.pending} pendingLabel="Aguarde…">
         {label}
-      </button>
+      </Button>
     </ActionForm>
   );
 }
@@ -82,7 +81,7 @@ function ActionButton({ form, userId, label }: { form: ReturnType<typeof useActi
 function IssuedCodeBox({ state }: { state: IssuedCode }) {
   if (!state?.ok) return null;
   return (
-    <div role="status" className="flex flex-col gap-1 rounded-md bg-foreground/5 p-3">
+    <div role="status" className="flex flex-col gap-1 rounded-ui border-l-4 border-success bg-background p-3">
       <p>
         Código para <strong>{state.data.username}</strong> definir a senha (válido até {state.data.expiresAt}):
       </p>

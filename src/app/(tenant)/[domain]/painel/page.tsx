@@ -1,42 +1,47 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { Notice } from "@/components/ui/notice";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
+import { getShopBranding, ShopHeader } from "@/features/branding";
 
 export const metadata: Metadata = { title: "Painel — Barbearia Web" };
 
 export default function PanelPage({ params }: PageProps<"/[domain]/painel">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-4 py-10">
-      <Suspense fallback={<p className="text-muted">Carregando painel…</p>}>
-        <Panel params={params} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p className="px-4 py-10 text-muted">Carregando painel…</p>}>
+      <Panel params={params} />
+    </Suspense>
   );
 }
 
 async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) {
   const { domain } = await params;
   const { shop, session } = await requirePageSession(domain);
-  const staff = await loadStaff(session);
+  const [staff, branding] = await Promise.all([loadStaff(session), getShopBranding(shop)]);
   const role = session.role === "owner" ? "Dono" : "Barbeiro";
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-muted">{shop.name}</p>
-          <h1 className="text-2xl font-semibold">Painel</h1>
-          <p>
-            Conectado como <strong>{session.username}</strong> ({role})
+      <ShopHeader name={shop.name} monogram={branding.theme.monogram}>
+        <LogoutButton />
+      </ShopHeader>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-title font-semibold">Painel</h1>
+          <p className="text-muted">
+            Conectado como <strong className="text-foreground">{session.username}</strong> ({role})
           </p>
         </div>
-        <LogoutButton />
-      </header>
-      <p className="rounded-md border border-muted p-3 text-muted">
-        Fila, cortes e dados da barbearia chegam nas próximas entregas.
-      </p>
-      {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
+        {session.role === "owner" && branding.source === "fallback" ? (
+          <Notice tone="error">
+            A identidade visual configurada tem valores inválidos e foi substituída pela aparência padrão. Peça ajuste à equipe da
+            plataforma.
+          </Notice>
+        ) : null}
+        <Notice>A fila e os cortes chegam nas próximas entregas.</Notice>
+        {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
+      </main>
     </>
   );
 }

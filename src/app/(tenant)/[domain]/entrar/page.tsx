@@ -3,20 +3,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Monogram } from "@/components/ui/monogram";
+import { Notice } from "@/components/ui/notice";
+import { Stripe } from "@/components/ui/stripe";
 import { LoginForm } from "@/features/auth";
+import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
 
 export const metadata: Metadata = { title: "Entrar — Barbearia Web" };
 
-const NOTICES: Record<string, string> = {
-  "sessao-expirada": "Sua sessão terminou ou expirou. Entre novamente.",
-  saiu: "Você saiu da sua conta.",
-  "senha-definida": "Senha definida. Agora é só entrar.",
+const NOTICES: Record<string, { tone: "info" | "success"; text: string }> = {
+  "sessao-expirada": { tone: "info", text: "Sua sessão terminou ou expirou. Entre novamente." },
+  saiu: { tone: "success", text: "Você saiu da sua conta." },
+  "senha-definida": { tone: "success", text: "Senha definida. Agora é só entrar." },
 };
 
 export default function LoginPage({ params, searchParams }: PageProps<"/[domain]/entrar">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <Suspense fallback={<p className="text-muted">Carregando…</p>}>
         <LoginPanel params={params} searchParams={searchParams} />
       </Suspense>
@@ -28,27 +32,30 @@ async function LoginPanel({ params, searchParams }: Pick<PageProps<"/[domain]/en
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
+  const { theme } = await getShopBranding(shop);
   const { motivo } = await searchParams;
   const notice = typeof motivo === "string" ? NOTICES[motivo] : undefined;
 
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <p className="text-muted">{shop.name}</p>
-        <h1 className="text-2xl font-semibold">Entrar no painel</h1>
-      </div>
-      {notice ? (
-        <p role="status" className="rounded-md border border-muted p-3">
-          ℹ {notice}
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <Stripe />
+      <div className="flex flex-col gap-6 p-6">
+        <div className="flex items-center gap-3">
+          <Monogram text={theme.monogram} />
+          <div>
+            <p className="text-muted">{shop.name}</p>
+            <h1 className="text-title font-semibold">Entrar no painel</h1>
+          </div>
+        </div>
+        {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+        <LoginForm />
+        <p className="text-sm text-muted">
+          Recebeu um código da equipe?{" "}
+          <Link href="/definir-senha" className="inline-flex min-h-11 min-w-11 items-center justify-center text-foreground underline underline-offset-4 hover:no-underline">
+            Definir senha
+          </Link>
         </p>
-      ) : null}
-      <LoginForm />
-      <p className="text-sm text-muted">
-        Recebeu um código da equipe?{" "}
-        <Link href="/definir-senha" className="underline">
-          Definir senha
-        </Link>
-      </p>
-    </>
+      </div>
+    </div>
   );
 }

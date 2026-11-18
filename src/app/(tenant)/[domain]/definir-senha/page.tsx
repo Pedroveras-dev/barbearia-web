@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Monogram } from "@/components/ui/monogram";
+import { Stripe } from "@/components/ui/stripe";
 import { SetPasswordForm } from "@/features/auth";
+import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
 
 export const metadata: Metadata = { title: "Definir senha — Barbearia Web" };
 
 export default function SetPasswordPage({ params }: PageProps<"/[domain]/definir-senha">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <Suspense fallback={<p className="text-muted">Carregando…</p>}>
         <SetPasswordPanel params={params} />
       </Suspense>
@@ -21,13 +25,26 @@ async function SetPasswordPanel({ params }: Pick<PageProps<"/[domain]/definir-se
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
+  const { theme } = await getShopBranding(shop);
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <p className="text-muted">{shop.name}</p>
-        <h1 className="text-2xl font-semibold">Definir senha</h1>
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <Stripe />
+      <div className="flex flex-col gap-6 p-6">
+        <div className="flex items-center gap-3">
+          <Monogram text={theme.monogram} />
+          <div>
+            <p className="text-muted">{shop.name}</p>
+            <h1 className="text-title font-semibold">Definir senha</h1>
+          </div>
+        </div>
+        <SetPasswordForm />
+        <p className="text-sm text-muted">
+          Já tem senha?{" "}
+          <Link href="/entrar" className="inline-flex min-h-11 min-w-11 items-center justify-center text-foreground underline underline-offset-4 hover:no-underline">
+            Entrar
+          </Link>
+        </p>
       </div>
-      <SetPasswordForm />
-    </>
+    </div>
   );
 }
