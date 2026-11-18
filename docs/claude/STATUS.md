@@ -1,7 +1,7 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 17/11/2026 (America/Fortaleza), sessão 1 do Claude Code (4ª entrega: ajustes da T05 e T06 local — identidade visual por barbearia).
-Responsável pela próxima atualização: integrante que iniciar a próxima sessão.
+Atualizado em: 18/11/2026 (America/Fortaleza): registro da equipe atual e correções de estado, sem funcionalidade nova.
+Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
 ## Estado confirmado
@@ -10,46 +10,59 @@ Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: 
 - **Continuam ausentes:** `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`.
 - `~/Downloads/Barbearia_Web_Claude_Code_30_11_2026.zip` foi conferido: é idêntico, byte a byte, ao pacote documental já commitado (8 arquivos).
 - Fundação local da Fase 1 a partir do scaffold oficial do Next 16.4.6, não do ZIP do guia.
-- Código enviado ao GitHub (repositório privado, 17/11/2026). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+- Código no GitHub (repositório privado). Jp integrou T01–T06 na `main` pelos PRs 1–4 em 17/11/2026, e a `main` está em `d0432f3`. O PR 5 foi fechado sem merge. **CI executada com sucesso na `main`** (execução 44226496245). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+- **Equipe (Jp, 18/11):** Jp é o único desenvolvedor disponível; os outros integrantes estão em outro país. As horas de Jp não foram informadas.
 
 ## Recorte de entrega
 
 Meta: 30/11/2026, America/Fortaleza — **Fase 1 vendável**, condicionada a progresso comprovado e operação mínima (D-J03).
-Equipe e capacidade: **pendentes** (D-J04). Planejamento por frentes; nenhuma pessoa ou hora presumida.
+Equipe: **um desenvolvedor (Jp)**, horas não informadas (D-J11). A avaliação do prazo e os níveis de resultado estão em `02_PROGRAMADO.md` §2.1.
 Fases 0 a 5 concluídas: **não comprovado**.
 
 ### Riscos do prazo (atualizado com evidências de 17/11)
 
 | Risco | Situação | Efeito |
 |---|---|---|
-| Capacidade da equipe desconhecida | Aberto | Não é possível confirmar 30/11. Em 17/11 foram concluídas localmente T00, T01 e T04 e parte de T03 |
+| Capacidade: um desenvolvedor, horas desconhecidas, com tempo de aprendizado | Aberto | Não é possível confirmar 30/11. Sem trabalho em paralelo e sem revisão por pares. Ver `02_PROGRAMADO.md` §2.1 |
 | Design ausente (A01) | Aberto | Telas da Fase 1 com tokens provisórios; layout definitivo depende de fonte ou aprovação de Jp |
 | Infraestrutura/domínio (Fase 0, A07) | Não iniciado | Staging, HTTPS, backup e restore ficam sem prazo até haver acesso. **Bloqueia a publicação**, não o desenvolvimento local |
 | Comportamento do Next 16 (rewrite, Vary) | Mitigado localmente | Achado e corrigido por teste HTTP; restrição observada D-T14 (com reprodução) e pendências P-T01/P-T02 para staging |
 
 ## Trabalho atual
 
-Branch: `feat/t06-tema`. Base: `feat/t05-auth` (com os ajustes da T05: `5ec907d`, `89874a2`, `d198384`).
-**Commits locais ainda não enviados:** os ajustes da T05 e toda a T06 (push não pedido nesta rodada).
-Remoto: `https://github.com/Pedroveras-dev/barbearia-web` (privado), configurado e com push em 17/11/2026, autorizado por Jp: `main` (`ccfdb6b`), `feat/t01-local-foundation` (`1d408f7`), `feat/t04-host-resolution` (`1ef48ce`), `feat/t05-auth` (`24c20b7`), todas com upstream. Sem force-push, merge ou deploy.
-**CI no GitHub: ainda não executada.** O workflow dispara em `pull_request` e em push para `main`, e `main` ainda não contém `.github/workflows/ci.yml`; o push das branches de tarefa não dispara. Para rodar, é preciso abrir um PR (ex.: `feat/t05-auth` → `main`) — ação ainda não autorizada.
-**Próxima tarefa executável: T07** — termômetro e painel da fila, com a proposta A05 (seis estados, validade de 120 min) e as pendências A05-det. Depois, T08.
-CI no GitHub: o Actions não criou execuções para os PRs 1–3 mesmo após reabertura (billing, e-mail, permissões e status verificados). Seguir sem a CI do GitHub por enquanto (Jp, 17/11); validação local equivalente em contêiner Node 26.
+Branch local: `main` em `d0432f3` (atualizada por fast-forward). Alterações de documentação ainda não commitadas.
+As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
+**Próxima tarefa executável: T07**: termômetro e painel da fila, com a proposta A05 (seis estados, validade de 120 min) e as pendências A05-det. Depois, T08.
 
 ## Registro de tarefas
 
 | ID | Frente | Estado | Evidência | Próximo passo |
 |---|---|---|---|---|
 | T00 | Produto/coordenação | Implementada localmente | Inventário; decisões A01, A03–A07 respondidas por Jp em 17/11 | Revisão da equipe |
-| T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 26 (D-T21) | CI no GitHub sem execuções (ver acima) |
+| T01 | Infra/qualidade | Implementada localmente | `npm run check` exit 0; `npm ci` reproduzido em clone limpo com Node 26 (D-T21); CI verde na `main` | Staging (Fase 0) |
 | T03 | Backend/dados | Em andamento | `tenantDb` + 8 testes A/B (Postgres real) | Estender a cada nova tabela |
 | T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
-| T12 (parcial) | Infra/qualidade | Em andamento | `.github/workflows/ci.yml` preparado e simulado localmente | Rodar no GitHub; staging e backup dependem da Fase 0 |
+| T12 (parcial) | Infra/qualidade | Em andamento | CI executada no GitHub com sucesso na `main` (17/11) | Staging e backup dependem da Fase 0 |
 | T05 | Backend/dados + interface | **Implementada e validada localmente** (Jp, 17/11) | Ajustes: dono administra só barbeiros, trigger de dono ativo, regularização de A/B. Testes da 3ª rodada + novos (ver abaixo) | Pendências de piloto e staging (abaixo) |
 | T06 | Interface/design | **Implementada localmente** | Tema por `shop_id`, componentes compartilhados, A e B distintos na mesma build; 219 testes unit/integração + 36 HTTP; auditoria AA no navegador. Detalhes em `DESIGN.md` | Avaliação visual de Jp; aceite |
 | T02, T07–T11, T13, T14 | — | A iniciar | — | T07 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
+
+## Entrega de 18/11 (só documentação)
+
+- Registro de Jp como único desenvolvedor: `01_CONTEXTO.md`, `02_PROGRAMADO.md` §2.1 (avaliação do prazo) e `DECISOES.md` D-J11.
+- Correções de registro: estado do GitHub e da CI (`STATUS.md`, `DECISOES.md` §7 e D-T07).
+- Achado, sem mudança de código: P-T03 (consultas de `src/server/auth/` fora do `tenantDb`).
+- Conferido em 18/11 no ambiente local (Next dev, banco dev):
+  - inicial de A e de B → 200, cada uma com o próprio nome;
+  - host inexistente → 404;
+  - rota interna a partir de B → 404;
+  - `X-Forwarded-Host` forjado → ignorado;
+  - `/painel` sem sessão → 303 para `/entrar`;
+  - `POST /sair` sem `Origin` → 403;
+  - login com usuário inexistente → mensagem genérica.
+- `npm run check` não foi repetido, porque não houve mudança de código.
 
 ## Entrega de 17/11 (4ª rodada — ajustes da T05 e T06)
 
