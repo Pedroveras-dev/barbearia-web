@@ -48,15 +48,12 @@ function MemberRow({ member, isSelf }: { member: StaffRow; isSelf: boolean }) {
       <p>
         <strong>{member.username}</strong> — {role} ({status}){isSelf ? " · você" : ""}
       </p>
-      {member.active && !isSelf ? (
+      {/* Owners administer barbers only; owner accounts stay with the platform team. */}
+      {member.active && member.role === "barber" ? (
         <div className="flex flex-wrap gap-2">
           <ActionButton form={revoke} userId={member.id} label="Encerrar sessões" />
-          {member.role === "barber" ? (
-            <>
-              <ActionButton form={reset} userId={member.id} label="Gerar novo código" />
-              <ActionButton form={deactivate} userId={member.id} label="Desativar" />
-            </>
-          ) : null}
+          <ActionButton form={reset} userId={member.id} label="Gerar novo código" />
+          <ActionButton form={deactivate} userId={member.id} label="Desativar" />
         </div>
       ) : null}
       {revoked?.ok ? <p role="status">Sessões encerradas.</p> : null}

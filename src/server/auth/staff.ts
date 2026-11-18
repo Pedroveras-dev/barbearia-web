@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { DatabaseError } from "pg";
 
 import { getDb, type Executor } from "@/server/db/client";
@@ -19,6 +19,7 @@ export type StaffMember = { id: string; username: string; role: Role; active: bo
 const FORBIDDEN = "Você não tem permissão para esta ação.";
 const NOT_FOUND = "Usuário não encontrado.";
 const LAST_OWNER = "A barbearia precisa de pelo menos um dono ativo.";
+const OWNERS_ONLY_BY_PLATFORM = "Acessos de dono são administrados pela equipe da plataforma.";
 
 class StaffFailure extends Error {
   constructor(readonly result: { ok: false; error: { code: StaffError; message: string } }) {
@@ -53,6 +54,7 @@ async function withStaffLock<T>(
     if (error instanceof StaffFailure) return error.result;
     const cause = error instanceof Error && error.cause instanceof DatabaseError ? error.cause : error;
     if (cause instanceof DatabaseError && cause.code === "23505") return fail("username_taken", "Esse usuário já existe nesta barbearia.");
+    if (cause instanceof DatabaseError && cause.message === "last_active_owner") return fail("last_owner", LAST_OWNER);
     throw error;
   }
 }
@@ -67,13 +69,14 @@ async function findTarget(tx: Executor, actor: AuthSession, targetUserId: string
   return target;
 }
 
-async function assertNotLastOwner(tx: Executor, actor: AuthSession, target: { role: Role; active: boolean }) {
-  if (target.role !== "owner" || !target.active) return;
-  const [row] = await tx
-    .select({ owners: count() })
-    .from(users)
-    .where(and(eq(users.shopId, actor.shopId), eq(users.role, "owner"), eq(users.active, true)));
-  if ((row?.owners ?? 0) <= 1) throw new StaffFailure(fail("last_owner", LAST_OWNER));
+/**
+ * Owners administer barbers only. Administering owners (including oneself),
+ * multiple owners and ownership transfer are pending a product decision and
+ * stay with the platform team. The database additionally refuses to leave a
+ * shop without an active owner (trigger `users_keep_active_owner`).
+ */
+function assertBarberTarget(target: { role: Role }) {
+  if (target.role !== "barber") throw new StaffFailure(fail("forbidden", OWNERS_ONLY_BY_PLATFORM));
 }
 
 export async function listStaff(actor: AuthSession): Promise<Result<StaffMember[], StaffError>> {
@@ -112,7 +115,8 @@ export async function createBarber(actor: AuthSession, rawUsername: string, now:
 export async function issueBarberReset(actor: AuthSession, targetUserId: string, now: Date) {
   return withStaffLock(actor, "staff.manage", async (tx) => {
     const target = await findTarget(tx, actor, targetUserId);
-    if (target.role !== "barber" || !target.active) throw new StaffFailure(fail("forbidden", FORBIDDEN));
+    assertBarberTarget(target);
+    if (!target.active) throw new StaffFailure(fail("forbidden", FORBIDDEN));
     const code = await issuePasswordToken(tx, { shopId: actor.shopId, userId: target.id, purpose: "recovery", now });
     await appendAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "password_token.issued", targetUserId: target.id, reason: "recovery", at: now });
     return { username: target.username, ...code };
@@ -122,8 +126,8 @@ export async function issueBarberReset(actor: AuthSession, targetUserId: string,
 export async function deactivateUser(actor: AuthSession, targetUserId: string, now: Date) {
   return withStaffLock(actor, "staff.manage", async (tx) => {
     const target = await findTarget(tx, actor, targetUserId);
+    assertBarberTarget(target);
     if (!target.active) return { revokedSessions: 0 };
-    await assertNotLastOwner(tx, actor, target);
     await tx.update(users).set({ active: false, deactivatedAt: now, updatedAt: now }).where(eq(users.id, target.id));
     const revokedSessions = await revokeUserSessions(tx, { shopId: actor.shopId, userId: target.id, now, reason: "user_deactivated" });
     await appendAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "user.deactivated", targetUserId: target.id, at: now });
@@ -131,24 +135,10 @@ export async function deactivateUser(actor: AuthSession, targetUserId: string, n
   });
 }
 
-/**
- * Role change applies on the next request (sessions re-read the role).
- * Not exposed in the UI: multiple owners / ownership transfer are pending a decision.
- */
-export async function changeUserRole(actor: AuthSession, targetUserId: string, role: Role, now: Date) {
-  return withStaffLock(actor, "staff.manage", async (tx) => {
-    const target = await findTarget(tx, actor, targetUserId);
-    if (target.role === role) return { role };
-    if (role !== "owner") await assertNotLastOwner(tx, actor, target);
-    await tx.update(users).set({ role, updatedAt: now }).where(eq(users.id, target.id));
-    await appendAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "user.role_changed", targetUserId: target.id, reason: `${target.role}->${role}`, at: now });
-    return { role };
-  });
-}
-
 export async function revokeStaffSessions(actor: AuthSession, targetUserId: string, now: Date) {
   return withStaffLock(actor, "staff.revoke_sessions", async (tx) => {
     const target = await findTarget(tx, actor, targetUserId);
+    assertBarberTarget(target);
     const revokedSessions = await revokeUserSessions(tx, { shopId: actor.shopId, userId: target.id, now, reason: "revoked_by_owner" });
     await appendAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "sessions.revoked", targetUserId: target.id, at: now });
     return { revokedSessions };

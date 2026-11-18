@@ -1,7 +1,9 @@
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { checkSession, revokeSessionByToken } from "@/server/auth/sessions";
-import { changeUserRole, createBarber, deactivateUser, revokeStaffSessions } from "@/server/auth/staff";
+import { createBarber, deactivateUser, revokeStaffSessions } from "@/server/auth/staff";
+import { getDb } from "@/server/db/client";
 import { setPasswordWithToken } from "@/server/auth/password-tokens";
 
 import { minutes, shopWithOwner, signIn, T0, testPassword } from "./auth-fixtures";
@@ -80,11 +82,12 @@ describe("revocation and role changes apply immediately", () => {
     if (!created.ok) throw new Error(created.error.code);
     const password = testPassword();
     await setPasswordWithToken({ shopId: a.id, shopSlug: "a", token: created.data.token, newPassword: password, now: T0 });
-    await changeUserRole(ownerA.session, created.data.userId, "owner", T0);
+    // Role changes are a technical operation for now (multiple owners pending a decision).
+    await getDb().execute(sql`update users set role = 'owner' where id = ${created.data.userId}`);
     const partner = await signIn(a.id, "socio", password);
     expect(partner.session.role).toBe("owner");
 
-    expect((await changeUserRole(ownerA.session, created.data.userId, "barber", T0)).ok).toBe(true);
+    await getDb().execute(sql`update users set role = 'barber' where id = ${created.data.userId}`);
     const after = await checkSession(partner.token, a.id, T0, { touch: false });
     expect(after.status === "valid" && after.session.role).toBe("barber");
     // The stale in-memory session object is re-checked against the database.
