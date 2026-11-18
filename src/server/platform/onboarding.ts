@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { getDb } from "@/server/db/client";
 import { users } from "@/server/db/schema";
@@ -94,4 +94,43 @@ export async function issueOwnerRecovery(
     return issued;
   });
   return { ok: true, data: code };
+}
+
+/**
+ * Gives an owner to a shop created before T05 (no owner yet), keeping all its
+ * data. Idempotent: if the shop already has an active owner nothing changes.
+ * The shop row is locked so two concurrent runs cannot create two owners.
+ */
+export async function regularizeShopOwner(
+  input: { slug?: string; ownerUsername?: string; operator?: string },
+  now: Date,
+): Promise<
+  Result<{ status: "already_has_owner" } | ({ status: "owner_created"; ownerUsername: string } & IssuedCode), "invalid_input" | "not_found">
+> {
+  const ownerUsername = normalizeUsername(input.ownerUsername ?? "");
+  const operator = input.operator?.trim();
+  if (!ownerUsername) return fail("invalid_input", "owner: usuário inválido (3–32: a-z, 0-9, . _ -)");
+  if (!operator) return fail("invalid_input", "operator: informe quem executa a operação");
+  const shop = input.slug ? await findShopBySlug(input.slug) : null;
+  if (!shop) return fail("not_found", "Barbearia não encontrada");
+
+  const data = await getDb().transaction(async (tx) => {
+    await tx.execute(sql`select id from shops where id = ${shop.id} for update`);
+    const [existing] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.shopId, shop.id), eq(users.role, "owner"), eq(users.active, true)))
+      .limit(1);
+    if (existing) return { status: "already_has_owner" as const };
+
+    const [owner] = await tx
+      .insert(users)
+      .values({ shopId: shop.id, username: ownerUsername, role: "owner", createdAt: now, updatedAt: now })
+      .returning({ id: users.id });
+    if (!owner) throw new Error("Insert returned no row");
+    const code = await issuePasswordToken(tx, { shopId: shop.id, userId: owner.id, purpose: "setup", now });
+    await appendAudit(tx, { shopId: shop.id, actor: { type: "operator", label: operator }, action: "shop.owner_regularized", targetUserId: owner.id, at: now });
+    return { status: "owner_created" as const, ownerUsername, ...code };
+  });
+  return { ok: true, data };
 }
