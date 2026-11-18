@@ -104,7 +104,7 @@ A matriz confirmada (DECISOES.md §3) está em `src/server/auth/permissions.ts`:
 | `shop.read_private` | ✓ | ✓ |
 | `queue.operate` | ✓ | ✓ |
 | `shop.manage_public`, `catalog.manage` | ✓ | — |
-| `staff.manage` (criar barbeiro, novo código, desativar, alterar papel) | ✓ | — |
+| `staff.manage` (criar barbeiro, gerar novo código e desativar **barbeiros**) | ✓ | — |
 | `staff.revoke_sessions` | ✓ | — |
 
 O visitante não tem sessão e, portanto, nenhuma capacidade.
@@ -118,11 +118,15 @@ As camadas, da borda para o dado:
    - na mutação, uma transação **trava a linha da barbearia** e **relê o ator** do banco (papel e status naquele instante);
    - o usuário-alvo é buscado só na barbearia do ator, e ID de outra barbearia ou adulterado é tratado como inexistente;
    - nenhuma ação aceita `shopId` ou papel vindos do navegador.
-4. **Último dono ativo:**
-   - desativar ou rebaixar o único dono ativo é recusado;
-   - com a trava, dois donos desativando um ao outro ao mesmo tempo deixam exatamente um (teste repetido 5×);
-   - **não há exclusão de usuário** (só desativação);
-   - promoção a dono e múltiplos donos existem no servidor, mas **não na interface**: transferência e múltiplos donos continuam **pendentes de decisão**.
+4. **Donos administram só barbeiros** (ajuste de Jp, 17/11/2026):
+   - desativar, encerrar sessões e gerar código valem apenas para barbeiros; qualquer dessas ações sobre um dono, inclusive sobre si mesmo, é negada (`forbidden`);
+   - o painel não cria nem promove donos e não troca papéis; múltiplos donos e transferência de propriedade continuam **pendentes de decisão** e, por ora, são operação técnica da equipe;
+   - recuperação do próprio dono: só pelo procedimento técnico autorizado (seção 7);
+   - teste: dois donos (criados por operação técnica) tentando desativar um ao outro ao mesmo tempo → **as duas ações negadas, os dois continuam ativos**.
+5. **Último dono ativo, garantido no banco** (trigger `users_keep_active_owner`, migration `0002`):
+   - desativar, rebaixar ou excluir o último dono ativo é recusado por qualquer caminho (painel, script ou SQL manual);
+   - o trigger trava a linha da barbearia antes de contar, então duas desativações técnicas simultâneas de dois donos deixam exatamente um (teste com concorrência);
+   - não há exclusão de usuário pelo sistema (só desativação de barbeiros).
 
 **CSRF:**
 
