@@ -1,0 +1,63 @@
+# Quality gate only: lint, types, unit + integration tests (temporary PostgreSQL),
+# build and HTTP e2e. No deploy, no secrets, no environments.
+# Prepared and reviewed locally on 17/11/2026; NOT yet executed on GitHub.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        # Throwaway database that lives only for this job.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_only_not_a_secret
+          POSTGRES_DB: barbearia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d barbearia_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Fictitious values; the guard in tests/integration/test-database.ts
+      # requires the database name to end with _test.
+      TEST_DATABASE_URL: postgres://ci:ci_only_not_a_secret@localhost:5432/barbearia_test
+      PLATFORM_ROOT_DOMAIN: barbearia.test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (lockfile)
+        run: npm ci
+
+      - name: Check (lint, typecheck, tests, build, e2e)
+        run: npm run check

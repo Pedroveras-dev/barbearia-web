@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794939527196,
+      "tag": "0000_init_shops_haircuts",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794947951983,
+      "tag": "0001_auth_users_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794966791614,
+      "tag": "0002_dono_ativo_garantido",
+      "breakpoints": true
+    }
+  ]
+}
