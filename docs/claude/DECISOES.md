@@ -23,7 +23,8 @@ Classificação usada:
 | ID | Decisão | Classe | Data |
 |---|---|---|---|
 | D-J03 | Data-alvo 30/11/2026 para a **Fase 1 vendável**, condicionada a evidências de progresso e operação mínima | Confirmada (Jp) | 17/11/2026 |
-| D-J04 | Integrantes e horas **pendentes**; planejar por frentes, sem inventar pessoas ou capacidade | Confirmada (Jp) / Pendente | 17/11/2026 |
+| D-J04 | Integrantes e horas **pendentes**; planejar por frentes, sem inventar pessoas ou capacidade | Confirmada (Jp) / Pendente. Atualizada por D-J11 | 17/11/2026 |
+| D-J11 | Jp é, por enquanto, o **único desenvolvedor disponível**. Os demais estão em outro país, sem data de retorno. A carga horária de Jp não foi informada e não será presumida. Avaliação do prazo em `02_PROGRAMADO.md` §2.1 | Confirmada (Jp) | 18/11/2026 |
 
 ## 3. Papéis da Fase 1 (A04)
 
@@ -107,7 +108,7 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | Páginas de tenant | `src/app/(tenant)/[domain]/` revalida o host da requisição contra o segmento antes de ler dados | **Implementação comprovada** (integração + teste de mutação) |
 | Cache HTTP | Páginas da barbearia: `private, no-store`. Rejeições do proxy: `no-store` + `Vary: Host` | **Comprovada** por teste HTTP |
 | `Vary: Host` | Presente só nas respostas do próprio proxy (rejeições). **Ausente** nas páginas renderizadas: o Next 16.4.6 descarta o valor, venha ele do proxy ou de `headers()` no `next.config` (testado e revertido) | **Pendente P-T01** (ver seção 9) |
-| CI | `.github/workflows/ci.yml`: `npm ci` + `npm run check` com Postgres 18 temporário (service), Node 24, actions oficiais fixadas por SHA, `contents: read`, sem deploy e sem secrets | **Preparada e simulada localmente; não executada no GitHub** |
+| CI | `.github/workflows/ci.yml`: `npm ci` + `npm run check` com Postgres 18 temporário (service), Node pela `.nvmrc` (26, D-T21), actions oficiais fixadas por SHA, `contents: read`, sem deploy e sem secrets | **Executada no GitHub com sucesso** na `main` após os merges dos PRs 1–4 por Jp (17/11/2026, execução 44226496245) |
 
 ## 8. Decisões técnicas (reversíveis)
 
@@ -118,7 +119,7 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | D-T03 | `@types/node` 24 | Peer do Vitest 5. Versão do Node em produção: **pendente** |
 | D-T04 | Driver `pg` desde o início | Validar o driver de produção cedo (avaliação §4) |
 | D-T05 | Recurso de outra barbearia se comporta como inexistente | Evita sondagem de IDs; o 403 do guia 1.3 (sessão de outra barbearia) entra em T05 |
-| D-T07 | Git local; trabalho em branches por tarefa | Sem remoto configurado |
+| D-T07 | Trabalho em branches por tarefa; integração na `main` por PR | Remoto GitHub privado desde 17/11/2026 (autorizado por Jp); merges feitos por Jp |
 | D-T08 | `AGENTS.md` atual é o bloco gerado pelo Next | O `AGENTS.md` da equipe continua ausente |
 | D-T09 | Existência da barbearia é verificada **no proxy** (consulta ao banco) | Com Cache Components, `notFound()` durante o streaming responde 200 + `noindex`; a documentação do Next 16 indica o Proxy para um 404 real |
 | D-T10 | Segmento interno `[domain]` recebe o **host normalizado** (não o slug) | Prepara domínio próprio (Fase 5) sem mudar a estrutura; o guia nomeia o segmento `[domain]` |
@@ -161,5 +162,6 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | A04-det | **Resolvida (Jp, 17/11):** sessão 8 h/60 min, limite 5/15/15, recuperação manual com código de 15 min. Implementada localmente (T05), ver `AUTENTICACAO.md`. Restam: operadores autorizados, registro do canal verificado, dono agindo sobre outro dono (decidir com múltiplos donos), limite por IP (A07), lista ampla de senhas vazadas | Piloto |
 | A05-det | Formato do horário de funcionamento; fronteira dos 120 min; relógio futuro | T07 |
 | A06 | Fluxo de autorização de fotos de clientes | T10 |
+| P-T03 | `src/server/auth/` consulta `users`, `sessions`, `login_throttles` e `password_tokens` com `getDb()` e filtro explícito de `shop_id` (chaves compostas `(user_id, shop_id)` e testes A/B), **sem** passar por `tenantDb`, como pede o guia §2.4 item 2. Não estava registrado como exceção (achado em 18/11) | Decidir: mover para `tenantDb` ou documentar a exceção centralizada. Não bloqueia a T07; resolver antes da RLS (Fase 2) |
 | A01 | Documentos de origem e design | Layout definitivo. A proposta atual da T06 (`DESIGN.md`) precisa de avaliação de Jp/piloto |
 | PILOTO | Antes do piloto: operadores autorizados à recuperação; registro do canal verificado do dono; limpeza e retenção de `sessions`, `login_throttles`, `password_tokens` e auditoria; verificação de senhas comprometidas; HTTPS real, proxy reverso e cache (A07/P-T01/P-T02) | Piloto |

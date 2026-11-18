@@ -27,6 +27,28 @@ Uma pessoa pode acumular papéis; isso reduz a capacidade paralela. Jp é o soli
 
 Até 18/11, registrar disponibilidade, tarefas já existentes, acesso às contas e estimativas relativas P/M/G. Se só uma pessoa tiver poucas horas por dia ou não houver base utilizável, sinalizar risco de prazo imediatamente e propor um recorte explícito. Não compensar falta de capacidade removendo isolamento, autenticação ou recuperação.
 
+### 2.1 Atualização de 18/11/2026: um desenvolvedor
+
+**Fato (Jp, 18/11):** Jp é o único desenvolvedor disponível. Os outros integrantes estão em outro país. As horas por dia de Jp **não foram informadas**. O calendário da seção 3, pensado para três frentes em paralelo, deixa de ser executável como está. Ele fica como referência de ordem, não de datas.
+
+**Avaliação (proposta, não compromisso):**
+
+| Situação em 18/11 | Consequência |
+|---|---|
+| T00, T01, T04, T05 e T06 implementadas e testadas localmente; CI verde na `main` | Base técnica sólida; a parte de isolamento e login, que é a mais arriscada, já foi feita |
+| Faltam T07–T11 (fila, painel da fila, vitrine, fotos, página da plataforma) | Em série, uma pessoa: tamanho relativo M, M, M, G e P. As datas dependem das horas disponíveis |
+| Faltam T12–T14 e a Fase 0 (servidor, domínio, HTTPS, backup, R2) | Dependem de **acessos, custos e autorizações** que o código não resolve. É o maior risco para "vendável em 30/11" |
+| Tempo de aprendizado | Entender o que já existe faz parte do trabalho e compete com tarefas novas. Não foi estimado |
+| Sem revisão por pares | A revisão de outro integrante (§8) fica **pendente** até a equipe voltar. Enquanto isso: `npm run check`, CI, `/code-review` e, nas mudanças de isolamento, autenticação ou upload, `/security-review`, além da conferência pessoal de Jp no navegador. Nada disso substitui a revisão humana |
+
+30/11 continua sendo a **meta** (D-J03). Não é possível afirmar que ela é viável sem conhecer a disponibilidade de Jp. Proposta de níveis de resultado, do mais provável ao mais exigente:
+
+1. **Demonstração local da Fase 1:** fila (T07/T08), vitrine sem fotos de clientes (T09) e página da plataforma (T11) com duas barbearias fictícias.
+2. **Release candidata em staging:** exige T12 e Fase 0 desbloqueadas (servidor, domínio, R2) e autorizações de deploy e de custo.
+3. **Fase 1 vendável em produção** com piloto: exige também backup e restauração medidos, fotos autorizadas (T10), aceite do piloto e os itens PILOTO de `DECISOES.md` §10.
+
+Próximo passo de planejamento: Jp informa as horas por dia e os dias disponíveis até 30/11. Com isso, recalcular as datas e escolher o nível-alvo. Até lá, seguir T07 → T08 → T09, que não dependem de acessos externos. Não cortar isolamento, autenticação, recuperação ou testes para caber na data.
+
 ## 3. Calendário de execução
 
 | Data | Backend e dados | Frontend e conteúdo | Infra, qualidade e saída do dia |

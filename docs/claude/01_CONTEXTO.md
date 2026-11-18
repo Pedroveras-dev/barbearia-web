@@ -20,7 +20,9 @@ Fonte recebida: `docs/referencias/guia-desenvolvimento-original.md`. O código, 
 | Operador da plataforma | Administrar o conjunto de barbearias e suporte, com acesso auditado na Fase 5 |
 | Equipe de desenvolvimento | Manter uma base reutilizável, com diferenças por configuração, sem fork por cliente |
 
-Os integrantes e suas disponibilidades ainda não foram informados. Os responsáveis do cronograma são papéis, não pessoas já designadas.
+**Atualização (Jp, 18/11/2026):** Jp é, por enquanto, o **único desenvolvedor disponível**. Os demais integrantes estão em outro país, sem data de retorno registrada. A carga horária de Jp não foi informada e não deve ser presumida.
+
+Os responsáveis do cronograma continuam sendo papéis, não pessoas. Enquanto Jp estiver sozinho, ele acumula todos os papéis, sem capacidade paralela.
 
 ## Decisões confirmadas no guia
 
