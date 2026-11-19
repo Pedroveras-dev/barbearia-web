@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 18/11/2026 (America/Fortaleza): registro da equipe atual e correções de estado, sem funcionalidade nova.
+Atualizado em: 19/11/2026 (America/Fortaleza): conferência da T06 já concluída, sem funcionalidade nova.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -30,7 +30,15 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-Branch local: `main` em `d0432f3` (atualizada por fast-forward). Alterações de documentação ainda não commitadas.
+`main` em `479a578` (PR 6 integrado por Jp em 18/11; CI verde, execução 44340931818).
+**19/11:** pedido de T06 recebido de novo. A T06 já estava concluída e integrada (PR 4), então nada foi refeito. Conferido no navegador a 375 px:
+- A e B com identidades próprias, alternando os hosts e recarregando;
+- `demo`, que tem tema inválido, caiu na paleta padrão sem injeção;
+- foco de 3 px; console sem erros;
+- seed idempotente ("Já existe com dono ativo" para A e B);
+- Node 26 alinhado entre `.nvmrc`, `engines` e CI.
+
+`npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
 **Próxima tarefa executável: T07**: termômetro e painel da fila, com a proposta A05 (seis estados, validade de 120 min) e as pendências A05-det. Depois, T08.
 
