@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 21/11/2026 (America/Fortaleza): T07 implementada localmente (termômetro público da fila); base clara aguardando avaliação de Matheus.
+Atualizado em: 21/11/2026 (America/Fortaleza): T08 implementada localmente (painel da fila e lembrete); T07 e base clara também locais; base clara aguardando avaliação de Matheus.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,7 +40,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**Próxima tarefa executável: T08**: painel para o barbeiro atualizar a fila (espera, pausa) e lembrete aos 60 min. A T07 (parte pública) está implementada localmente.
+**Próxima tarefa executável: T09**: vitrine de cortes (contrato proposto em `DECISOES.md` §6). T07 e T08 estão implementadas localmente.
 
 **21/11 — base clara (D-J12, D-T25):** branch `feat/t06-base-clara` (a partir de `e4a85f2`), commits locais, **sem push**.
 - `8ef3d44`: tema padrão neutro; linha fina na cor da barbearia no lugar da faixa listrada; "Sobre" sem cartão; mais espaço; campos com borda de 1 px. O mecanismo de tema e a autenticação não mudaram.
@@ -57,6 +57,39 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - leitor de tela real e zoom de 200% não foram feitos;
   - o logout não foi refeito no navegador nesta rodada (coberto pelos testes HTTP).
 - Pendente: avaliação de Matheus; decidir se a base aceita modo escuro ou fundos coloridos por barbearia (A01 segue aberta).
+
+**21/11 — T08, painel da fila e lembrete (blocos 1.3 e 1.4 do guia):** branch `feat/t08-painel-fila`, derivada de `feat/t07-termometro` (`4562f68`). **Depende da T07 e da base clara**, nenhuma delas na `main`: integrar na ordem base clara → T07 → T08. Commits locais, **sem push**; a CI não rodou nesses commits.
+- `3343534`: logger Pino central com redação (D-T32; resolve P-T04).
+- `82674a9`: `revision` em `queue_status` (migration `0005`, aplicada **só** no banco local); `reportQueue` autorizado, condicionado à revisão e auditado (D-T29).
+- `7aa4b91`: painel (salvar espera, Sem fila, pausar; retomar exige espera), lembrete visual aos 60 min, `GET /api/painel/fila` sem registrar atividade (D-T30, D-T31).
+- Fluxo, regras e limitações: [`FILA.md`](FILA.md) §6.
+- **Verificação:**
+  - `npm run check` exit 0: lint, tipos, **348** testes unit/integração, build, **54** HTTP.
+  - TDD: logger, gravação e contrato do formulário falharam antes do código; 2 mutações detectadas (gravar sem conferir a revisão; exigir permissão de dono).
+  - Navegador (build de produção local, `dono-c`, 360 px):
+    - 25 min → home pública com Fila normal;
+    - 60 → Fila cheia;
+    - pausa → retomar vazio recusado → 20 → Sem fila;
+    - 61 min → lembrete; 121 min → "A informação venceu" e site Desatualizado; 30 min → recuperado;
+    - A e B intactas;
+    - duas abas → conflito, nada salvo;
+    - servidor desligado → incerteza sem reenvio;
+    - sessão envelhecida → nada salvo, rascunho guardado e devolvido após novo login sem salvar;
+    - Sair → `/api/painel/fila` 401;
+    - 1 captura de desktop (1280 px renderizado, salvo a 800).
+  - Achado e corrigido no navegador: com a informação vencida, o campo vinha preenchido com a espera antiga; agora começa vazio.
+  - Capturas: `docs/design-capturas/2026-11-21-painel-fila/`.
+- **Limites:**
+  - troca real de abas e zoom real de 200% não foram verificados: o navegador embutido não dispara `visibilitychange`/`focus` e não tem zoom de página;
+  - leitor de tela não testado;
+  - o fluxo de barbeiro no navegador não foi feito (coberto por testes de integração e HTTP);
+  - a home pública aberta leva até cerca de 60 s para refletir uma atualização.
+- **Pendente:**
+  - lembrete fora do navegador (piloto);
+  - feriados;
+  - aceite visual (Matheus);
+  - staging;
+  - validação com o barbeiro na rotina real.
 
 **21/11 — T07, termômetro público da fila (bloco 1.4 do guia, parte pública):** branch `feat/t07-termometro`, derivada de `feat/t06-base-clara` (`b3a0fb5`). **Depende da base clara**, que ainda não está na `main`: integrar a base clara antes ou junto. Commits locais, **sem push**.
 - `c3bf41e`: regra pura (seis estados na ordem A05, validade de 120 min, horário semanal em Fortaleza, dado inválido ou futuro, `changesAt`, elegibilidade do lembrete).
@@ -100,8 +133,9 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T12 (parcial) | Infra/qualidade | Em andamento | CI executada no GitHub com sucesso na `main` (17/11) | Staging e backup dependem da Fase 0 |
 | T05 | Backend/dados + interface | **Implementada e validada localmente** (Jp, 17/11) | Ajustes: dono administra só barbeiros, trigger de dono ativo, regularização de A/B. Testes da 3ª rodada + novos (ver abaixo) | Pendências de piloto e staging (abaixo) |
 | T06 | Interface/design | **Implementada localmente**; base clara proposta em 21/11 | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
+| T08 | Backend/dados + interface | **Implementada localmente** (21/11); depende da T07 e da base clara | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
 | T07 | Backend/dados + interface | **Implementada localmente** (21/11); depende da base clara | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
-| T02, T08–T11, T13, T14 | — | A iniciar | — | T08 a seguir |
+| T02, T09–T11, T13, T14 | — | A iniciar | — | T09 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 

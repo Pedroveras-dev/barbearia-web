@@ -1,8 +1,9 @@
-# Termômetro da fila — Barbearia Web (T07)
+# Termômetro e painel da fila — Barbearia Web (T07 e T08)
 
-Documento **criado pela equipe/Claude** em 21/11/2026. Não é documento de origem. Estado: **implementado localmente**. Não foi validado em staging, nem aceito pela equipe ou pela barbearia piloto. Evidências em [`STATUS.md`](STATUS.md).
+Documento **criado pela equipe/Claude** em 21/11/2026. Não é documento de origem. Estado: T07 e T08 **implementadas localmente**. Não foram validadas em staging, nem aceitas pela equipe ou pela barbearia piloto. Evidências em [`STATUS.md`](STATUS.md).
 
-A T07 cobre a parte **pública** do bloco 1.4 do guia: estados, validade e exibição. O painel para o barbeiro atualizar a fila e o lembrete operacional ficam na **T08**, então o bloco 1.4 ainda não está concluído.
+- **T07:** a parte **pública** do bloco 1.4 do guia (estados, validade e exibição).
+- **T08:** o **painel da fila** do bloco 1.3 (dono e barbeiro atualizam a própria barbearia) e o **lembrete** do bloco 1.4, que é um aviso visual dentro do painel aberto. Detalhes na seção 7.
 
 ## 1. Regras e origem
 
@@ -43,7 +44,7 @@ Ordem de avaliação: o primeiro estado que se aplicar vence.
 
 **Entram na regra:** horário semanal, limite, espera, pausa, `updated_at` e `now`, que é o relógio do servidor. **Saem:** estado; minutos, só em normal/cheia; horário da informação; e `changesAt`, o instante em que a visão deixa de valer (fim da validade ou próxima abertura/fechamento).
 
-**O que a T08 precisa gravar:**
+**O que a T08 grava (implementado, seção 6):**
 - Espera inteira de 0 a 720 min, ou a pausa.
 - `updated_at` com o **relógio do servidor** no momento da atualização, nunca com um valor enviado pelo navegador.
 - A barbearia vinda da sessão e do host, nunca de um `shopId` do formulário.
@@ -71,9 +72,9 @@ Ordem de avaliação: o primeiro estado que se aplicar vence.
 2. Rode: `npm run shop:queue-settings -- --shop <slug> --file horario.json --operator "Seu nome"`.
 3. Se for recusado, o comando lista os problemas (formato, sobreposição, intervalo que invade o dia seguinte, limite fora de 1–720) e nada é gravado.
 
-## 5. Demonstração local (antes da T08)
+## 5. Demonstração local
 
-Só para as barbearias fictícias (`scripts/dev-shops.ts`) e o banco local. Não há rota pública de depuração e o relógio não pode ser alterado por parâmetro.
+Serve para simular estados e o envelhecimento da informação sem esperar horas. O caminho normal agora é o painel (seção 6). Só para as barbearias fictícias (`scripts/dev-shops.ts`) e o banco local. Não há rota pública de depuração e o relógio não pode ser alterado por parâmetro.
 
 ```bash
 npm run dev:fila -- --shop barbearia-c --wait 25                    # Fila normal agora
@@ -95,11 +96,48 @@ npm run dev:fila -- --shop barbearia-c --hours comercial            # volta ao h
 - C usa `--hours comercial`; A e B usam `--hours sempre-aberta`.
 - `--clear` apaga a informação.
 
-## 6. Pendências
+## 6. Painel da fila (T08)
 
-- **T08:** painel para atualizar a espera e a pausa; lembrete aos 60 min; permissões (dono e barbeiro operam a fila; matriz em `DECISOES.md` §3).
+### Fluxo
+
+O formulário vai para a validação e a autorização, depois para a gravação e a auditoria, depois para a leitura pública e por fim para o termômetro.
+
+| Etapa | Arquivo | O que garante |
+|---|---|---|
+| Formulário | `src/features/queue/components/queue-panel.tsx` | Só três ações: **salvar espera** (também retoma uma pausa), **Sem fila agora** (espera 0) e **pausar**. Normal/cheia, desatualizado e fechado são derivados pela regra da T07 e não podem ser escolhidos |
+| Contrato | `src/features/queue/contracts.ts` (`parseQueueForm`) | Zod: ação, espera inteira e `revisao`. Qualquer outro campo (`shopId`, papel, usuário, horário) é descartado |
+| Ação | `src/features/queue/actions.ts` (`reportQueueAction`) | Mesma origem (CSRF), barbearia pelo Host e sessão válida dessa barbearia (`requireActionSession`); o instante é o relógio do servidor |
+| Gravação | `src/server/queue/report.ts` (`reportQueue`) | Numa só transação: trava a barbearia, relê papel e ativo (`queue.operate`), exige configuração, grava **só se a `revision` ainda for a que a pessoa viu** e acrescenta a auditoria `queue.updated` (`reason`: "espera 25 min" ou "pausa") |
+| Dados | `src/server/db/tenant.ts` (`saveStatusIfRevision`), migration `0005` | Gravação condicionada e atômica; a `revision` sobe a cada gravação |
+| Leitura privada | `GET /api/painel/fila` (`src/app/(tenant)/[domain]/api/painel/fila/route.ts`) | Dado salvo, `revision` e lembrete para o dono ou barbeiro da barbearia. Fica **fora** do portão `/painel` do proxy e lê a sessão sem registrar atividade, então a consulta automática não mantém a sessão viva |
+| Leitura pública | `GET /api/fila` e a home | Sem mudança: o termômetro consulta a cada 60 s com a aba visível, e também ao voltar para a aba e ao reconectar. **Uma página pública aberta pode levar até cerca de 60 s** para mostrar a atualização; ao recarregar, aparece na hora |
+
+### Regras do painel (D-T29 a D-T32)
+
+- **Só uma gravação explícita, autorizada e persistida renova a informação.** Abrir o painel, digitar, a consulta automática, o lembrete ou dispensar um aviso não renovam nada (testado).
+- **Retomar uma pausa exige informar a espera de agora:** o campo começa vazio. Com a informação **vencida**, o campo também começa vazio. Assim uma estimativa antiga nunca é republicada sem ser digitada de novo. Repetir o mesmo valor é permitido quando a pessoa realmente o confirmou.
+- **Outra aba ou outra pessoa salvou antes:** nada é gravado, o painel mostra a situação atual e mantém o que foi digitado. Para salvar, a pessoa confirma de novo.
+- **Clique repetido:** os botões ficam desativados enquanto salva, e o servidor também recusa uma segunda gravação com a mesma revisão.
+- **Sem resposta do servidor:** o painel avisa que não sabe se salvou, consulta o estado salvo e **não reenvia nada sozinho**. Não existe fila de envios offline.
+- **Sessão expirada:** nada é salvo, e o valor digitado fica guardado só naquela aba (`sessionStorage`, até 2 h). Ao entrar de novo, ele volta ao campo **sem ser salvo**.
+- **Sem horário ou limite configurados:** o painel explica a pendência, e o servidor recusa a gravação.
+
+### Lembrete aos 60 min (canal desta entrega)
+
+- **Visual e persistente** dentro do painel autenticado aberto: "Confira a fila e atualize a informação".
+- A elegibilidade é a da T07 (`isReminderDue`): de 60:00 a 120:00 desde a última informação, com a barbearia aberta.
+- Some só depois de uma confirmação salva. Aos 120 min e 1 ms vira "A informação venceu", e o site mostra Desatualizado.
+- O painel reavalia na hora exata do lembrete e do vencimento, ao voltar para a aba, ao reconectar e a cada 60 s.
+- **Não há** aviso com o navegador fechado, nem WhatsApp, e-mail, push ou som. Fica como ponto a validar no piloto.
+
+### Log
+
+`src/lib/logger.ts` (Pino 10.4.0) gera JSON em stdout e oculta caminhos de segredos (senha, token, código, cookie, authorization). As falhas de leitura e gravação da fila registram só a área e o nome do erro. O nível vem de `LOG_LEVEL` (padrão `info`; `silent` nos testes).
+
+## 7. Pendências
+
+- Lembrete fora do navegador (canal oficial de WhatsApp é Fase 2): validar no piloto se o aviso visual basta.
 - Validar com a barbearia piloto a ordem dos estados, o limite e se a informação ajuda na rotina real (observar com o barbeiro).
 - Feriados e datas especiais.
 - Decisão visual pendente (A01): se a base minimalista aceita temas escuros. O termômetro funciona nos temas atuais de A, B e C.
-- Log estruturado (Pino, guia): por enquanto, falha de leitura gera só uma linha mínima no console do servidor (P-T04).
 - Leitor de tela real: não testado.
