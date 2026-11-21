@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentProps } from "react";
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string };
+type TextFieldProps = ComponentProps<"input"> & { label: string; name: string; hint?: string };
 
 /** Labeled input, 44 px minimum height. Paste and password managers are never blocked. */
 export function TextField({ label, hint, className, ...input }: TextFieldProps) {
@@ -15,7 +15,7 @@ export function TextField({ label, hint, className, ...input }: TextFieldProps) 
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`min-h-11 rounded-ui border-2 border-muted bg-background px-3 text-base text-foreground ${className ?? ""}`}
+        className={`min-h-11 rounded-ui border border-muted bg-background px-3 text-base text-foreground ${className ?? ""}`}
         {...input}
       />
       {hint ? (

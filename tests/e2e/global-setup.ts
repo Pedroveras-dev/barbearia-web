@@ -45,6 +45,15 @@ export default async function globalSetup(project: TestProject): Promise<() => P
     }
     project.provide("passwords", passwords);
 
+    // Queue thermometer: A and B always open with the 60 min proposal; A has a fresh
+    // normal report, B a report 121 min old (stale). The broken shop has no settings.
+    const alwaysOpen = JSON.parse(readFileSync("scripts/queue/sempre-aberta.json", "utf8"));
+    await pool.query("INSERT INTO queue_settings (shop_id, config) SELECT id, $1 FROM shops WHERE slug IN ('a', 'b')", [alwaysOpen]);
+    await pool.query("INSERT INTO queue_status (shop_id, wait_minutes, paused, updated_at) SELECT id, 25, false, now() FROM shops WHERE slug = 'a'");
+    await pool.query(
+      "INSERT INTO queue_status (shop_id, wait_minutes, paused, updated_at) SELECT id, 90, false, now() - interval '121 minutes' FROM shops WHERE slug = 'b'",
+    );
+
     // Demo identities for A and B, plus a shop whose stored theme is broken (fallback test).
     for (const [slug, file] of [["a", "barbearia-a"], ["b", "barbearia-b"]] as const) {
       const data = JSON.parse(readFileSync(`scripts/themes/${file}.json`, "utf8"));

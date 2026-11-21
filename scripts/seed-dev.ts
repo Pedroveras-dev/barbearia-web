@@ -4,20 +4,18 @@ import { closeDb } from "@/server/db/client";
 import { tenantDb } from "@/server/db/tenant";
 import { hasBranding, setShopBranding } from "@/server/platform/branding";
 import { onboardShop, regularizeShopOwner } from "@/server/platform/onboarding";
+import { hasQueueSettings, setQueueSettings } from "@/server/platform/queue-settings";
 import { findShopBySlug } from "@/server/platform/shops";
 
+import { DEV_SHOPS } from "./dev-shops";
 import { assertLocalDatabase, loadLocalEnv } from "./load-local-env";
 import { printOneTimeCode } from "./one-time-code";
 
-// Fictitious development data only. Idempotent and non-destructive:
+// Fictitious development data only (shops in scripts/dev-shops.ts). Idempotent and non-destructive:
 // - missing shops are onboarded (shop + owner without password + setup code);
 // - shops created before T05 without an owner get one (data preserved);
 // - shops that already have an active owner are left untouched.
 // Codes go to this terminal only; set the password at /definir-senha.
-const DEV_SHOPS = [
-  { slug: "barbearia-a", name: "Barbearia A (fictícia)", owner: "dono-a", haircuts: ["Corte A1 (exemplo)", "Corte A2 (exemplo)"] },
-  { slug: "barbearia-b", name: "Barbearia B (fictícia)", owner: "dono-b", haircuts: ["Corte B1 (exemplo)"] },
-];
 const OPERATOR = "seed-dev (local)";
 
 async function main(): Promise<void> {
@@ -31,6 +29,13 @@ async function main(): Promise<void> {
       const result = await setShopBranding({ slug: devShop.slug, data, operator: OPERATOR }, new Date());
       if (!result.ok) throw new Error(`${devShop.slug}: ${result.error.message}`);
       console.log(`Identidade de demonstração aplicada: ${devShop.slug}`);
+    }
+    // Fictitious opening hours and the 60 min "fila cheia" proposal (Jp, 21/11), only when none exist.
+    if (!(await hasQueueSettings(devShop.slug))) {
+      const data: unknown = JSON.parse(readFileSync(`scripts/queue/${devShop.queue}.json`, "utf8"));
+      const result = await setQueueSettings({ slug: devShop.slug, data, operator: OPERATOR }, new Date());
+      if (!result.ok) throw new Error(`${devShop.slug}: ${result.error.message}`);
+      console.log(`Horário de demonstração (${devShop.queue}) aplicado: ${devShop.slug}`);
     }
   }
 }

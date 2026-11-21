@@ -8,6 +8,8 @@ export type AuditAction =
   | "shop.onboarded"
   | "shop.owner_regularized"
   | "shop.branding_updated"
+  | "shop.queue_settings_updated"
+  | "queue.updated"
   | "user.created"
   | "user.deactivated"
   | "user.role_changed"

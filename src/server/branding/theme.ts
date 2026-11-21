@@ -5,8 +5,9 @@ import { contrastRatio } from "./contrast";
 /**
  * Per-shop visual identity (pure). Configuration is data, never CSS: only
  * #RRGGBB colors and enumerated options are accepted, and the resolved theme
- * is turned into a fixed set of `--bw-*` custom properties. Proposal recorded
- * in docs/claude/DESIGN.md (no approved design source yet, A01).
+ * is turned into a fixed set of `--bw-*` custom properties. The light default
+ * is the minimal "blank canvas" base from docs/design.md (team lead guidance,
+ * 21/11/2026; screens awaiting evaluation). Original design source still missing (A01).
  */
 export const MODES = ["light", "dark"] as const;
 export const RADII = ["none", "sm", "md", "lg"] as const;
@@ -25,7 +26,8 @@ const ON_PRIMARY_CANDIDATES = ["#FFFFFF", "#141414"] as const;
 /** Readable defaults per mode, used when a shop has no theme or an invalid one. */
 export const DEFAULT_THEMES: Record<Mode, { colors: Record<BaseColor, string> }> = {
   light: {
-    colors: { background: "#FFFFFF", surface: "#F4F5F7", text: "#1A1D21", muted: "#4B525C", primary: "#2B4C7E", accent: "#8A5A2B", border: "#D5D9DF" },
+    // Neutral canvas: white, very light grey surfaces, dark text; graphite stands in for a shop color.
+    colors: { background: "#FFFFFF", surface: "#F6F7F8", text: "#1C1F23", muted: "#50565E", primary: "#262A2F", accent: "#50565E", border: "#E3E6EA" },
   },
   dark: {
     colors: { background: "#16181D", surface: "#20232A", text: "#F2F3F5", muted: "#B5BAC2", primary: "#8FB3E8", accent: "#D9A066", border: "#3A3F48" },
