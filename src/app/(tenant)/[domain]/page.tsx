@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
 import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
 
@@ -18,7 +19,14 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme, content }, queue] = await Promise.all([getShopBranding(shop), loadPublicQueue(shop.id, new Date())]);
+  const [{ theme, content }, queue, preview] = await Promise.all([
+    getShopBranding(shop),
+    loadPublicQueue(shop.id, new Date()),
+    loadCatalogPreview(shop.id),
+  ]);
+  // The vitrine is "em preparação" only while the shop has no published haircut.
+  const vitrinePending = preview.status === "ok" && preview.total === 0;
+  const pending = pendingNotice(queue.status === "unconfigured", vitrinePending);
 
   return (
     <>
@@ -35,6 +43,8 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
         {queue.status === "ok" ? <QueueThermometer initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
         {queue.status === "unavailable" ? <Notice tone="error">Não foi possível consultar a fila agora. Tente de novo em instantes.</Notice> : null}
 
+        <CatalogPreviewSection preview={preview} />
+
         {content.about ? (
           <section aria-labelledby="sobre" className="flex flex-col gap-3">
             <h2 id="sobre" className="text-title font-semibold">
@@ -44,13 +54,16 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
           </section>
         ) : null}
 
-        <Notice>
-          {queue.status === "unconfigured"
-            ? "A vitrine de cortes e a situação da fila ainda estão em preparação e aparecerão aqui."
-            : "A vitrine de cortes ainda está em preparação e aparecerá aqui."}
-        </Notice>
+        {pending ? <Notice>{pending}</Notice> : null}
       </main>
       <ShopFooter name={shop.name} />
     </>
   );
+}
+
+function pendingNotice(queuePending: boolean, vitrinePending: boolean): string | null {
+  if (queuePending && vitrinePending) return "A vitrine de cortes e a situação da fila ainda estão em preparação e aparecerão aqui.";
+  if (queuePending) return "A situação da fila ainda está em preparação e aparecerá aqui.";
+  if (vitrinePending) return "A vitrine de cortes ainda está em preparação e aparecerá aqui.";
+  return null;
 }
