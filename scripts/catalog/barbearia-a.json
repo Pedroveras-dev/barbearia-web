@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "classico-na-tesoura",
+    "name": "Clássico na tesoura (demonstração)",
+    "description": "Exemplo fictício para demonstrar a vitrine: corte curto e alinhado, feito só na tesoura, com acabamento natural na nuca.",
+    "category": "Clássicos",
+    "status": "published",
+    "position": 10,
+    "photos": [
+      { "kind": "cover", "asset": "demo:corte-classico", "alt": "Ilustração de demonstração: corte clássico curto feito na tesoura, visto de lado." }
+    ]
+  },
+  {
+    "slug": "degrade-baixo",
+    "name": "Degradê baixo (demonstração)",
+    "description": "Exemplo fictício para demonstrar a vitrine: laterais em degradê começando baixo, perto da orelha, com o topo mais comprido.",
+    "category": "Degradê",
+    "status": "published",
+    "position": 20,
+    "photos": [
+      { "kind": "cover", "asset": "demo:degrade-capa", "alt": "Ilustração de demonstração: corte com degradê baixo nas laterais e topo mais comprido." }
+    ]
+  },
+  {
+    "slug": "social-alinhado",
+    "name": "Social alinhado (demonstração)",
+    "description": "Exemplo fictício para demonstrar a vitrine: corte social com risca lateral e laterais curtas.",
+    "category": "Clássicos",
+    "status": "published",
+    "position": 30,
+    "photos": [
+      { "kind": "cover", "asset": "demo:social-capa", "alt": "Ilustração de demonstração: corte social com risca lateral e cabelo penteado para o lado." }
+    ]
+  },
+  {
+    "slug": "navalhado-rascunho",
+    "name": "Navalhado (rascunho de demonstração)",
+    "description": "Rascunho fictício: não deve aparecer na vitrine pública.",
+    "category": "Navalha",
+    "status": "draft",
+    "position": 40,
+    "photos": []
+  }
+]

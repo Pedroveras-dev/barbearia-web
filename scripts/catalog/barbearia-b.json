@@ -1,0 +1,24 @@
+[
+  {
+    "slug": "barba-completa",
+    "name": "Barba completa (demonstração)",
+    "description": "Exemplo fictício da Barbearia B: barba aparada e desenhada, com contorno feito na navalha e toalha quente.",
+    "category": "Barba",
+    "status": "published",
+    "position": 10,
+    "photos": [
+      { "kind": "cover", "asset": "demo:barba-capa", "alt": "Ilustração de demonstração: barba cheia aparada, com contorno bem definido no rosto." }
+    ]
+  },
+  {
+    "slug": "corte-executivo",
+    "name": "Corte executivo (demonstração)",
+    "description": "Exemplo fictício da Barbearia B: corte discreto para o dia a dia de trabalho, fácil de pentear.",
+    "category": "Executivo",
+    "status": "published",
+    "position": 20,
+    "photos": [
+      { "kind": "cover", "asset": "demo:social-capa", "alt": "Ilustração de demonstração: corte executivo curto, penteado para o lado." }
+    ]
+  }
+]

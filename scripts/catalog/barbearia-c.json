@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "degrade-antes-e-depois",
+    "name": "Degradê com antes e depois (demonstração)",
+    "description": "Exemplo fictício para demonstrar a comparação de antes e depois: degradê médio com o topo texturizado.",
+    "category": "Degradê",
+    "status": "published",
+    "position": 10,
+    "photos": [
+      { "kind": "cover", "asset": "demo:degrade-capa", "alt": "Ilustração de demonstração: corte com degradê médio nas laterais e topo texturizado." },
+      { "kind": "before", "asset": "demo:degrade-antes", "alt": "Ilustração de demonstração do antes: cabelo crescido e sem forma, antes do corte." },
+      { "kind": "after", "asset": "demo:degrade-depois", "alt": "Ilustração de demonstração do depois: o mesmo cabelo com degradê médio e topo texturizado." }
+    ]
+  },
+  {
+    "slug": "classico-curto",
+    "name": "Clássico curto (demonstração)",
+    "description": "Exemplo fictício para demonstrar um corte só com foto de capa.",
+    "category": "Clássicos",
+    "status": "published",
+    "position": 20,
+    "photos": [
+      { "kind": "cover", "asset": "demo:corte-classico", "alt": "Ilustração de demonstração: corte clássico curto feito na tesoura, visto de lado." }
+    ]
+  },
+  {
+    "slug": "acabamento-simples",
+    "name": "Acabamento simples (demonstração)",
+    "description": "Exemplo fictício para demonstrar um corte cadastrado sem nenhuma foto: só acerto do contorno e da nuca.",
+    "status": "published",
+    "position": 30,
+    "photos": []
+  }
+]
