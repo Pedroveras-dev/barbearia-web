@@ -43,6 +43,13 @@
       "when": 1795282458269,
       "tag": "0005_revisao_da_fila",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795298743061,
+      "tag": "0006_vitrine_de_cortes",
+      "breakpoints": true
     }
   ]
 }
