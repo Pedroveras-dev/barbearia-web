@@ -57,7 +57,7 @@ describe("per-shop identity over HTTP (same production build)", () => {
   it("a broken stored theme falls back to the default palette and never injects CSS or markup", async () => {
     const res = await get("/", { host: "quebrada.barbearia.test" });
     expect(res.status).toBe(200);
-    expect(res.body).toContain("--bw-primary:#2B4C7E");
+    expect(res.body).toContain("--bw-primary:#262A2F");
     expect(res.body).not.toContain("display:none");
     expect(res.body).not.toContain("<script>alert(1)</script>");
     expect(res.body).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");

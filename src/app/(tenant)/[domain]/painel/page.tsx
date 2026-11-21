@@ -26,7 +26,7 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
       <ShopHeader name={shop.name} monogram={branding.theme.monogram}>
         <LogoutButton />
       </ShopHeader>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-1">
           <h1 className="text-title font-semibold">Painel</h1>
           <p className="text-muted">

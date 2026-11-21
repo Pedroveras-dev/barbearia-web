@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { Monogram } from "@/components/ui/monogram";
 import { Notice } from "@/components/ui/notice";
-import { Stripe } from "@/components/ui/stripe";
+import { BrandLine } from "@/components/ui/brand-line";
 import { LoginForm } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
@@ -38,8 +38,8 @@ async function LoginPanel({ params, searchParams }: Pick<PageProps<"/[domain]/en
 
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
-      <Stripe />
-      <div className="flex flex-col gap-6 p-6">
+      <BrandLine />
+      <div className="flex flex-col gap-7 p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <Monogram text={theme.monogram} />
           <div>
