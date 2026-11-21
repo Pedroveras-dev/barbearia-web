@@ -1,0 +1,22 @@
+{
+  "theme": {
+    "version": 1,
+    "mode": "light",
+    "colors": {
+      "background": "#FFFFFF",
+      "surface": "#F6F7F8",
+      "text": "#1C1F23",
+      "muted": "#50565E",
+      "primary": "#1E3A5F",
+      "accent": "#1E3A5F",
+      "border": "#E3E6EA"
+    },
+    "radius": "md",
+    "monogram": "C"
+  },
+  "content": {
+    "tagline": "Corte clássico e barba feita na navalha. Conteúdo fictício de demonstração.",
+    "about": "Barbearia fictícia criada para mostrar a base clara da plataforma com uma única cor própria, o azul-marinho. Nenhuma informação desta página é real.",
+    "neighborhood": "Bairro fictício C, Fortaleza"
+  }
+}

@@ -14,7 +14,7 @@ npm ci
 cp .env.example .env.local   # valores fictícios, apenas locais
 npm run db:up                # PostgreSQL 18 com as bases barbearia_dev e barbearia_test
 npm run db:migrate           # aplica drizzle/*.sql na base de desenvolvimento
-npm run db:seed              # Barbearia A e B fictícias, com dono e identidade de demonstração (idempotente, não apaga nada)
+npm run db:seed              # Barbearias A, B e C fictícias, com dono e identidade de demonstração (idempotente, não apaga nada)
 npm run check                # lint + tipos + testes + build + testes HTTP
 npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-senha
 ```
