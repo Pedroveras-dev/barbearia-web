@@ -1,5 +1,6 @@
 import "server-only";
 
+import { logger } from "@/lib/logger";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
 import { evaluateQueue } from "@/server/queue/display-state";
@@ -26,8 +27,7 @@ export async function loadPublicQueue(shopId: ShopId, now: Date, reader: QueueRe
     const view = evaluateQueue({ settings, report, now });
     return { status: "ok", view: toPublicView(view), serverNow: now.toISOString() };
   } catch (error) {
-    // Minimal server log until structured logging (Pino) exists: no shop data, no personal data.
-    console.error("[fila] leitura indisponível:", error instanceof Error ? error.name : "erro desconhecido");
+    logger.error({ area: "fila", erro: error instanceof Error ? error.name : "desconhecido" }, "leitura pública da fila indisponível");
     return { status: "unavailable" };
   }
 }
