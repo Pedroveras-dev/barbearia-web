@@ -24,6 +24,7 @@ Classificação usada:
 |---|---|---|---|
 | D-J03 | Data-alvo 30/11/2026 para a **Fase 1 vendável**, condicionada a evidências de progresso e operação mínima | Confirmada (Jp) | 17/11/2026 |
 | D-J04 | Integrantes e horas **pendentes**; planejar por frentes, sem inventar pessoas ou capacidade | Confirmada (Jp) / Pendente. Atualizada por D-J11 | 17/11/2026 |
+| D-J12 | **Orientação visual de Matheus (líder da equipe), repassada por Jp:** base minimalista, em branco e tons claros, como uma tela que depois recebe a identidade de cada barbearia. Matheus avaliará as capturas. Registrada como especificação nova em `docs/design.md`; não encerra a A01 | Confirmada (Jp/Matheus); telas aguardando avaliação | 21/11/2026 |
 | D-J11 | Jp é, por enquanto, o **único desenvolvedor disponível**. Os demais estão em outro país, sem data de retorno. A carga horária de Jp não foi informada e não será presumida. Avaliação do prazo em `02_PROGRAMADO.md` §2.1 | Confirmada (Jp) | 18/11/2026 |
 
 ## 3. Papéis da Fase 1 (A04)
@@ -135,7 +136,8 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | D-T21 | **Node 26** (LTS ativa em 11/2026) para desenvolvimento, testes e CI: `.nvmrc` = 26 (usado pela CI via `node-version-file`), `engines.node` `>=26 <27`, `@types/node` 26.6.6 | Alinha a máquina de desenvolvimento (26.13) e a CI. Verificado em contêiner limpo `node:26` (v26.13.1, npm 11.20.0): `npm ci`, hash Argon2 e `npm run check` com exit 0. `@node-rs/argon2` usa N-API (binário pré-compilado, sem script de instalação). Versão de produção = a mesma até a Fase 0 dizer o contrário |
 | D-T22 | Dono administra só barbeiros; papel não muda pelo painel; trigger no banco garante dono ativo | Ajuste de Jp (17/11): administração de outros donos e transferência estão pendentes |
 | D-T23 | Identidade por barbearia em `shop_branding` (JSON validado), lida por `tenantDb(shopId).branding` e resolvida para variáveis `--bw-*` fixas; gravação só por comando técnico com validação estrita | Sem CSS do usuário; padrão previsível em falha; detalhes em `DESIGN.md` |
-| D-T24 | Proposta visual atual (A escuro/latão, B claro/verde; Outfit; faixa listrada como assinatura) | **Proposta (Claude)**, sem fonte de design aprovada (A01); avaliar com Jp/piloto |
+| D-T24 | ~~Proposta visual (A escuro/latão, B claro/verde; Outfit; faixa listrada como assinatura)~~ **Base substituída por D-T25** em 21/11. As identidades de A e B continuam como dados de demonstração | Histórico |
+| D-T25 | Base clara (D-J12): tema padrão neutro (branco, `#F6F7F8`, texto `#1C1F23`, grafite `#262A2F` no lugar da cor); a cor da barbearia aparece só na linha fina do topo, no monograma e no botão principal; sem faixa listrada nem cartão na seção "Sobre"; campos com borda de 1 px. Barbearia C fictícia demonstra a base com uma cor própria, sem alterar A e B | Mudança só de tokens e marcação; o mecanismo de tema e a autenticação não mudaram. Contraste mínimo de texto 6,91:1 |
 
 ### Reprodução de D-T14 (17/11/2026)
 
@@ -163,5 +165,5 @@ Somente o que está no código e foi verificado. Evidências em `STATUS.md`.
 | A05-det | Formato do horário de funcionamento; fronteira dos 120 min; relógio futuro | T07 |
 | A06 | Fluxo de autorização de fotos de clientes | T10 |
 | P-T03 | `src/server/auth/` consulta `users`, `sessions`, `login_throttles` e `password_tokens` com `getDb()` e filtro explícito de `shop_id` (chaves compostas `(user_id, shop_id)` e testes A/B), **sem** passar por `tenantDb`, como pede o guia §2.4 item 2. Não estava registrado como exceção (achado em 18/11) | Decidir: mover para `tenantDb` ou documentar a exceção centralizada. Não bloqueia a T07; resolver antes da RLS (Fase 2) |
-| A01 | Documentos de origem e design | Layout definitivo. A proposta atual da T06 (`DESIGN.md`) precisa de avaliação de Jp/piloto |
+| A01 | Documentos de origem e design (continuam ausentes) | Layout definitivo. A base clara (`docs/design.md`, D-J12/D-T25) aguarda a avaliação de Matheus. Pendente também: decidir se a base minimalista aceita modo escuro ou fundos coloridos por barbearia |
 | PILOTO | Antes do piloto: operadores autorizados à recuperação; registro do canal verificado do dono; limpeza e retenção de `sessions`, `login_throttles`, `password_tokens` e auditoria; verificação de senhas comprometidas; HTTPS real, proxy reverso e cache (A07/P-T01/P-T02) | Piloto |

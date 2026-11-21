@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 19/11/2026 (America/Fortaleza): conferência da T06 já concluída, sem funcionalidade nova.
+Atualizado em: 21/11/2026 (America/Fortaleza): proposta da base clara (orientação de Matheus), telas aguardando avaliação.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -42,6 +42,22 @@ Fases 0 a 5 concluídas: **não comprovado**.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
 **Próxima tarefa executável: T07**: termômetro e painel da fila, com a proposta A05 (seis estados, validade de 120 min) e as pendências A05-det. Depois, T08.
 
+**21/11 — base clara (D-J12, D-T25):** branch `feat/t06-base-clara` (a partir de `e4a85f2`), commits locais, **sem push**.
+- `8ef3d44`: tema padrão neutro; linha fina na cor da barbearia no lugar da faixa listrada; "Sobre" sem cartão; mais espaço; campos com borda de 1 px. O mecanismo de tema e a autenticação não mudaram.
+- `a747499`: barbearia C fictícia no seed (idempotente; A e B intactas, "Já existe com dono ativo").
+- Especificação nova em `docs/design.md`; capturas em `docs/design-capturas/2026-11-21/` (início, entrar e painel em 360 px e desktop, mais A e B).
+- Verificação:
+  - `npm run check` exit 0: lint, tipos, 219 testes unit/integração, build, 36 HTTP;
+  - contraste calculado pelo módulo de tema: menor texto 6,91:1 na base e em C;
+  - teclado a 360 px: ordem usuário → senha → Entrar → Definir senha, foco visível;
+  - sem rolagem horizontal;
+  - login e painel do `dono-c` pelo fluxo normal: a senha foi definida com o código do seed via `/definir-senha`, e o login foi feito por Jp no navegador.
+- Limites:
+  - o navegador embutido salva desktop a 800 px de largura;
+  - leitor de tela real e zoom de 200% não foram feitos;
+  - o logout não foi refeito no navegador nesta rodada (coberto pelos testes HTTP).
+- Pendente: avaliação de Matheus; decidir se a base aceita modo escuro ou fundos coloridos por barbearia (A01 segue aberta).
+
 ## Registro de tarefas
 
 | ID | Frente | Estado | Evidência | Próximo passo |
@@ -52,7 +68,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
 | T12 (parcial) | Infra/qualidade | Em andamento | CI executada no GitHub com sucesso na `main` (17/11) | Staging e backup dependem da Fase 0 |
 | T05 | Backend/dados + interface | **Implementada e validada localmente** (Jp, 17/11) | Ajustes: dono administra só barbeiros, trigger de dono ativo, regularização de A/B. Testes da 3ª rodada + novos (ver abaixo) | Pendências de piloto e staging (abaixo) |
-| T06 | Interface/design | **Implementada localmente** | Tema por `shop_id`, componentes compartilhados, A e B distintos na mesma build; 219 testes unit/integração + 36 HTTP; auditoria AA no navegador. Detalhes em `DESIGN.md` | Avaliação visual de Jp; aceite |
+| T06 | Interface/design | **Implementada localmente**; base clara proposta em 21/11 | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
 | T02, T07–T11, T13, T14 | — | A iniciar | — | T07 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.

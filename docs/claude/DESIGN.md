@@ -1,12 +1,14 @@
 # Identidade visual e tema por barbearia — Barbearia Web (T06)
 
-Documento **criado pela equipe/Claude** em 17/11/2026. **Proposta visual atual do projeto, não aprovada.** Os documentos de design de origem (`docs/design.md` e `docs/design-reference.html`) não foram fornecidos (A01). Substituir ou ajustar quando houver fonte ou aprovação de Jp. Estado: **implementada localmente**.
+Documento **criado pela equipe/Claude** em 17/11/2026: é o mecanismo de tema por barbearia. Os documentos de design de origem (`docs/design.md` e `docs/design-reference.html` citados no guia) não foram fornecidos (A01).
 
-## 1. Direção visual (proposta)
+**Atualização de 21/11/2026:** a direção visual da base agora segue a orientação do líder da equipe (Matheus): base minimalista em branco e tons claros. Ela está registrada em [`docs/design.md`](../design.md), uma **especificação nova, e não o original recuperado**, com telas aguardando avaliação. A seção 1 abaixo descreve a proposta anterior, de 17/11, e fica como histórico. As seções 2 a 6 (tokens, componentes, validação e configuração) continuam valendo. Estado: **implementada localmente**.
+
+## 1. Direção visual da proposta de 17/11 (substituída pela base clara de `docs/design.md`)
 
 - **Público e uso:** clientes no celular, na rua ou na fila; barbeiros e donos operando o painel entre um atendimento e outro.
 - **Tipografia:** só Outfit (guia), via `next/font`. O nome da barbearia em tamanho grande (`text-display`) é o elemento principal da página pública. Escala: display 44 px no celular (60 px em telas largas), título 28 px, texto de destaque 19 px, corpo 16 px.
-- **Assinatura:** uma faixa listrada fina no topo, nas cores primária e de destaque da própria barbearia, como referência ao poste de barbeiro. É o único ornamento e está marcada como decorativa (`aria-hidden`).
+- **Assinatura (removida em 21/11):** uma faixa listrada fina no topo, nas cores da barbearia. Foi substituída por uma linha fina lisa na cor principal (`BrandLine`).
 - **Estrutura:**
   - mobile primeiro, coluna única de até 768 px, margem lateral de 16 px;
   - cabeçalho com monograma e nome;
@@ -25,18 +27,20 @@ Documento **criado pela equipe/Claude** em 17/11/2026. **Proposta visual atual d
 | Cantos | `sm` (retos, clássico) | `lg` (arredondados) |
 | Arquivo | `scripts/themes/barbearia-a.json` | `scripts/themes/barbearia-b.json` |
 
+Barbearia C (21/11): base clara de `docs/design.md` com uma única cor própria, o azul-marinho `#1E3A5F` (`scripts/themes/barbearia-c.json`).
+
 As duas usam exatamente os mesmos componentes e páginas. Não há página copiada nem condição pelo nome da barbearia.
 
 ## 2. Tokens
 
-Ficam em `src/app/globals.css`, com padrão neutro claro. Cada barbearia sobrescreve as variáveis `--bw-*` no `ThemeScope`.
+Ficam em `src/app/globals.css`, com a base clara de `docs/design.md` como padrão (valores e contraste em `docs/design.md` §3). Cada barbearia sobrescreve as variáveis `--bw-*` no `ThemeScope`.
 
 | Token (Tailwind) | Variável | Uso |
 |---|---|---|
 | `background`, `surface` | `--bw-bg`, `--bw-surface` | Fundo da página; cartões, cabeçalho e campos |
 | `foreground`, `muted` | `--bw-text`, `--bw-muted` | Texto principal; texto secundário e borda dos campos |
 | `primary`, `on-primary` | `--bw-primary`, `--bw-on-primary` | Botão principal e monograma; texto sobre ele (branco ou quase preto, o que tiver mais contraste) |
-| `accent` | `--bw-accent` | Faixa listrada (decorativa) |
+| `accent` | `--bw-accent` | Reservado; não é mais usado pelas telas desde 21/11 |
 | `border` | `--bw-border` | Divisórias e cartões (decorativo) |
 | `success`, `danger` | `--bw-success`, `--bw-danger` | Borda e ícone dos avisos (sempre com texto e ícone, nunca só cor) |
 | `focus` | `--bw-focus` | Contorno de foco de 3 px (= cor do texto) |
@@ -50,7 +54,7 @@ O espaçamento usa a escala padrão do Tailwind (unidade de 4 px). Os alvos de t
 - `Button` / `ButtonLink`: variantes `primary`, `secondary` e `quiet`; tamanhos `md` (44 px) e `lg` (56 px); estado "pendente".
 - `TextField`: rótulo visível, dica associada por `aria-describedby`. Nunca bloqueia colar nem gerenciador de senhas.
 - `Notice`: tons `info`, `success` e `error`, com ícone, texto e borda colorida. Erro usa `role="alert"`; os demais, `role="status"`.
-- `Card`, `Monogram` (iniciais validadas; não há upload de logo nesta fase) e `Stripe` (faixa decorativa).
+- `Monogram` (iniciais validadas; não há upload de logo nesta fase) e `BrandLine` (linha decorativa na cor principal). O `Card` foi removido em 21/11 porque deixou de ser usado.
 
 Composição específica de barbearia (`src/features/branding`): `ThemeScope`, `ShopHeader`, `ShopFooter` e `getShopBranding` (lê via `tenantDb(shop.id).branding`, uma vez por requisição).
 
