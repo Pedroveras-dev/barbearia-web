@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 21/11/2026 (America/Fortaleza): T08 implementada localmente (painel da fila e lembrete); T07 e base clara também locais; base clara aguardando avaliação de Matheus.
+Atualizado em: 21/11/2026 (America/Fortaleza): base clara, T07 e T08 integradas na `main` (PRs 7–9) com CI verde; sem staging nem aceite; base clara aguardando avaliação de Matheus.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -10,7 +10,7 @@ Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: 
 - **Continuam ausentes:** `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`.
 - `~/Downloads/Barbearia_Web_Claude_Code_30_11_2026.zip` foi conferido: é idêntico, byte a byte, ao pacote documental já commitado (8 arquivos).
 - Fundação local da Fase 1 a partir do scaffold oficial do Next 16.4.6, não do ZIP do guia.
-- Código no GitHub (repositório privado). Jp integrou T01–T06 na `main` pelos PRs 1–4 em 17/11/2026, e a `main` está em `d0432f3`. O PR 5 foi fechado sem merge. **CI executada com sucesso na `main`** (execução 44226496245). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+- Código no GitHub (repositório privado). Jp integrou T01–T06 na `main` pelos PRs 1–4 em 17/11/2026 e a documentação pelo PR 6 em 18/11. O PR 5 foi fechado sem merge. Em 21/11, Jp integrou a base clara, a T07 e a T08 pelos PRs 7–9, e a `main` está em `92dddd0`. **CI com sucesso na `main`** depois do merge (execução 44934014343). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
 - **Equipe (Jp, 18/11):** Jp é o único desenvolvedor disponível; os outros integrantes estão em outro país. As horas de Jp não foram informadas.
 
 ## Recorte de entrega
@@ -30,7 +30,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-`main` em `479a578` (PR 6 integrado por Jp em 18/11; CI verde, execução 44340931818).
+`main` em `92dddd0`: PRs 7 (base clara), 8 (T07) e 9 (T08) integrados por Jp em 21/11/2026. O #9 entrou primeiro e já continha os commits dos outros dois, por isso os três aparecem integrados juntos. CI verde nos três PRs (execuções 44933045624, 44933063306 e 44933083235) e na `main` depois do merge (44934014343).
 **19/11:** pedido de T06 recebido de novo. A T06 já estava concluída e integrada (PR 4), então nada foi refeito. Conferido no navegador a 375 px:
 - A e B com identidades próprias, alternando os hosts e recarregando;
 - `demo`, que tem tema inválido, caiu na paleta padrão sem injeção;
@@ -42,7 +42,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
 **Próxima tarefa executável: T09**: vitrine de cortes (contrato proposto em `DECISOES.md` §6). T07 e T08 estão implementadas localmente.
 
-**21/11 — base clara (D-J12, D-T25):** branch `feat/t06-base-clara` (a partir de `e4a85f2`), commits locais, **sem push**.
+**21/11 — base clara (D-J12, D-T25):** branch `feat/t06-base-clara` (a partir de `e4a85f2`), **integrada na `main` pelo PR 7** (21/11), com CI verde.
 - `8ef3d44`: tema padrão neutro; linha fina na cor da barbearia no lugar da faixa listrada; "Sobre" sem cartão; mais espaço; campos com borda de 1 px. O mecanismo de tema e a autenticação não mudaram.
 - `a747499`: barbearia C fictícia no seed (idempotente; A e B intactas, "Já existe com dono ativo").
 - Especificação nova em `docs/design.md`; capturas em `docs/design-capturas/2026-11-21/` (início, entrar e painel em 360 px e desktop, mais A e B).
@@ -58,7 +58,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - o logout não foi refeito no navegador nesta rodada (coberto pelos testes HTTP).
 - Pendente: avaliação de Matheus; decidir se a base aceita modo escuro ou fundos coloridos por barbearia (A01 segue aberta).
 
-**21/11 — T08, painel da fila e lembrete (blocos 1.3 e 1.4 do guia):** branch `feat/t08-painel-fila`, derivada de `feat/t07-termometro` (`4562f68`). **Depende da T07 e da base clara**, nenhuma delas na `main`: integrar na ordem base clara → T07 → T08. Commits locais, **sem push**; a CI não rodou nesses commits.
+**21/11 — T08, painel da fila e lembrete (blocos 1.3 e 1.4 do guia):** branch `feat/t08-painel-fila`, derivada de `feat/t07-termometro` (`4562f68`). **Integrada na `main` pelo PR 9** (21/11, junto com a T07 e a base clara), com CI verde no PR e na `main`.
 - `3343534`: logger Pino central com redação (D-T32; resolve P-T04).
 - `82674a9`: `revision` em `queue_status` (migration `0005`, aplicada **só** no banco local); `reportQueue` autorizado, condicionado à revisão e auditado (D-T29).
 - `7aa4b91`: painel (salvar espera, Sem fila, pausar; retomar exige espera), lembrete visual aos 60 min, `GET /api/painel/fila` sem registrar atividade (D-T30, D-T31).
@@ -91,7 +91,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - staging;
   - validação com o barbeiro na rotina real.
 
-**21/11 — T07, termômetro público da fila (bloco 1.4 do guia, parte pública):** branch `feat/t07-termometro`, derivada de `feat/t06-base-clara` (`b3a0fb5`). **Depende da base clara**, que ainda não está na `main`: integrar a base clara antes ou junto. Commits locais, **sem push**.
+**21/11 — T07, termômetro público da fila (bloco 1.4 do guia, parte pública):** branch `feat/t07-termometro`, derivada de `feat/t06-base-clara` (`b3a0fb5`). **Integrada na `main` pelo PR 8** (21/11), com CI verde.
 - `c3bf41e`: regra pura (seis estados na ordem A05, validade de 120 min, horário semanal em Fortaleza, dado inválido ou futuro, `changesAt`, elegibilidade do lembrete).
 - `3f7210b`: tabelas `queue_settings`/`queue_status` (migration `0004`, aplicada **só** no banco local), `tenantDb(shopId).queue`, `shop:queue-settings` estrito e auditado.
 - `8d1717a`: termômetro na home e `GET /api/fila` (barbearia pelo Host, só campos públicos, `private, no-store`); a página esconde os minutos ao vencer e revalida.
@@ -132,9 +132,9 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T04 | Backend/dados | **Implementada localmente** | 97 testes unit/integração + 19 testes HTTP; 2 testes de mutação; `/security-review`: nenhum achado reportado nesta execução | Proxy confiável e domínio real (A07) antes do staging |
 | T12 (parcial) | Infra/qualidade | Em andamento | CI executada no GitHub com sucesso na `main` (17/11) | Staging e backup dependem da Fase 0 |
 | T05 | Backend/dados + interface | **Implementada e validada localmente** (Jp, 17/11) | Ajustes: dono administra só barbeiros, trigger de dono ativo, regularização de A/B. Testes da 3ª rodada + novos (ver abaixo) | Pendências de piloto e staging (abaixo) |
-| T06 | Interface/design | **Implementada localmente**; base clara proposta em 21/11 | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
-| T08 | Backend/dados + interface | **Implementada localmente** (21/11); depende da T07 e da base clara | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
-| T07 | Backend/dados + interface | **Implementada localmente** (21/11); depende da base clara | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
+| T06 | Interface/design | **Implementada localmente**; base clara integrada na `main` (PR 7, CI verde) | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
+| T08 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 9, CI verde) | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
+| T07 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 8, CI verde) | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
 | T02, T09–T11, T13, T14 | — | A iniciar | — | T09 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
@@ -242,7 +242,7 @@ Todas em [`DECISOES.md`](DECISOES.md). Resumo do que mudou nesta rodada: D-J01 a
 - Testes de A/B e casos de borda: seção acima
 - Revisão, staging e aceite: revisão de segurança automatizada registrada; revisão humana, staging e aceite **não registrados**
 - Backup/restore, rollback e monitoramento: **não registrado**
-- Autorizações externas concedidas: skills/plugins gratuitos de fonte confiável (Jp, 17/11; nenhuma instalação feita); remoto GitHub e push dos commits existentes (Jp, 17/11); PR 1 e Auto-fix (Jp, 17/11). Deploy e serviços pagos: não autorizados
+- Autorizações externas concedidas: skills/plugins gratuitos de fonte confiável (Jp, 17/11; nenhuma instalação feita); remoto GitHub e push dos commits existentes (Jp, 17/11); PR 1 e Auto-fix (Jp, 17/11); push das branches da base clara, T07 e T08 e abertura dos PRs 7–9 (Jp, 21/11). Deploy e serviços pagos: não autorizados
 - Bloqueios e próximo passo: ver acima; próximo passo T07
 
 Campos vazios significam **não registrado**, nunca sucesso implícito.
