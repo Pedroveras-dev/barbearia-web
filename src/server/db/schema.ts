@@ -37,10 +37,51 @@ export const haircuts = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
+    // T09 catalog (features/haircuts/contracts.ts): slug unique per shop; free category per shop
+    // (label + slug kept together); only "published" is public; manual position, ties by name.
+    slug: text("slug").notNull(),
+    description: text("description"),
+    categoryLabel: text("category_label"),
+    categorySlug: text("category_slug"),
+    status: text("status", { enum: ["draft", "published"] }).notNull().default("draft"),
+    position: integer("position").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("haircuts_shop_id_idx").on(table.shopId)],
+  (table) => [
+    index("haircuts_shop_id_idx").on(table.shopId),
+    unique("haircuts_shop_slug_key").on(table.shopId, table.slug),
+    unique("haircuts_id_shop_key").on(table.id, table.shopId),
+    index("haircuts_public_idx").on(table.shopId, table.status, table.position),
+    check("haircuts_status_check", sql`${table.status} IN ('draft', 'published')`),
+    check("haircuts_category_pair", sql`(${table.categoryLabel} IS NULL) = (${table.categorySlug} IS NULL)`),
+    check("haircuts_position_range", sql`${table.position} BETWEEN 0 AND 9999`),
+  ],
+);
+
+/**
+ * Photos of a haircut (tenant table). T09: only identified demonstration
+ * assets ("demo:<name>"); authorized uploads, private originals and consent
+ * are T10. At most one photo per kind; the composite key keeps the photo in
+ * the same shop as its haircut.
+ */
+export const haircutPhotos = pgTable(
+  "haircut_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id").notNull(),
+    haircutId: uuid("haircut_id").notNull(),
+    kind: text("kind", { enum: ["cover", "before", "after"] }).notNull(),
+    asset: text("asset").notNull(),
+    alt: text("alt").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.haircutId, table.shopId], foreignColumns: [haircuts.id, haircuts.shopId] }).onDelete("cascade"),
+    unique("haircut_photos_kind_key").on(table.haircutId, table.kind),
+    check("haircut_photos_kind_check", sql`${table.kind} IN ('cover', 'before', 'after')`),
+    check("haircut_photos_demo_asset", sql`${table.asset} ~ '^demo:[a-z0-9-]{1,64}$'`),
+  ],
 );
 
 
@@ -202,4 +243,5 @@ export const queueStatus = pgTable(
 
 export type Shop = typeof shops.$inferSelect;
 export type Haircut = typeof haircuts.$inferSelect;
+export type HaircutPhoto = typeof haircutPhotos.$inferSelect;
 export type User = typeof users.$inferSelect;

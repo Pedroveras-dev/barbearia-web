@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
-import { closeDb } from "@/server/db/client";
+import { saveHaircut } from "@/features/haircuts/server/catalog";
+import { closeDb, getDb } from "@/server/db/client";
 import { tenantDb } from "@/server/db/tenant";
 import { hasBranding, setShopBranding } from "@/server/platform/branding";
 import { onboardShop, regularizeShopOwner } from "@/server/platform/onboarding";
@@ -14,7 +15,8 @@ import { printOneTimeCode } from "./one-time-code";
 // Fictitious development data only (shops in scripts/dev-shops.ts). Idempotent and non-destructive:
 // - missing shops are onboarded (shop + owner without password + setup code);
 // - shops created before T05 without an owner get one (data preserved);
-// - shops that already have an active owner are left untouched.
+// - shops that already have an active owner are left untouched;
+// - the demo catalog (scripts/catalog/<slug>.json) only goes to a shop with no published haircut.
 // Codes go to this terminal only; set the password at /definir-senha.
 const OPERATOR = "seed-dev (local)";
 
@@ -37,7 +39,37 @@ async function main(): Promise<void> {
       if (!result.ok) throw new Error(`${devShop.slug}: ${result.error.message}`);
       console.log(`Horário de demonstração (${devShop.queue}) aplicado: ${devShop.slug}`);
     }
+    await ensureDemoCatalog(devShop.slug);
   }
+}
+
+/**
+ * Fictitious catalog (T09) only when the shop publishes nothing yet: never
+ * overwrites or deletes (legacy drafts stay), and skips if a demo slug is
+ * already taken. All cuts of a shop go in one transaction.
+ */
+async function ensureDemoCatalog(slug: string): Promise<void> {
+  const shop = await findShopBySlug(slug);
+  if (!shop) throw new Error(`${slug}: barbearia não encontrada`);
+  const db = tenantDb(shop.id).haircuts;
+  if ((await db.countPublished()) > 0) {
+    console.log(`Vitrine já tem cortes publicados: ${slug} (nada alterado)`);
+    return;
+  }
+  const items: unknown[] = JSON.parse(readFileSync(`scripts/catalog/${slug}.json`, "utf8"));
+  const taken = new Set((await db.list()).map((row) => row.slug));
+  const clash = items.find((item) => typeof item === "object" && item !== null && "slug" in item && taken.has(String(item.slug)));
+  if (clash) {
+    console.log(`Vitrine de demonstração não aplicada: ${slug} já tem um corte com o mesmo endereço (nada alterado)`);
+    return;
+  }
+  await getDb().transaction(async (tx) => {
+    for (const item of items) {
+      const result = await saveHaircut(shop.id, item, tenantDb(shop.id, tx).haircuts);
+      if (!result.ok) throw new Error(`${slug}: ${result.error.message}`);
+    }
+  });
+  console.log(`Vitrine de demonstração aplicada: ${slug} (${items.length} corte(s) fictício(s))`);
 }
 
 async function ensureOwner(devShop: (typeof DEV_SHOPS)[number]): Promise<void> {

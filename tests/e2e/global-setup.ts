@@ -54,6 +54,8 @@ export default async function globalSetup(project: TestProject): Promise<() => P
       "INSERT INTO queue_status (shop_id, wait_minutes, paused, updated_at) SELECT id, 90, false, now() - interval '121 minutes' FROM shops WHERE slug = 'b'",
     );
 
+    await insertCatalogs(pool);
+
     // Demo identities for A and B, plus a shop whose stored theme is broken (fallback test).
     for (const [slug, file] of [["a", "barbearia-a"], ["b", "barbearia-b"]] as const) {
       const data = JSON.parse(readFileSync(`scripts/themes/${file}.json`, "utf8"));
@@ -83,6 +85,40 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   return async () => {
     server.kill("SIGTERM");
   };
+}
+
+/**
+ * Fictitious catalogs (T09). A and B publish different haircuts and categories;
+ * A also has a draft (with a category used by nothing published) that must never
+ * appear. In A, "Degradê Navalhado A" has cover + before + after and "Clássico na
+ * Tesoura A" has no photo. Asset keys are the demo SVGs of features/haircuts.
+ */
+async function insertCatalogs(pool: Pool): Promise<void> {
+  await pool.query(`
+    INSERT INTO haircuts (shop_id, name, slug, description, category_label, category_slug, status, position)
+    SELECT s.id, v.name, v.slug, v.description, v.label, v.cslug, v.status, v.position
+    FROM shops s JOIN (VALUES
+      ('a', 'Degradê Navalhado A', 'degrade-navalhado', 'Laterais bem baixas com acabamento na navalha.', 'Degradê', 'degrade', 'published', 1),
+      ('a', 'Clássico na Tesoura A', 'classico-tesoura', 'Corte tradicional feito só na tesoura.', 'Clássico', 'classico', 'published', 2),
+      ('a', 'Máquina Baixa A', 'maquina-baixa', NULL, NULL, NULL, 'published', 3),
+      ('a', 'Rascunho Secreto A', 'rascunho-secreto', 'Não publicado.', 'Experimental', 'experimental', 'draft', 0),
+      ('b', 'Barba Completa B', 'barba-completa', 'Barba desenhada com toalha quente.', 'Barba', 'barba', 'published', 1),
+      ('b', 'Social Executivo B', 'social-executivo', NULL, 'Social', 'social', 'published', 2)
+    ) AS v(shop, name, slug, description, label, cslug, status, position) ON s.slug = v.shop
+  `);
+  await pool.query(`
+    INSERT INTO haircut_photos (shop_id, haircut_id, kind, asset, alt)
+    SELECT h.shop_id, h.id, v.kind, v.asset, v.alt
+    FROM haircuts h JOIN shops s ON s.id = h.shop_id JOIN (VALUES
+      ('a', 'degrade-navalhado', 'cover', 'demo:degrade-capa', 'Ilustração de um degradê com laterais baixas'),
+      ('a', 'degrade-navalhado', 'before', 'demo:degrade-antes', 'Ilustração do cabelo comprido antes do corte'),
+      ('a', 'degrade-navalhado', 'after', 'demo:degrade-depois', 'Ilustração do degradê pronto'),
+      ('a', 'maquina-baixa', 'cover', 'demo:corte-classico', 'Ilustração de um corte curto'),
+      ('a', 'rascunho-secreto', 'cover', 'demo:social-capa', 'Ilustração do rascunho secreto'),
+      ('b', 'barba-completa', 'cover', 'demo:barba-capa', 'Ilustração de uma barba completa'),
+      ('b', 'social-executivo', 'cover', 'demo:social-capa', 'Ilustração de um corte social')
+    ) AS v(shop, slug, kind, asset, alt) ON v.shop = s.slug AND v.slug = h.slug
+  `);
 }
 
 function newPassword(): string {

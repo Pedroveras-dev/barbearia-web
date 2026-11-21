@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 21/11/2026 (America/Fortaleza): base clara, T07 e T08 integradas na `main` (PRs 7–9) com CI verde; sem staging nem aceite; base clara aguardando avaliação de Matheus.
+Atualizado em: 21/11/2026 (America/Fortaleza): T09 (vitrine) implementada localmente na branch `feat/t09-vitrine`; base clara, T07 e T08 na `main`; sem staging nem aceite.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,7 +40,35 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**Próxima tarefa executável: T09**: vitrine de cortes (contrato proposto em `DECISOES.md` §6). T07 e T08 estão implementadas localmente.
+**Próxima tarefa executável: T10**: fotos autorizadas e gestão de cortes no painel (upload, originais privados, consentimento, R2). Depende de decisões (A06) e de acesso ao armazenamento para a parte externa.
+
+**21/11 — T09, vitrine de cortes (bloco 1.5 do guia, parte do visitante):** branch `feat/t09-vitrine`, a partir da `main` `bd63312`. Commits locais, **sem push**.
+- Decisões de Jp (D-J14): categorias livres por barbearia, rascunho/publicado e posição manual. Técnicas: D-T33 (URL é a seleção) e D-T34 (migration `0006` editada à mão; cortes antigos ficam em rascunho).
+- `37842be` (integrador): contrato `src/features/haircuts/contracts.ts`, `src/lib/slug.ts`, schema e migration `0006` (aplicada **só** no banco local).
+- `30c40c9` (subagente de dados): `tenantDb.haircuts` (publicados, por slug, categorias, fotos, gravação atômica), `loadCatalog`/`loadHaircut`/`loadCatalogPreview`, catálogos fictícios no seed, 16 testes de integração e 3 mutações detectadas.
+- `0704b02` (subagente de telas): `/cortes`, `/cortes/<slug>`, modal de antes/depois, seção na home, ilustrações de demonstração próprias e 14 testes HTTP.
+- **Revisor (terceiro subagente, só HTTP como visitante):** 10/10 critérios aprovados. Achados: P-T05 (detalhe inexistente responde 200) e a mesma ilustração na capa e no "depois" da C. Observações anteriores à T09 em P-T07.
+- **Verificação:**
+  - `npm run check` exit 0: lint, tipos, **397** testes unit/integração, build, **68** HTTP;
+  - TDD no contrato (25 testes vermelhos antes do código) e nos loaders (pelo subagente de dados).
+  - Navegador (build de produção local, 360 px):
+    - filtro aplicado por teclado, com foco visível de 3 px;
+    - URL `?categoria=degrade`, e o anúncio "1 corte encontrado em Degradê." no **mesmo** elemento de `role="status"`;
+    - Voltar/Avançar recompõem lista, anúncio e filtro ativo;
+    - modal aberto com Enter: `:modal`, foco em "Fechar", Tab preso no modal, Escape fecha e o foco **volta ao botão**;
+    - corte sem foto sem imagem nem botão;
+    - A (tema escuro) e C (base clara) legíveis, sem rolagem lateral;
+    - home com "Fila agora", "Cortes" e "Sobre", console sem erros.
+  - Capturas: `docs/design-capturas/2026-11-21-vitrine/`.
+- **Limites:**
+  - Playwright não foi instalado, então troca real de abas e zoom real de 200% continuam sem verificação;
+  - leitor de tela real não testado;
+  - os filtros funcionam sem JavaScript, mas o modal precisa dele.
+- **Pendente:**
+  - T10 (gestão no painel, upload, consentimento);
+  - P-T05 e P-T06;
+  - aprovação visual do Matheus (vitrine incluída);
+  - CI e staging.
 
 **21/11 — base clara (D-J12, D-T25):** branch `feat/t06-base-clara` (a partir de `e4a85f2`), **integrada na `main` pelo PR 7** (21/11), com CI verde.
 - `8ef3d44`: tema padrão neutro; linha fina na cor da barbearia no lugar da faixa listrada; "Sobre" sem cartão; mais espaço; campos com borda de 1 px. O mecanismo de tema e a autenticação não mudaram.
@@ -135,7 +163,8 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T06 | Interface/design | **Implementada localmente**; base clara integrada na `main` (PR 7, CI verde) | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
 | T08 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 9, CI verde) | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
 | T07 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 8, CI verde) | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
-| T02, T09–T11, T13, T14 | — | A iniciar | — | T09 a seguir |
+| T09 | Backend/dados + interface | **Implementada localmente** (21/11); branch `feat/t09-vitrine`, sem push | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | T10; aprovação visual; CI |
+| T02, T10, T11, T13, T14 | — | A iniciar | — | T10 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 

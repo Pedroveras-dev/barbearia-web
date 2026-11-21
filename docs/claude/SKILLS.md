@@ -22,6 +22,7 @@ As três categorias são diferentes e não se somam:
 
 | Skill | Autor e fonte | Carregada e usada? | Observação |
 |---|---|---|---|
+| `frontend-design:frontend-design` (T09) | Anthropic, marketplace oficial | **T09: carregada pelo subagente de telas** para a composição da vitrine dentro da base clara | Sem instalação nova |
 | `/security-review` | Anthropic, embutida no Claude Code | **T04 e T05: sim** (`1d408f7..179e37d`; `139c9b0..5e64ab2`). **T07: sim** (`origin/main..4a918c9`, inclui a base clara). **T08: sim** (foco em `4562f68..7aa4b91`) | Revisão automatizada; ver escopo e limites em `DECISOES.md` §9 |
 | `/code-review` | Anthropic, embutida no Claude Code | Não usada até agora | Disponível para revisão de correção antes de integrar |
 | `claude-code-setup:claude-automation-recommender` | Anthropic, plugin `claude-code-setup` (marketplace oficial) | **T05: sim**, a pedido de Jp | Somente leitura. Sugestões de hooks/automações ficam no **backlog** (Jp, 17/11): nada instalado |
@@ -59,3 +60,13 @@ Avaliados e não adotados:
 5. Antes de instalar qualquer item recomendado, leia o `SKILL.md`, scripts e hooks e registre aqui data, versão e escopo.
 
 Reavaliar só quando surgir uma necessidade concreta, não a cada tarefa.
+
+## Avaliação de ferramentas na T09 (21/11/2026)
+
+| Ferramenta | Fonte | Decisão | Motivo |
+|---|---|---|---|
+| Playwright (CLI ou MCP) | Microsoft | **Não instalada** | Exige baixar navegadores (centenas de MB) e uma instalação nova. O navegador embutido do app, já aprovado, cobriu teclado, modal, Voltar/Avançar e 360 px. Limite que continua: troca real de abas e zoom real de 200% |
+| frontend-design | Anthropic | **Usada** (subagente de telas) | Composição da vitrine, sem mudar tokens |
+| PR Review Toolkit (`pr-test-analyzer`) | Anthropic | **Não usada** | Está no catálogo oficial, mas não está habilitada nesta sessão, e não surgiu dúvida concreta de cobertura (o revisor de critérios não apontou lacuna) |
+| Subagentes nativos | Claude Code | **Usados** (dados, telas e um revisor como visitante) | Pedido de Jp; arquivos separados por dono, banco de teste usado por um de cada vez |
+
