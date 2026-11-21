@@ -39,7 +39,7 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
             plataforma.
           </Notice>
         ) : null}
-        <Notice>A fila e os cortes chegam nas próximas entregas.</Notice>
+        <Notice>Atualizar a fila por aqui e gerenciar os cortes chegam nas próximas entregas.</Notice>
         {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
       </main>
     </>
