@@ -30,6 +30,8 @@ npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-s
 | `npm run shop:create -- --slug x --name "Y" --owner dono --operator "Nome"` | Onboarding técnico: barbearia + primeiro dono + código de uso único (15 min) para o dono definir a senha |
 | `npm run auth:recover-owner -- --shop x --user dono --operator "Nome" --confirmed-via "..." --reason "..."` | Recuperação manual de acesso do dono (procedimento em [`AUTENTICACAO.md`](docs/claude/AUTENTICACAO.md)) |
 | `npm run shop:branding -- --shop x --file identidade.json --operator "Nome"` | Aplica a identidade visual de uma barbearia (ver [`DESIGN.md`](docs/claude/DESIGN.md)) |
+| `npm run shop:queue-settings -- --shop x --file horario.json --operator "Nome"` | Horário semanal e limite de "fila cheia" do termômetro (ver [`FILA.md`](docs/claude/FILA.md)) |
+| `npm run dev:fila -- --shop barbearia-c --wait 25` | Só desenvolvimento: põe a fila de uma barbearia fictícia num estado (banco local) |
 | `npm run db:down` | Para o banco local (`-- -v` apaga o volume) |
 
 ## Regras de arquitetura já aplicadas
