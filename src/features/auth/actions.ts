@@ -16,18 +16,10 @@ import {
   targetUserFormSchema,
   type ActionResult,
 } from "./contracts";
-import {
-  checkRequestSession,
-  getRequestShop,
-  isSameOriginMutation,
-  readSessionToken,
-  writeSessionCookie,
-} from "./server/request";
+import { BAD_REQUEST, requireActionSession, type ActionFail } from "./server/action-session";
+import { getRequestShop, isSameOriginMutation, readSessionToken, writeSessionCookie } from "./server/request";
 
-type Fail = { ok: false; error: { code: string; message: string } };
-const fail = (code: string, message: string): Fail => ({ ok: false, error: { code, message } });
-const BAD_REQUEST = fail("bad_request", "Não foi possível concluir. Recarregue a página e tente de novo.");
-const SIGNED_OUT = fail("unauthenticated", "Sua sessão terminou. Entre novamente.");
+const fail = (code: string, message: string): ActionFail => ({ ok: false, error: { code, message } });
 
 type Navigate = ActionResult<{ redirectTo: string }>;
 
@@ -80,12 +72,8 @@ export async function setPasswordAction(_prev: Navigate, formData: FormData): Pr
 }
 
 /** Every staff action re-checks origin, host shop and session; the role is re-checked in the transaction. */
-async function actionSession(): Promise<AuthSession | Fail> {
-  if (!(await isSameOriginMutation())) return BAD_REQUEST;
-  const shop = await getRequestShop();
-  if (!shop) return BAD_REQUEST;
-  const check = await checkRequestSession(shop, { touch: true });
-  return check.status === "valid" ? check.session : SIGNED_OUT;
+async function actionSession(): Promise<AuthSession | ActionFail> {
+  return requireActionSession();
 }
 
 type IssuedCode = { username: string; code: string; expiresAt: string };

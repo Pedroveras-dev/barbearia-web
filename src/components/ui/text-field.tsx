@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentProps } from "react";
 
-type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string };
+type TextFieldProps = ComponentProps<"input"> & { label: string; name: string; hint?: string };
 
 /** Labeled input, 44 px minimum height. Paste and password managers are never blocked. */
 export function TextField({ label, hint, className, ...input }: TextFieldProps) {

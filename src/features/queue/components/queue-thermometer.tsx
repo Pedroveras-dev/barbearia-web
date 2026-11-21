@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { hasPassed, estimatedServerNow, type TimeAnchor } from "../deadline";
 import { describeUpdate } from "../format";
 import type { PublicQueue, PublicQueueView } from "../types";
+import { STATE_EDGE as EDGE, STATE_LABEL as LABEL, stateDetail as detailOf } from "./queue-labels";
 import { QueueStateIcon } from "./queue-state-icon";
 
 type Snapshot = { view: PublicQueueView; serverNow: string };
@@ -14,42 +15,6 @@ type Phase = "live" | "checking" | "failed";
 const CHECK_EVERY_MS = 15_000;
 const POLL_EVERY_MS = 60_000;
 const MAX_TIMEOUT_MS = 2_147_000_000;
-
-const LABEL: Record<PublicQueueView["state"], string> = {
-  closed: "Fechado",
-  stale: "Desatualizado",
-  paused: "Pausa",
-  empty: "Sem fila",
-  normal: "Fila normal",
-  full: "Fila cheia",
-};
-
-function detailOf(view: PublicQueueView): string {
-  switch (view.state) {
-    case "closed":
-      return "Fora do horário de funcionamento.";
-    case "stale":
-      if (view.reason === "never") return "A barbearia ainda não informou a situação da fila.";
-      if (view.reason === "expired") return "A última informação tem mais de 2 horas e não vale mais.";
-      return "Não há informação válida no momento.";
-    case "paused":
-      return "Atendimento pausado no momento.";
-    case "empty":
-      return "Sem espera no momento.";
-    case "normal":
-    case "full":
-      return "Espera informada pela barbearia:";
-  }
-}
-
-const EDGE: Record<PublicQueueView["state"], string> = {
-  closed: "border-l-muted",
-  stale: "border-l-muted",
-  paused: "border-l-muted",
-  empty: "border-l-success",
-  normal: "border-l-success",
-  full: "border-l-danger",
-};
 
 /**
  * Public thermometer. The server decides the state; the page only keeps it

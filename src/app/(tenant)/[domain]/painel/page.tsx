@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Notice } from "@/components/ui/notice";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
+import { getPanelQueueFor, QueuePanel } from "@/features/queue";
 
 export const metadata: Metadata = { title: "Painel — Barbearia Web" };
 
@@ -18,7 +19,7 @@ export default function PanelPage({ params }: PageProps<"/[domain]/painel">) {
 async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) {
   const { domain } = await params;
   const { shop, session } = await requirePageSession(domain);
-  const [staff, branding] = await Promise.all([loadStaff(session), getShopBranding(shop)]);
+  const [staff, branding, queue] = await Promise.all([loadStaff(session), getShopBranding(shop), getPanelQueueFor(session, new Date())]);
   const role = session.role === "owner" ? "Dono" : "Barbeiro";
 
   return (
@@ -39,7 +40,8 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
             plataforma.
           </Notice>
         ) : null}
-        <Notice>Atualizar a fila por aqui e gerenciar os cortes chegam nas próximas entregas.</Notice>
+        {queue ? <QueuePanel initial={queue} /> : null}
+        <Notice>A gestão dos cortes chega nas próximas entregas.</Notice>
         {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
       </main>
     </>
