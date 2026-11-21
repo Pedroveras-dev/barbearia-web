@@ -34,7 +34,7 @@ class StaffFailure extends Error {
  * With that lock, two owners deactivating each other concurrently can never
  * leave the shop without an active owner.
  */
-async function withStaffLock<T>(
+export async function withStaffLock<T>(
   actor: AuthSession,
   capability: Capability,
   work: (tx: Executor) => Promise<T>,

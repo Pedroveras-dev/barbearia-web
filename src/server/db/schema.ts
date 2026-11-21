@@ -180,6 +180,8 @@ export const queueSettings = pgTable("queue_settings", {
  * Last queue information reported by the shop (tenant table, one row per
  * shop). T08 writes it; reading it never changes `updated_at` (the instant of
  * the shop's report, set from the server clock). Wait in whole minutes.
+ * `revision` grows by one on every write: a form sends the revision it saw,
+ * so a stale form (another tab) can never overwrite a newer report.
  */
 export const queueStatus = pgTable(
   "queue_status",
@@ -190,6 +192,7 @@ export const queueStatus = pgTable(
     waitMinutes: integer("wait_minutes"),
     paused: boolean("paused").notNull().default(false),
     updatedAt: timestamptz("updated_at").notNull(),
+    revision: integer("revision").notNull().default(0),
   },
   (table) => [
     check("queue_status_wait_range", sql`${table.waitMinutes} IS NULL OR ${table.waitMinutes} BETWEEN 0 AND 720`),
