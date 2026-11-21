@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "fullThresholdMinutes": 60,
+  "hours": {
+    "sun": [],
+    "mon": [],
+    "tue": [],
+    "wed": [],
+    "thu": [],
+    "fri": [],
+    "sat": []
+  }
+}

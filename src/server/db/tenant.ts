@@ -3,12 +3,15 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { getDb } from "./client";
-import { haircuts, shopBranding, type Haircut } from "./schema";
+import { haircuts, queueSettings, queueStatus, shopBranding, type Haircut } from "./schema";
 import { isUuid, type ShopId } from "./shop-id";
 
 export type HaircutValues = { name: string };
 /** Raw stored branding; callers must resolve it (server/branding) before use. */
 export type StoredBranding = { theme: unknown; content: unknown; updatedAt: Date };
+/** Raw stored queue data; callers must validate it (server/queue) before use. */
+export type StoredQueueStatus = { waitMinutes: number | null; paused: boolean; updatedAt: Date };
+export type QueueStatusValues = { waitMinutes: number | null; paused: boolean; updatedAt: Date };
 
 /**
  * Tenant-scoped data access. Every statement is bound to `shopId`, which comes
@@ -68,7 +71,39 @@ export function tenantDb(shopId: ShopId) {
           .limit(1);
         return row ?? null;
       },
+    },
 
+    queue: {
+      /** Read-only: never touches `updated_at` (reading or polling must not renew the report). */
+      async getStatus(): Promise<StoredQueueStatus | null> {
+        const [row] = await db
+          .select({ waitMinutes: queueStatus.waitMinutes, paused: queueStatus.paused, updatedAt: queueStatus.updatedAt })
+          .from(queueStatus)
+          .where(eq(queueStatus.shopId, shopId))
+          .limit(1);
+        return row ?? null;
+      },
+
+      async getSettings(): Promise<unknown> {
+        const [row] = await db.select({ config: queueSettings.config }).from(queueSettings).where(eq(queueSettings.shopId, shopId)).limit(1);
+        return row?.config ?? null;
+      },
+
+      /**
+       * Replaces the shop's report. `updatedAt` must come from the server clock
+       * at the moment of the report (T08); the database checks the value ranges.
+       */
+      async saveStatus(values: QueueStatusValues): Promise<void> {
+        const row = { waitMinutes: values.paused ? null : values.waitMinutes, paused: values.paused, updatedAt: values.updatedAt };
+        await db
+          .insert(queueStatus)
+          .values({ shopId, ...row })
+          .onConflictDoUpdate({ target: queueStatus.shopId, set: row });
+      },
+
+      async clearStatus(): Promise<void> {
+        await db.delete(queueStatus).where(eq(queueStatus.shopId, shopId));
+      },
     },
   };
 }

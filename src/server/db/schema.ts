@@ -162,6 +162,41 @@ export const shopBranding = pgTable("shop_branding", {
   updatedAt: timestamptz("updated_at").notNull().defaultNow(),
 });
 
+/**
+ * Queue thermometer configuration (tenant table, one row per shop): weekly
+ * opening hours and the "fila cheia" threshold, as validated JSON
+ * (server/queue/opening-hours.ts). Written by the platform team's command;
+ * no row or an invalid row means the public thermometer is hidden (Jp, 21/11).
+ */
+export const queueSettings = pgTable("queue_settings", {
+  shopId: uuid("shop_id")
+    .primaryKey()
+    .references(() => shops.id, { onDelete: "cascade" }),
+  config: jsonb("config").notNull(),
+  updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Last queue information reported by the shop (tenant table, one row per
+ * shop). T08 writes it; reading it never changes `updated_at` (the instant of
+ * the shop's report, set from the server clock). Wait in whole minutes.
+ */
+export const queueStatus = pgTable(
+  "queue_status",
+  {
+    shopId: uuid("shop_id")
+      .primaryKey()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    waitMinutes: integer("wait_minutes"),
+    paused: boolean("paused").notNull().default(false),
+    updatedAt: timestamptz("updated_at").notNull(),
+  },
+  (table) => [
+    check("queue_status_wait_range", sql`${table.waitMinutes} IS NULL OR ${table.waitMinutes} BETWEEN 0 AND 720`),
+    check("queue_status_wait_or_pause", sql`${table.paused} OR ${table.waitMinutes} IS NOT NULL`),
+  ],
+);
+
 export type Shop = typeof shops.$inferSelect;
 export type Haircut = typeof haircuts.$inferSelect;
 export type User = typeof users.$inferSelect;
