@@ -202,7 +202,7 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
           const [saved] = await tx
             .insert(haircuts)
             .values({ shopId, slug: values.slug, ...row })
-            .onConflictDoUpdate({ target: [haircuts.shopId, haircuts.slug], set: { ...row, updatedAt: sql`now()` } })
+            .onConflictDoUpdate({ target: [haircuts.shopId, haircuts.slug], set: { ...row, updatedAt: sql`now()`, revision: sql`${haircuts.revision} + 1` } })
             .returning({ id: haircuts.id, created: sql<boolean>`(xmax = 0)` });
           if (!saved) throw new Error("Upsert returned no row");
           // Only demo rows are replaced: a slot holding an upload (T10) is never deleted or overwritten.
