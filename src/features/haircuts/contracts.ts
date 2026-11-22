@@ -45,8 +45,20 @@ export function catalogHref(selection: CatalogSelection): string {
 export const PHOTO_KINDS = ["cover", "before", "after"] as const;
 /** T09 accepts only identified demonstration assets; T10 adds authorized uploads. */
 export const DEMO_ASSET = /^demo:[a-z0-9-]{1,64}$/;
+/** Public URL of an uploaded photo: a site path (local storage) or an https URL (R2), never a data/javascript URL. */
+const MEDIA_URL = /^(?:\/(?!\/)|https:\/\/)[^\s"'<>\\]{1,2000}$/;
+const altText = z.string().min(1).max(200);
+const side = z.number().int().min(1).max(10000);
 
-export const publicPhotoSchema = z.object({ asset: z.string().regex(DEMO_ASSET), alt: z.string().min(1).max(200) });
+/**
+ * A showcase photo is either an identified demonstration illustration (shown
+ * with "Imagem de demonstração") or an uploaded photo with a public copy AND
+ * an active consent (T10). Nothing else can leave the server.
+ */
+export const publicPhotoSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("demo"), asset: z.string().regex(DEMO_ASSET), alt: altText }),
+  z.object({ type: z.literal("media"), url: z.string().regex(MEDIA_URL), width: side, height: side, alt: altText }),
+]);
 export const publicHaircutSchema = z.object({
   slug: z.string().regex(SLUG).max(HAIRCUT_SLUG_MAX),
   name: z.string().min(1).max(80),

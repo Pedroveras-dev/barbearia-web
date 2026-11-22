@@ -2,12 +2,14 @@ import "server-only";
 
 import type { PublishedHaircutRow, StoredHaircutPhoto } from "@/server/db/tenant";
 
-import { DEMO_ASSET, type PublicHaircut, type PublicPhoto } from "../contracts";
+import { publicPhotoSchema, type PublicHaircut, type PublicPhoto } from "../contracts";
 
 /**
  * Explicit mapping to what leaves the server: no database row is spread, so
- * ids, shop, status, position and timestamps never reach the page. Photos
- * with an unrecognized asset are ignored (T09 shows only demo assets).
+ * ids, shop, status, position and timestamps never reach the page. A photo
+ * is either a demo asset or an uploaded photo the data layer returned as
+ * public (public copy + active consent); anything that does not match the
+ * public contract (unknown asset, unsafe URL, empty alt) is ignored.
  */
 export function toPublicHaircut(row: PublishedHaircutRow, photos: readonly StoredHaircutPhoto[]): PublicHaircut {
   const own = photos.filter((photo) => photo.haircutId === row.id);
@@ -29,7 +31,13 @@ export function toPublicHaircuts(rows: readonly PublishedHaircutRow[], photos: r
 }
 
 function toPublicPhoto(photo: StoredHaircutPhoto | undefined): PublicPhoto | null {
-  // TODO(T10 editorial agent): map uploaded photos (source "media") to the public contract.
-  if (!photo || photo.source.type !== "demo" || !DEMO_ASSET.test(photo.source.asset) || photo.alt.trim() === "") return null;
-  return { asset: photo.source.asset, alt: photo.alt };
+  if (!photo) return null;
+  const alt = photo.alt.trim();
+  const source = photo.source;
+  const candidate =
+    source.type === "demo"
+      ? { type: "demo" as const, asset: source.asset, alt }
+      : { type: "media" as const, url: source.url, width: source.width, height: source.height, alt };
+  const parsed = publicPhotoSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : null;
 }

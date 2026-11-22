@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { hash, type Algorithm } from "@node-rs/argon2";
 
@@ -76,14 +78,23 @@ export default async function globalSetup(project: TestProject): Promise<() => P
     await pool.end();
   }
 
+  // T10 media: local storage in a fresh temporary folder, with a signing secret that exists
+  // only for this run (nothing reusable is committed or kept).
+  const mediaDir = mkdtempSync(join(tmpdir(), "barbearia-e2e-midia-"));
+  const mediaSecret = randomBytes(32).toString("hex");
+  project.provide("mediaDir", mediaDir);
+  project.provide("mediaSecret", mediaSecret); // lets a test craft an expired link with a valid signature
+  const media = { MEDIA_STORAGE: "local", MEDIA_LOCAL_DIR: mediaDir, MEDIA_LOCAL_SIGNING_SECRET: mediaSecret };
+
   const server = spawn("node_modules/.bin/next", ["start", "-p", String(E2E_PORT), "-H", "localhost"], {
-    env: { ...process.env, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
+    env: { ...process.env, ...media, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForReady(server);
 
   return async () => {
     server.kill("SIGTERM");
+    rmSync(mediaDir, { recursive: true, force: true });
   };
 }
 
@@ -128,6 +139,10 @@ function newPassword(): string {
 declare module "vitest" {
   export interface ProvidedContext {
     passwords: { ownerA: string; barberA: string; ownerB: string };
+    /** Local media folder of this run (MEDIA_LOCAL_DIR of the server under test). */
+    mediaDir: string;
+    /** MEDIA_LOCAL_SIGNING_SECRET of this run (random, never committed). */
+    mediaSecret: string;
   }
 }
 

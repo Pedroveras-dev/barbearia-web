@@ -28,7 +28,7 @@ async function Catalog({ params, searchParams }: Pick<PageProps<"/[domain]/corte
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} />
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-12 sm:py-20">
         <HaircutCatalog result={result} requested={requested} />
       </main>
