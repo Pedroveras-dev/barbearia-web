@@ -15,7 +15,6 @@ const OPERATIONS = ["enviar", "autorizar", "publicar", "retirar", "revogar", "ex
 type Operation = (typeof OPERATIONS)[number];
 
 const FILE_MESSAGE = "Escolha uma foto JPEG, PNG ou WebP de até 8 MB.";
-const REFERENCE_REFUSED = "Use só uma referência curta ao termo, sem telefone, e-mail ou documento do cliente (sequências longas de números e @ são recusadas).";
 
 const SUCCESS: Record<Operation, string> = {
   enviar: "Foto enviada. Ela não aparece no site até você registrar a autorização do cliente e publicar.",
@@ -66,9 +65,8 @@ async function run(operation: Operation, session: AuthSession, fields: Record<st
     case "autorizar": {
       const parsed = parsePhotoConsent(fields);
       if (!parsed.ok) return parseFailure(parsed);
-      const result = await mediaService.registerPhotoConsent(session, parsed.value, now);
-      // The service refuses references that look like personal data (long digit runs, "@").
-      return !result.ok && result.error.code === "invalid_input" ? fieldFailure({ referencia: REFERENCE_REFUSED }) : answer(operation, result);
+      // References that look like personal data were already refused by the form contract (same rule as the service).
+      return answer(operation, await mediaService.registerPhotoConsent(session, parsed.value, now));
     }
     case "revogar": {
       const parsed = parsePhotoRevoke(fields);

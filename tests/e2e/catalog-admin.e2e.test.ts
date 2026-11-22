@@ -182,7 +182,7 @@ describe("authorized photos over HTTP: only consented and published photos are p
     expect(mediaUrls((await detail()).body)).toEqual([]);
 
     const personal = await postPanelForm({ host: A, page, cookie: ownerA, match: slot("autorizar"), fields: { referencia: "cliente 85999998888", confirmacao: "sim" } });
-    expect(personal.body).toContain("sem telefone, e-mail ou documento do cliente");
+    expect(personal.body).toContain("Não escreva telefone, e-mail nem documento do cliente");
     expect(Number((await pool.query("SELECT count(*) AS n FROM photo_consents")).rows[0].n)).toBe(0);
     const consent = await postPanelForm({ host: A, page, cookie: ownerA, match: slot("autorizar"), fields: { referencia: "termo em papel nº 1", confirmacao: "sim" } });
     expect(consent.body).toContain("Autorização registrada.");
