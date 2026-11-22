@@ -190,3 +190,16 @@ describe("checkUploadFile — a convenience check; the service validates the con
     expect(checkUploadFile(new File([new Uint8Array(8 * 1024 * 1024 + 1)], "grande.jpg"))).toEqual({ ok: false, code: "too_large" });
   });
 });
+
+describe("free text that may carry the client's data (review 22/11)", () => {
+  it.each([["Corte do cliente 85999998888"], ["fulano@example.test"], ["CPF 12345678901"]])("refuses %s in alt, reference and reason", (text) => {
+    expect(parsePhotoUpload({ corte: ID, tipo: "capa", alt: text })).toMatchObject({ ok: false, fields: { alt: expect.stringContaining("telefone") } });
+    expect(parsePhotoConsent({ foto: ID, referencia: text, confirmacao: "sim" })).toMatchObject({ ok: false, fields: { referencia: expect.stringContaining("telefone") } });
+    expect(parsePhotoRevoke({ foto: ID, motivo: text })).toMatchObject({ ok: false, fields: { motivo: expect.stringContaining("telefone") } });
+  });
+
+  it("keeps ordinary text with short numbers", () => {
+    expect(parsePhotoUpload({ corte: ID, tipo: "capa", alt: "Degradê nº 2, visto de lado" })).toMatchObject({ ok: true });
+    expect(parsePhotoRevoke({ foto: ID, motivo: "Pedido do cliente em 22/11/2026" })).toMatchObject({ ok: true });
+  });
+});

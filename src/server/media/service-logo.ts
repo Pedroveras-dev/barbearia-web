@@ -47,7 +47,11 @@ export function logoOperations(deps: MediaDeps): LogoOperations {
         await audit(tx, actor, "media.logo_updated", `logo:${logoId}`, now);
         return refs;
       });
-      if (!saved.ok) return saved;
+      if (!saved.ok) {
+        // The transaction rolled back: the new object is referenced by nothing.
+        await settleRemovals(storage, actor, [pending.data]);
+        return saved;
+      }
       await settleRemovals(storage, actor, saved.data);
       return { ok: true, data: { publicUrl: storage.publicUrl(key) } };
     },

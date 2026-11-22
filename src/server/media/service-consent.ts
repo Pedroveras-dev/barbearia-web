@@ -4,7 +4,7 @@ import type { CleanupRef } from "@/server/db/tenant-media";
 import { isUuid } from "@/server/db/shop-id";
 
 import { MEDIA_LIMITS, type MediaService } from "./contract";
-import { audit, cleanReference, cleanText, failure, locked, mayManage, MediaFailure, settleRemovals, type MediaDeps } from "./service-shared";
+import { audit, cleanNonPersonalText, cleanReference, failure, locked, mayManage, MediaFailure, settleRemovals, type MediaDeps } from "./service-shared";
 
 type ConsentOperations = Pick<MediaService, "registerPhotoConsent" | "revokePhotoConsent">;
 
@@ -35,7 +35,7 @@ export function consentOperations(deps: MediaDeps): ConsentOperations {
     async revokePhotoConsent(actor, input, now) {
       if (!mayManage(actor)) return failure("forbidden");
       if (!isUuid(input.mediaId)) return failure("not_found");
-      const reason = cleanText(input.reason, MEDIA_LIMITS.revokeReasonMax);
+      const reason = cleanNonPersonalText(input.reason, MEDIA_LIMITS.revokeReasonMax);
       if (reason === null) return failure("invalid_input");
       const result = await locked(actor, async (media, tx) => {
         const photo = await media.findPhoto(input.mediaId);

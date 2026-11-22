@@ -10,12 +10,11 @@ import { newPublicPhotoKey, privateMasterKey } from "./keys";
 import { derivePublicCopy, processUpload } from "./process-image";
 import {
   audit,
-  cleanText,
+  cleanNonPersonalText,
   failure,
   isPhotoKind,
   locked,
   logStorageError,
-  LOST_RACE,
   mayManage,
   MediaFailure,
   settleRemovals,
@@ -29,7 +28,7 @@ export function photoOperations(deps: MediaDeps): PhotoOperations {
   return {
     async uploadHaircutPhoto(actor, input, now) {
       if (!mayManage(actor)) return failure("forbidden");
-      const alt = cleanText(input.alt, MEDIA_LIMITS.altMax);
+      const alt = cleanNonPersonalText(input.alt, MEDIA_LIMITS.altMax);
       if (!isPhotoKind(input.kind) || alt === null) return failure("invalid_input");
       if (!isUuid(input.haircutId)) return failure("not_found");
       const storage = deps.storage();
@@ -63,7 +62,8 @@ export function photoOperations(deps: MediaDeps): PhotoOperations {
         await audit(tx, actor, "media.photo_uploaded", `foto:${mediaId}`, now, `tipo=${input.kind}`);
         return { mediaId };
       });
-      if (!saved.ok && LOST_RACE.has(saved.error.code)) await settleRemovals(storage, actor, [pending.data]);
+      // Any failed finalization rolled back, so the stored object is referenced by nothing: remove it now.
+      if (!saved.ok) await settleRemovals(storage, actor, [pending.data]);
       return saved;
     },
 
@@ -104,7 +104,7 @@ export function photoOperations(deps: MediaDeps): PhotoOperations {
         await audit(tx, actor, "media.photo_published", `foto:${input.mediaId}`, now);
         return { publicUrl: storage.publicUrl(key) };
       });
-      if (!published.ok && LOST_RACE.has(published.error.code)) await settleRemovals(storage, actor, [reserved.data.pending]);
+      if (!published.ok) await settleRemovals(storage, actor, [reserved.data.pending]);
       return published;
     },
 

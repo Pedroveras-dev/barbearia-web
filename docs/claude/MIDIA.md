@@ -45,15 +45,19 @@ Toda operação: sessão válida do host (`requireActionSession`) → `withStaff
 | Antes de gravar o objeto | Linha "pending" | A limpeza apaga a chave, que não existe: sem efeito. O dono reenvia (chave nova) |
 | Objeto gravado, transação não concluída | Objeto órfão + linha "pending" | Ninguém referencia o objeto. A limpeza o apaga depois da carência. Nada aparece no site |
 | Transação concluída, falha ao apagar objeto antigo | Linha "remove" | O site já não referencia a URL; a limpeza tenta de novo e conta as tentativas |
-| Duas abas publicando a mesma foto | Uma vence pela trava; a outra recebe "já publicada" e seu objeto vira órfão "pending" | Sem duplicidade visível |
+| Transação de finalização recusada (outra aba publicou antes, autorização revogada no meio, corte apagado, papel perdido) | Nada: a transação voltou atrás, então o objeto recém-gravado é apagado na hora junto com sua linha "pending" | Sem duplicidade visível. Se essa remoção falhar, a linha fica e a limpeza resolve |
 
 - **Limpeza:** `npm run media:cleanup` processa as linhas vencidas. Trava cada linha (`FOR UPDATE SKIP LOCKED`), apaga o objeto (idempotente) e depois a linha. Uma transação de finalização que encontra sua linha "pending" já removida aborta, então o objeto nunca é referenciado depois de apagado. Em produção ela precisa rodar periodicamente: **pendente**, é o executor de tarefas da Fase 0/2.
 - **Janela residual depois de retirar ou revogar:**
   - a vitrine para de mostrar a foto **na hora** (a leitura pública exige `public_key` e autorização ativa);
   - quem já copiou a URL pública consegue abri-la até o objeto ser apagado, normalmente em segundos, e depois disso até o fim do cache: `Cache-Control: public, max-age=600` (10 min) no objeto;
   - num CDN, também até a expiração ou a purga, que é **pendente** e depende do domínio público do R2;
-  - URLs assinadas do original privado já emitidas valem até expirar (300 s).
+  - URLs assinadas do original privado já emitidas valem até expirar (`MEDIA_SIGNED_URL_SECONDS`: 60 a 900 s, padrão 300).
 - **Sem cópia extra no Next:** as fotos enviadas são exibidas sem o otimizador de imagem do Next (`unoptimized`), que guardaria cópias em `.next/cache/images` fora deste controle.
+
+- **Texto livre:** a referência ao termo e o motivo da revogação ficam guardados para sempre, e o texto alternativo é público. Os três recusam "@" e sequências de 8 ou mais dígitos (telefone, CPF), no formulário e no serviço (`src/lib/personal-text.ts`). Isso reduz o risco, mas não garante nada: o formulário também pede para não escrever dados do cliente.
+- **Limite dos gatilhos:** os gatilhos conferem a outra tabela sem travar a linha. A garantia completa vem junto com a trava da barbearia (`withStaffLock`), que toda gravação do aplicativo usa. Dois escritores simultâneos fora do aplicativo poderiam escapar da conferência. Reforço possível: `FOR SHARE` nos gatilhos, numa próxima migration.
+- **Exceção ao `tenantDb`:** a limpeza (`src/server/media/cleanup.ts`) é uma operação da plataforma e percorre todas as barbearias com `getDb()`. Antes de apagar um objeto, ela confere que nenhuma linha viva ainda o referencia.
 
 ## 5. Armazenamento e configuração
 

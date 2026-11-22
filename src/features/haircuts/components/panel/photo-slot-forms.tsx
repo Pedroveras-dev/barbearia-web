@@ -53,7 +53,7 @@ export function UploadForm({ form, haircutId, kind, replacingDemo }: { form: Slo
         autoComplete="off"
         required
         error={fieldError(form.state, "alt")}
-        hint="Descreva o corte para quem não pode ver a imagem, por exemplo: degradê baixo visto de lado. Não escreva o nome do cliente."
+        hint="Descreva o corte para quem não pode ver a imagem, por exemplo: degradê baixo visto de lado. Não escreva nome, telefone nem e-mail do cliente: este texto é público."
       />
       <div>
         <Button type="submit" size="lg" pending={form.pending} pendingLabel="Enviando…">

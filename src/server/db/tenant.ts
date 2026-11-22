@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, asc, count, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, notExists, sql, type SQL } from "drizzle-orm";
 
 import { isSlug, slugify } from "@/lib/slug";
 
@@ -120,9 +120,14 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
         return row ?? null;
       },
 
+      /** Refused (false) while an uploaded photo holds a slot: the media flow must delete it first (T10). */
       async remove(id: string): Promise<boolean> {
         if (!isUuid(id)) return false;
-        const rows = await db.delete(haircuts).where(ownHaircut(id)).returning({ id: haircuts.id });
+        const uploads = db
+          .select({ one: sql`1` })
+          .from(haircutPhotos)
+          .where(and(eq(haircutPhotos.shopId, shopId), eq(haircutPhotos.haircutId, id), isNotNull(haircutPhotos.mediaId)));
+        const rows = await db.delete(haircuts).where(and(ownHaircut(id), notExists(uploads))).returning({ id: haircuts.id });
         return rows.length > 0;
       },
 

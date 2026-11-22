@@ -76,17 +76,31 @@ describe("interruptions, retries and cleanup (real PostgreSQL, local storage)", 
     expect(await cleanupRows()).toEqual([]);
   });
 
-  it("object written but the transaction cannot conclude: nothing referenced, orphan cleaned", async () => {
+  it("object written but the transaction cannot conclude: nothing referenced, object removed at once", async () => {
     await getDb().execute(sql`insert into users (shop_id, username, role, active) values (${a.id}, 'dono2', 'owner', true)`);
     fake.faults.onPut = async () => {
       await getDb().execute(sql`update users set active = false where id = ${a.ownerSession.userId}`);
     };
     expectCode(await upload(), "forbidden");
     expect(await mediaCount()).toBe(0);
+    // The finalizing transaction rolled back, so the stored object is referenced by nothing: deleted right away.
+    expect(await storedKeys("private")).toEqual([]);
+    expect(await cleanupRows()).toEqual([]);
+  });
+
+  it("delete fails right after a rolled-back finalization: the pending row stays and the cleanup removes the orphan", async () => {
+    await getDb().execute(sql`insert into users (shop_id, username, role, active) values (${a.id}, 'dono2', 'owner', true)`);
+    fake.faults.onPut = async () => {
+      await getDb().execute(sql`update users set active = false where id = ${a.ownerSession.userId}`);
+    };
+    fake.faults.delete = true;
+    expectCode(await upload(), "forbidden");
     expect(await storedKeys("private")).toHaveLength(1);
-    expect(await cleanupRows()).toMatchObject([{ reason: "pending" }]);
+    expect(await cleanupRows()).toMatchObject([{ reason: "pending", attempts: 1 }]);
+    fake.faults.delete = false;
     await runMediaCleanup({ now: later(16 * MIN), storage: fake.storage });
     expect(await storedKeys("private")).toEqual([]);
+    expect(await cleanupRows()).toEqual([]);
   });
 
   it("haircut deleted while uploading: not_found and the object is removed at once", async () => {

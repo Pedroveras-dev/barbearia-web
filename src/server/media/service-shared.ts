@@ -11,6 +11,8 @@ import type { Executor } from "@/server/db/client";
 import { tenantDb } from "@/server/db/tenant";
 import type { CleanupRef, MediaStore } from "@/server/db/tenant-media";
 
+import { looksPersonal } from "@/lib/personal-text";
+
 import { MEDIA_LIMITS, MEDIA_MESSAGES, type MediaErrorCode, type MediaResult, type PhotoKind } from "./contract";
 import type { ObjectStorage } from "./storage";
 
@@ -80,9 +82,6 @@ export async function settleRemovals(storage: ObjectStorage | null, actor: AuthS
   }
 }
 
-/** Business failures after an object was stored: it can never be referenced, so remove it now. */
-export const LOST_RACE: ReadonlySet<MediaErrorCode> = new Set(["slot_taken", "not_found", "already_published", "consent_required"]);
-
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 /** Trimmed single-line text of 1..max characters, or null. */
@@ -93,12 +92,18 @@ export function cleanText(value: unknown, max: number): string | null {
 }
 
 /**
- * Short reference to the signed term (e.g. "termo em papel nº 12"). Mitigation
- * against personal data (A06): no e-mail sign and no run of 8+ digits (phone).
+ * Free text that is kept (consent reference, revocation reason) or published
+ * (alt text). Mitigation against personal data (A06): no e-mail sign and no
+ * run of 8+ digits (phone, CPF). Not a guarantee: the forms also ask for it.
  */
+export function cleanNonPersonalText(value: unknown, max: number): string | null {
+  const text = cleanText(value, max);
+  return text !== null && !looksPersonal(text) ? text : null;
+}
+
+/** Short reference to the signed term (e.g. "termo em papel nº 12"). */
 export function cleanReference(value: unknown): string | null {
-  const text = cleanText(value, MEDIA_LIMITS.referenceMax);
-  return text !== null && !text.includes("@") && !/\d{8,}/.test(text) ? text : null;
+  return cleanNonPersonalText(value, MEDIA_LIMITS.referenceMax);
 }
 
 export const isPhotoKind = (value: unknown): value is PhotoKind => value === "cover" || value === "before" || value === "after";

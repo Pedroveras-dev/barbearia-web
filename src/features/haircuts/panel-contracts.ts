@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { looksPersonal, PERSONAL_TEXT_MESSAGE } from "@/lib/personal-text";
 import { slugify } from "@/lib/slug";
 import { MEDIA_LIMITS, type PhotoKind } from "@/server/media/contract";
 
@@ -119,6 +120,7 @@ export function parsePhotoUpload(raw: unknown): Parsed<{ haircutId: string; kind
   if (!fields || !uuid.safeParse(fields.corte).success || !Object.hasOwn(KIND_FROM_FORM, fields.tipo ?? "")) return BAD;
   const alt = (fields.alt ?? "").trim();
   if (alt.length < 1 || alt.length > MEDIA_LIMITS.altMax) return { ok: false, kind: "invalid", fields: { alt: FIELD_MESSAGES.alt } };
+  if (looksPersonal(alt)) return { ok: false, kind: "invalid", fields: { alt: PERSONAL_TEXT_MESSAGE } };
   return { ok: true, value: { haircutId: fields.corte as string, kind: KIND_FROM_FORM[fields.tipo as keyof typeof KIND_FROM_FORM], alt } };
 }
 
@@ -130,6 +132,7 @@ export function parsePhotoConsent(raw: unknown): Parsed<{ mediaId: string; refer
   const reference = (fields.referencia ?? "").trim();
   const errors: FieldErrors = {};
   if (reference.length < 1 || reference.length > MEDIA_LIMITS.referenceMax) errors.referencia = FIELD_MESSAGES.referencia;
+  else if (looksPersonal(reference)) errors.referencia = PERSONAL_TEXT_MESSAGE;
   if (fields.confirmacao !== "sim") errors.confirmacao = FIELD_MESSAGES.confirmacao;
   if (Object.keys(errors).length > 0) return { ok: false, kind: "invalid", fields: errors };
   return { ok: true, value: { mediaId: fields.foto as string, reference, confirmed: true } };
@@ -140,6 +143,7 @@ export function parsePhotoRevoke(raw: unknown): Parsed<{ mediaId: string; reason
   if (!fields || !uuid.safeParse(fields.foto).success) return BAD;
   const reason = (fields.motivo ?? "").trim();
   if (reason.length < 1 || reason.length > MEDIA_LIMITS.revokeReasonMax) return { ok: false, kind: "invalid", fields: { motivo: FIELD_MESSAGES.motivo } };
+  if (looksPersonal(reason)) return { ok: false, kind: "invalid", fields: { motivo: PERSONAL_TEXT_MESSAGE } };
   return { ok: true, value: { mediaId: fields.foto as string, reason } };
 }
 
