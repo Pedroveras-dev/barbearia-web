@@ -6,7 +6,10 @@ import { Pool } from "pg";
 
 import { getServerEnv } from "@/lib/env";
 
-import * as schema from "./schema";
+import * as coreSchema from "./schema";
+import * as mediaSchema from "./schema-media";
+
+const schema = { ...coreSchema, ...mediaSchema };
 
 export type Database = NodePgDatabase<typeof schema>;
 /** The database or an open transaction. */

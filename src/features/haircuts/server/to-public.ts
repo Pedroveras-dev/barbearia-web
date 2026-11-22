@@ -29,6 +29,7 @@ export function toPublicHaircuts(rows: readonly PublishedHaircutRow[], photos: r
 }
 
 function toPublicPhoto(photo: StoredHaircutPhoto | undefined): PublicPhoto | null {
-  if (!photo || !DEMO_ASSET.test(photo.asset) || photo.alt.trim() === "") return null;
-  return { asset: photo.asset, alt: photo.alt };
+  // TODO(T10 editorial agent): map uploaded photos (source "media") to the public contract.
+  if (!photo || photo.source.type !== "demo" || !DEMO_ASSET.test(photo.source.asset) || photo.alt.trim() === "") return null;
+  return { asset: photo.source.asset, alt: photo.alt };
 }

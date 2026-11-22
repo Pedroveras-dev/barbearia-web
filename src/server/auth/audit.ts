@@ -16,13 +16,27 @@ export type AuditAction =
   | "sessions.revoked"
   | "password_token.issued"
   | "password.set"
-  | "password.recovered";
+  | "password.recovered"
+  // T10 (target_ref "corte:<id>" / "foto:<id>" / "logo:<id>"; never personal data)
+  | "haircut.created"
+  | "haircut.updated"
+  | "haircut.deleted"
+  | "media.photo_uploaded"
+  | "media.consent_registered"
+  | "media.consent_revoked"
+  | "media.photo_published"
+  | "media.photo_unpublished"
+  | "media.photo_deleted"
+  | "media.logo_updated"
+  | "media.logo_removed";
 
 export type AuditEntry = {
   shopId: ShopId;
   actor: { type: "operator"; label: string } | { type: "user"; userId: string } | { type: "system" };
   action: AuditAction;
   targetUserId?: string;
+  /** Non-personal reference of the affected object, e.g. "foto:<uuid>" (≤ 100 chars). */
+  targetRef?: string;
   reason?: string;
   at: Date;
 };
@@ -36,6 +50,7 @@ export async function appendAudit(db: Executor, entry: AuditEntry): Promise<void
     actorLabel: entry.actor.type === "operator" ? entry.actor.label : null,
     action: entry.action,
     targetUserId: entry.targetUserId ?? null,
+    targetRef: entry.targetRef ?? null,
     reason: entry.reason ?? null,
     createdAt: entry.at,
   });

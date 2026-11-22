@@ -8,7 +8,11 @@ import { isSlug, slugify } from "@/lib/slug";
 
 import { getDb, type Executor } from "./client";
 import { haircutPhotos, haircuts, queueSettings, queueStatus, shopBranding, type Haircut } from "./schema";
+import type { PublicPhotoSource } from "@/server/media/contract";
+
 import { isUuid, type ShopId } from "./shop-id";
+import { haircutAdminStore } from "./tenant-haircut-admin";
+import { mediaStore } from "./tenant-media";
 
 export type HaircutValues = { name: string };
 export type NewHaircutValues = HaircutValues & { slug?: string };
@@ -23,8 +27,11 @@ export type PublishedHaircutRow = {
   categorySlug: string | null;
 };
 export type StoredCategory = { slug: string; label: string; count: number };
-/** Raw stored photo; callers must check the asset before exposing it. */
-export type StoredHaircutPhoto = { haircutId: string; kind: PhotoKind; asset: string; alt: string };
+/**
+ * Photo that may be shown publicly: a demo asset, or an uploaded photo with a
+ * public copy and an active consent (T10). Callers still validate the source.
+ */
+export type StoredHaircutPhoto = { haircutId: string; kind: PhotoKind; alt: string; source: PublicPhotoSource };
 /** Already-validated write of one haircut (features/haircuts validates the input). */
 export type HaircutWrite = {
   slug: string;
@@ -68,6 +75,8 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
 
   return {
     shopId,
+    media: mediaStore(shopId, db),
+    haircutAdmin: haircutAdminStore(shopId, db),
     haircuts: {
       list(): Promise<Haircut[]> {
         return db
@@ -153,15 +162,21 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
         return row?.value ?? 0;
       },
 
-      /** Photos of the given haircuts of this shop only; ids of another shop simply match nothing. */
+      /**
+       * Photos of the given haircuts of this shop only; ids of another shop simply match nothing.
+       * TODO(T10 storage agent): include uploaded photos with a public copy AND an active consent.
+       */
       async photosOf(haircutIds: readonly string[]): Promise<StoredHaircutPhoto[]> {
         const ids = haircutIds.filter(isUuid);
         if (ids.length === 0) return [];
-        return db
+        const rows = await db
           .select({ haircutId: haircutPhotos.haircutId, kind: haircutPhotos.kind, asset: haircutPhotos.asset, alt: haircutPhotos.alt })
           .from(haircutPhotos)
-          .where(and(eq(haircutPhotos.shopId, shopId), inArray(haircutPhotos.haircutId, ids)))
+          .where(and(eq(haircutPhotos.shopId, shopId), inArray(haircutPhotos.haircutId, ids), isNotNull(haircutPhotos.asset)))
           .orderBy(asc(haircutPhotos.haircutId), asc(haircutPhotos.kind));
+        return rows.flatMap((row) =>
+          row.asset === null ? [] : [{ haircutId: row.haircutId, kind: row.kind, alt: row.alt, source: { type: "demo" as const, asset: row.asset } }],
+        );
       },
 
       /**
