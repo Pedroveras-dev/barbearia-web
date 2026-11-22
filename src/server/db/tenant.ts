@@ -2,13 +2,15 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { and, asc, count, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 
 import { isSlug, slugify } from "@/lib/slug";
 
 import { getDb, type Executor } from "./client";
 import { haircutPhotos, haircuts, queueSettings, queueStatus, shopBranding, type Haircut } from "./schema";
-import type { PublicPhotoSource } from "@/server/media/contract";
+import { MEDIA_LIMITS, type PublicPhotoSource } from "@/server/media/contract";
+import { fitInside } from "@/server/media/dimensions";
+import { showcaseUrl } from "@/server/media/public-url";
 
 import { isUuid, type ShopId } from "./shop-id";
 import { haircutAdminStore } from "./tenant-haircut-admin";
@@ -163,24 +165,25 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
       },
 
       /**
-       * Photos of the given haircuts of this shop only; ids of another shop simply match nothing.
-       * TODO(T10 storage agent): include uploaded photos with a public copy AND an active consent.
+       * Public photos of the given haircuts of this shop only; ids of another
+       * shop simply match nothing. Demo assets (T09) and uploads (T10) that
+       * are ready, have a public copy AND an active consent. Without media
+       * storage configured, no upload is returned.
        */
       async photosOf(haircutIds: readonly string[]): Promise<StoredHaircutPhoto[]> {
-        const ids = haircutIds.filter(isUuid);
-        if (ids.length === 0) return [];
-        const rows = await db
-          .select({ haircutId: haircutPhotos.haircutId, kind: haircutPhotos.kind, asset: haircutPhotos.asset, alt: haircutPhotos.alt })
-          .from(haircutPhotos)
-          .where(and(eq(haircutPhotos.shopId, shopId), inArray(haircutPhotos.haircutId, ids), isNotNull(haircutPhotos.asset)))
-          .orderBy(asc(haircutPhotos.haircutId), asc(haircutPhotos.kind));
-        return rows.flatMap((row) =>
-          row.asset === null ? [] : [{ haircutId: row.haircutId, kind: row.kind, alt: row.alt, source: { type: "demo" as const, asset: row.asset } }],
-        );
+        const rows = await mediaStore(shopId, db).showcasePhotos(haircutIds);
+        return rows.flatMap((row): StoredHaircutPhoto[] => {
+          const base = { haircutId: row.haircutId, kind: row.kind, alt: row.alt };
+          if (row.asset !== null) return [{ ...base, source: { type: "demo", asset: row.asset } }];
+          const url = row.publicKey === null ? null : showcaseUrl(row.publicKey);
+          if (url === null || row.width === null || row.height === null) return [];
+          return [{ ...base, source: { type: "media", url, ...fitInside(row.width, row.height, MEDIA_LIMITS.photo.publicMaxSide) } }];
+        });
       },
 
       /**
-       * Creates or updates the haircut with this slug and REPLACES its photos,
+       * Creates or updates the haircut with this slug and REPLACES its demo photos
+       * (slots holding an upload are kept),
        * in one transaction (savepoint when already inside one). Values must be
        * validated by the caller (features/haircuts haircutInputSchema); the
        * database still checks status, position, kinds and asset format.
@@ -202,11 +205,12 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
             .onConflictDoUpdate({ target: [haircuts.shopId, haircuts.slug], set: { ...row, updatedAt: sql`now()` } })
             .returning({ id: haircuts.id, created: sql<boolean>`(xmax = 0)` });
           if (!saved) throw new Error("Upsert returned no row");
-          await tx.delete(haircutPhotos).where(and(eq(haircutPhotos.shopId, shopId), eq(haircutPhotos.haircutId, saved.id)));
-          if (values.photos.length > 0) {
-            await tx
-              .insert(haircutPhotos)
-              .values(values.photos.map((photo) => ({ shopId, haircutId: saved.id, kind: photo.kind, asset: photo.asset, alt: photo.alt })));
+          // Only demo rows are replaced: a slot holding an upload (T10) is never deleted or overwritten.
+          await tx.delete(haircutPhotos).where(and(eq(haircutPhotos.shopId, shopId), eq(haircutPhotos.haircutId, saved.id), isNotNull(haircutPhotos.asset)));
+          const uploaded = new Set(await mediaStore(shopId, tx).mediaKindsOf(saved.id));
+          const photos = values.photos.filter((photo) => !uploaded.has(photo.kind));
+          if (photos.length > 0) {
+            await tx.insert(haircutPhotos).values(photos.map((photo) => ({ shopId, haircutId: saved.id, kind: photo.kind, asset: photo.asset, alt: photo.alt })));
           }
           return { id: saved.id, created: saved.created };
         });

@@ -23,7 +23,8 @@
     "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts",
     "shop:branding": "tsx --conditions=react-server scripts/set-shop-branding.ts",
     "shop:queue-settings": "tsx --conditions=react-server scripts/set-queue-settings.ts",
-    "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts"
+    "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts",
+    "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",
