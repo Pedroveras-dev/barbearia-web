@@ -50,6 +50,13 @@
       "when": 1795298743061,
       "tag": "0006_vitrine_de_cortes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795363285829,
+      "tag": "0007_fotos_autorizadas",
+      "breakpoints": true
     }
   ]
 }

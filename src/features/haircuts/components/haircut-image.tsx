@@ -13,33 +13,41 @@ const SIZES: Record<Variant, string> = {
 };
 
 /**
- * One catalog image with its visible "Imagem de demonstração" caption.
- * Unknown asset keys render nothing (never a broken placeholder). SVG
- * sources skip the Image Optimization API automatically (Next 16 default,
- * `dangerouslyAllowSVG` stays off); width/height are passed explicitly.
+ * One catalog image. Demo illustrations carry the visible caption "Imagem de
+ * demonstração"; unknown asset keys render nothing (never a broken
+ * placeholder). SVG sources skip the Image Optimization API automatically
+ * (Next 16 default, `dangerouslyAllowSVG` stays off). Uploaded photos are
+ * shown `unoptimized`: the optimizer would keep copies in .next/cache/images
+ * that could outlive a revocation (docs/claude/MIDIA.md §4). Width/height are
+ * always explicit, so the layout does not shift.
  */
 export function HaircutImage({ photo, variant, label, className = "" }: { photo: PublicPhoto; variant: Variant; label?: ReactNode; className?: string }) {
-  const asset = findDemoAsset(photo.asset);
-  if (!asset) return null;
+  const image = imageOf(photo, variant);
+  if (!image) return null;
+  const demo = photo.type === "demo";
+  if (!label && !demo) return <figure className={`flex flex-col gap-1.5 ${className}`}>{image}</figure>;
   return (
     <figure className={`flex flex-col gap-1.5 ${className}`}>
-      <Image
-        src={asset}
-        alt={photo.alt}
-        width={DEMO_ASSET_SIZE.width}
-        height={DEMO_ASSET_SIZE.height}
-        sizes={SIZES[variant]}
-        className="h-auto w-full rounded-ui border border-border"
-      />
+      {image}
       <figcaption className={variant === "thumb" ? "text-xs leading-tight text-muted" : "text-sm text-muted"}>
         {label ? (
           <span className="block text-lead font-semibold text-foreground">
             {label}
-            <span className="sr-only">, </span>
+            {demo ? <span className="sr-only">, </span> : null}
           </span>
         ) : null}
-        Imagem de demonstração
+        {demo ? "Imagem de demonstração" : null}
       </figcaption>
     </figure>
   );
+}
+
+function imageOf(photo: PublicPhoto, variant: Variant): ReactNode {
+  const classes = "h-auto w-full rounded-ui border border-border";
+  if (photo.type === "media") {
+    return <Image src={photo.url} alt={photo.alt} width={photo.width} height={photo.height} sizes={SIZES[variant]} unoptimized className={classes} />;
+  }
+  const asset = findDemoAsset(photo.asset);
+  if (!asset) return null;
+  return <Image src={asset} alt={photo.alt} width={DEMO_ASSET_SIZE.width} height={DEMO_ASSET_SIZE.height} sizes={SIZES[variant]} className={classes} />;
 }

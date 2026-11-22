@@ -70,3 +70,14 @@ Reavaliar só quando surgir uma necessidade concreta, não a cada tarefa.
 | PR Review Toolkit (`pr-test-analyzer`) | Anthropic | **Não usada** | Está no catálogo oficial, mas não está habilitada nesta sessão, e não surgiu dúvida concreta de cobertura (o revisor de critérios não apontou lacuna) |
 | Subagentes nativos | Claude Code | **Usados** (dados, telas e um revisor como visitante) | Pedido de Jp; arquivos separados por dono, banco de teste usado por um de cada vez |
 
+
+## Avaliação de ferramentas na T10 (22/11/2026)
+
+| Ferramenta | Fonte | Decisão | Motivo |
+|---|---|---|---|
+| `/security-review` | Anthropic, embutida | **Usada** sobre `1e6a168..HEAD` | Autorização, URLs assinadas e acesso aos originais. Nenhum achado reportado (`DECISOES.md` §9) |
+| Revisor focado (subagente nativo, só leitura) | Claude Code | **Usado** | Caminho do original privado até a publicação. Os achados e o que foi corrigido estão em `STATUS.md` |
+| Playwright (CLI ou MCP) | Microsoft | **Não instalado** | Exigiria baixar navegadores e fazer uma instalação nova. Os testes HTTP cobriram envio, publicação e revogação, e o navegador foi conferido por Jp manualmente no painel |
+| frontend-design | Anthropic | **Usada** (subagente editorial) | Composição do painel dentro da base clara, sem tokens novos |
+| Subagentes nativos | Claude Code | **Usados**: armazenamento, editorial e revisor | Pedido de Jp. Arquivos com dono definido, bancos de teste separados (`barbearia_test` e `barbearia_editorial_test`) e commits feitos pelo integrador |
+| Dependências novas | sharp (Lovell Fuller, Apache-2.0), AWS SDK v3 (Amazon, Apache-2.0) | Versões fixas com mais de duas semanas | Reprocessador de imagem e API S3 do R2. O sharp já vinha no lockfile, como dependência opcional do Next |

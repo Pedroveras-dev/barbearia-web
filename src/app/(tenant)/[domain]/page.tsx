@@ -30,7 +30,7 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} />
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-14 px-4 py-14 sm:gap-20 sm:py-24">
         <section aria-labelledby="nome-barbearia" className="flex flex-col gap-4">
           <h1 id="nome-barbearia" className="text-display font-semibold sm:text-6xl">

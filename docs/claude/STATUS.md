@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 21/11/2026 (America/Fortaleza): T09 (vitrine) implementada localmente na branch `feat/t09-vitrine`; base clara, T07 e T08 na `main`; sem staging nem aceite.
+Atualizado em: 22/11/2026 (America/Fortaleza): T10 (fotos autorizadas, gestão de cortes e logo) implementada localmente na branch `feat/t10-fotos-autorizadas`, sem push. Até a T09, tudo está na `main` (PR 11, CI verde). Sem staging nem aceite.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,9 +40,58 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**Próxima tarefa executável: T10**: fotos autorizadas e gestão de cortes no painel (upload, originais privados, consentimento, R2). Depende de decisões (A06) e de acesso ao armazenamento para a parte externa.
+**Próxima tarefa executável: T11** (página da plataforma), depois de Jp autorizar o push e o PR da T10. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
 
-**21/11 — T09, vitrine de cortes (bloco 1.5 do guia, parte do visitante):** branch `feat/t09-vitrine`, a partir da `main` `bd63312`. Commits locais, **sem push**.
+**22/11 — T10, fotos autorizadas, gestão de cortes e logo (bloco 1.5 do guia, parte do dono):** branch `feat/t10-fotos-autorizadas`, a partir da `main` `1e6a168` (PR 11 com a T09 integrado por Jp; CI da `main` verde, execução 44957512090). Commits locais, **sem push**.
+- **Decisões de Jp (D-J15, A06):** só o dono; toda foto exige autorização; declaração e referência ao termo, sem dados do cliente; revogar apaga só a cópia pública. Técnicas: D-T35 a D-T38. Fluxos, interrupções e janela residual: [`MIDIA.md`](MIDIA.md).
+- **Integrador:**
+  - `ab8ddfa`: contrato `src/server/media/contract.ts`, migration `0007` com gatilhos (aplicada **só** nos bancos locais) e dependências fixadas (sharp 0.35.5, `@aws-sdk/client-s3` e `s3-request-presigner` 3.1162.0);
+  - `f876102`: serviço provisório;
+  - `51fabe8`, `833e743`, `fe55fb9`: ajustes e correções da revisão.
+- **Subagente de armazenamento** (`3fe9b14`): validação e reprocessamento, driver local e R2, URL assinada, serviço do dono, limpeza (`npm run media:cleanup`), rotas locais de mídia; 56 testes novos e 4 mutações detectadas.
+- **Subagente editorial** (`520a12a`): `/painel/cortes` (lista, novo, edição), espaços Capa/Antes/Depois com envio, autorização, publicação, retirada, revogação e exclusão, logo no painel e no cabeçalho; 54 testes novos e 3 mutações detectadas.
+- **Revisor focado** (terceiro subagente, só leitura), sobre o caminho do original privado até a publicação:
+  - nenhum caminho publica foto sem autorização;
+  - 1 achado médio: o motivo da revogação aceitava telefone e fica guardado para sempre;
+  - 3 achados baixos: objeto órfão fora da fila de limpeza, `haircuts.remove` sem a trava de fotos enviadas, e gatilhos sem `FOR SHARE`.
+  - **Corrigidos** os dois primeiros baixos e o médio, que agora tem o mesmo filtro da referência, também no texto alternativo. Os gatilhos sem `FOR SHARE` ficaram documentados como limite (`MIDIA.md` §4). 2 mutações detectadas nas correções.
+- **`/security-review`** sobre `1e6a168..HEAD`: **nenhum achado reportado** (alto/médio, confiança ≥ 8/10). Detalhes em `DECISOES.md` §9.
+- **Verificação:**
+  - `npm run check` exit 0: lint, tipos, **503** testes unit/integração, build, **79** HTTP;
+  - com PostgreSQL real:
+    - isolamento A/B no envio, na autorização, na publicação, na pré-visualização e na URL assinada;
+    - barbeiro e dono desativado recusados;
+    - gatilhos testados;
+    - interrupção antes e depois de gravar o objeto, e falha ao apagar;
+    - concorrência na publicação e no espaço da foto;
+    - expiração e adulteração da assinatura;
+    - seed sem apagar fotos enviadas.
+  - HTTP: fluxo completo da foto, rotas de mídia de A pedidas no host de B (404), assinatura adulterada ou vencida (404), logo.
+  - **Navegador, por Jp** (build de produção local, `MEDIA_STORAGE=local`, `dono-c`, corte "Acabamento simples" da T09), com tudo conforme o esperado:
+    - envio sem autorização não aparece no site;
+    - referência e texto com telefone recusados;
+    - publicação mostra a cópia;
+    - cópia em `webp` sem EXIF, contra o original `jpeg` com EXIF;
+    - link privado em outro host, adulterado ou vencido recusado;
+    - revogação retira a foto e a URL antiga dá 404, com o original mantido;
+    - exclusão;
+    - logo.
+  - A senha do `dono-c` foi redefinida por Jp com `npm run auth:recover-owner` (código no terminal dele; sessões antigas encerradas e auditoria registrada).
+- **Ambientes:** local e CI **não executada** (sem push). Staging e produção: nada.
+- **Limites:**
+  - R2 real não testado, só os parâmetros do presign e dos comandos, sem rede (P-T08);
+  - limpeza periódica e purga de CDN pendentes (P-T09);
+  - Playwright não instalado;
+  - leitor de tela e zoom real de 200% não testados;
+  - o filtro de dados pessoais é uma mitigação, não uma garantia.
+- **Pendente:**
+  - push e PR (autorização de Jp);
+  - CI;
+  - aprovação visual do Matheus;
+  - prova no R2;
+  - aceite de Produto e staging.
+
+**21/11 — T09, vitrine de cortes (bloco 1.5 do guia, parte do visitante):** branch `feat/t09-vitrine`, a partir da `main` `bd63312`. **Integrada na `main` pelo PR 11** (21/11), com CI verde.
 - Decisões de Jp (D-J14): categorias livres por barbearia, rascunho/publicado e posição manual. Técnicas: D-T33 (URL é a seleção) e D-T34 (migration `0006` editada à mão; cortes antigos ficam em rascunho).
 - `37842be` (integrador): contrato `src/features/haircuts/contracts.ts`, `src/lib/slug.ts`, schema e migration `0006` (aplicada **só** no banco local).
 - `30c40c9` (subagente de dados): `tenantDb.haircuts` (publicados, por slug, categorias, fotos, gravação atômica), `loadCatalog`/`loadHaircut`/`loadCatalogPreview`, catálogos fictícios no seed, 16 testes de integração e 3 mutações detectadas.
@@ -163,8 +212,9 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T06 | Interface/design | **Implementada localmente**; base clara integrada na `main` (PR 7, CI verde) | Tema por `shop_id`, componentes compartilhados, A, B e C distintos na mesma build; 219 testes unit/integração + 36 HTTP; AA verificado. Detalhes em `DESIGN.md` e `docs/design.md` | Avaliação das telas por Matheus; aceite |
 | T08 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 9, CI verde) | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
 | T07 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 8, CI verde) | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
-| T09 | Backend/dados + interface | **Implementada localmente** (21/11); branch `feat/t09-vitrine`, sem push | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | T10; aprovação visual; CI |
-| T02, T10, T11, T13, T14 | — | A iniciar | — | T10 a seguir |
+| T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
+| T10 | Backend/dados + interface | **Implementada localmente** (22/11); branch `feat/t10-fotos-autorizadas`, sem push; conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Push/PR e CI; prova no R2 (P-T08); staging; aceite |
+| T02, T11, T13, T14 | — | A iniciar | — | T11 a seguir |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 

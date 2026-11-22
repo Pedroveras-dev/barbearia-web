@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
-import { getShopBranding, ShopHeader } from "@/features/branding";
+import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
 import { getPanelQueueFor, QueuePanel } from "@/features/queue";
 
 export const metadata: Metadata = { title: "Painel — Barbearia Web" };
@@ -19,12 +20,13 @@ export default function PanelPage({ params }: PageProps<"/[domain]/painel">) {
 async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) {
   const { domain } = await params;
   const { shop, session } = await requirePageSession(domain);
-  const [staff, branding, queue] = await Promise.all([loadStaff(session), getShopBranding(shop), getPanelQueueFor(session, new Date())]);
+  const [staff, branding, queue, logo] = await Promise.all([loadStaff(session), getShopBranding(shop), getPanelQueueFor(session, new Date()), getShopLogo(shop.id)]);
   const role = session.role === "owner" ? "Dono" : "Barbeiro";
+  const owner = session.role === "owner";
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram}>
+      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:py-14">
@@ -41,7 +43,24 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
           </Notice>
         ) : null}
         {queue ? <QueuePanel initial={queue} /> : null}
-        <Notice>A gestão dos cortes chega nas próximas entregas.</Notice>
+        <section aria-labelledby="vitrine" className="flex flex-col gap-4">
+          <h2 id="vitrine" className="text-title font-semibold">
+            Vitrine
+          </h2>
+          {owner ? (
+            <>
+              <p className="max-w-prose text-muted">Cadastre os cortes, envie as fotos e escolha o que aparece no site. Fotos de clientes só aparecem com autorização registrada.</p>
+              <div>
+                <ButtonLink href="/painel/cortes" size="lg">
+                  Gerenciar cortes e fotos
+                </ButtonLink>
+              </div>
+            </>
+          ) : (
+            <Notice>Somente o dono da barbearia gerencia os cortes e as fotos da vitrine.</Notice>
+          )}
+        </section>
+        {owner ? <LogoManager logo={logo} monogram={branding.theme.monogram} /> : null}
         {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
       </main>
     </>

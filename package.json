@@ -23,9 +23,12 @@
     "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts",
     "shop:branding": "tsx --conditions=react-server scripts/set-shop-branding.ts",
     "shop:queue-settings": "tsx --conditions=react-server scripts/set-queue-settings.ts",
-    "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts"
+    "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts",
+    "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1162.0",
+    "@aws-sdk/s3-request-presigner": "3.1162.0",
     "@node-rs/argon2": "2.2.2",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
@@ -34,6 +37,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
