@@ -17,6 +17,8 @@
   "content": {
     "tagline": "Corte clássico, navalha quente e conversa boa. Conteúdo fictício de demonstração.",
     "about": "Barbearia de bairro com cadeiras antigas restauradas e atendimento por ordem de chegada. Este texto é fictício e serve só para demonstrar a identidade visual.",
-    "neighborhood": "Bairro fictício A, Fortaleza"
+    "neighborhood": "Bairro fictício A, Fortaleza",
+    "address": "Endereço fictício, 100 — Bairro fictício A, Fortaleza – CE (demonstração)",
+    "demo": true
   }
 }

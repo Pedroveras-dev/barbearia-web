@@ -17,6 +17,8 @@
   "content": {
     "tagline": "Corte clássico e barba feita na navalha. Conteúdo fictício de demonstração.",
     "about": "Barbearia fictícia criada para mostrar a base clara da plataforma com uma única cor própria, o azul-marinho. Nenhuma informação desta página é real.",
-    "neighborhood": "Bairro fictício C, Fortaleza"
+    "neighborhood": "Bairro fictício C, Fortaleza",
+    "address": "Endereço fictício, 100 — Bairro fictício C, Fortaleza – CE (demonstração)",
+    "demo": true
   }
 }

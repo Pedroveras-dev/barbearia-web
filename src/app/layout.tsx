@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 
+import { EnvironmentBanner } from "@/features/platform";
+import { rootMetadata } from "@/server/seo";
+
 import "./globals.css";
 
 const outfit = Outfit({
@@ -8,17 +11,17 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Barbearia Web",
-  description: "Plataforma de sites para barbearias (em desenvolvimento).",
-  // Nothing public yet: keep every environment out of search indexes until release.
-  robots: { index: false, follow: false },
-};
+// Default for every page: noindex unless production + SITE_INDEXING=allow
+// (docs/claude/PLATAFORMA.md). Pages override it through generateMetadata.
+export const metadata: Metadata = rootMetadata();
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${outfit.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <EnvironmentBanner />
+        {children}
+      </body>
     </html>
   );
 }

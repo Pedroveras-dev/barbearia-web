@@ -1,20 +1,29 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 
-import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { HaircutDetail, loadHaircut } from "@/features/haircuts";
 import { getCurrentShop } from "@/features/shops";
+import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
 
 type Params = PageProps<"/[domain]/cortes/[slug]">["params"];
+
+// Metadata and page read the same haircut once per request; malformed slugs are not_found without a query.
+const haircutFor = cache(loadHaircut);
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { domain, slug } = await params;
   const shop = await getCurrentShop(domain);
-  if (!shop) return { title: "Corte não encontrado" };
-  const result = await loadHaircut(shop.id, slug); // malformed slugs are not_found without a query
-  const title = result.status === "ok" ? result.haircut.name : result.status === "not_found" ? "Corte não encontrado" : "Corte";
-  return { title: `${title} — ${shop.name}` };
+  if (!shop) return { title: "Página não encontrada", robots: NOINDEX };
+  const [{ content }, result] = await Promise.all([getShopBranding(shop), haircutFor(shop.id, slug)]);
+  // Missing (P-T05: answered 200 inside the stream) or unreadable: never indexable, no canonical.
+  if (result.status !== "ok") return { title: `${result.status === "not_found" ? "Corte não encontrado" : "Corte"} — ${shop.name}`, robots: NOINDEX };
+  return buildMetadata({
+    page: { kind: "shop-haircut", shopName: shop.name, haircutName: result.haircut.name, description: result.haircut.description, demo: content.demo === true },
+    host: (await shopHost(domain)) ?? shop.host,
+    path: `/cortes/${result.haircut.slug}`,
+  });
 }
 
 // Shown inside the stream, so a missing haircut answers 200 with this state
@@ -31,12 +40,13 @@ async function Haircut({ params }: { params: Params }) {
   const { domain, slug } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme }, result] = await Promise.all([getShopBranding(shop), loadHaircut(shop.id, slug)]);
+  const [{ theme, content }, result] = await Promise.all([getShopBranding(shop), haircutFor(shop.id, slug)]);
 
   return (
     <>
       <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-12 sm:py-20">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12 sm:py-20">
+        {content.demo ? <DemoShopLabel /> : null}
         <HaircutDetail result={result} slug={slug} />
       </main>
       <ShopFooter name={shop.name} />
