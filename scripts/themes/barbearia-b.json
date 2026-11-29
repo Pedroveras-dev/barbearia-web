@@ -17,6 +17,8 @@
   "content": {
     "tagline": "Degradê, barba desenhada e um café enquanto espera. Conteúdo fictício de demonstração.",
     "about": "Espaço claro e tranquilo, com foco em cortes modernos e acabamento cuidadoso. Este texto é fictício e serve só para demonstrar a identidade visual.",
-    "neighborhood": "Bairro fictício B, Fortaleza"
+    "neighborhood": "Bairro fictício B, Fortaleza",
+    "address": "Endereço fictício, 100 — Bairro fictício B, Fortaleza – CE (demonstração)",
+    "demo": true
   }
 }

@@ -1,11 +1,25 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
-import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, ShopInfo } from "@/features/branding";
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
+import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
+
+export async function generateMetadata({ params }: PageProps<"/[domain]">): Promise<Metadata> {
+  const { domain } = await params;
+  const shop = await getCurrentShop(domain);
+  if (!shop) return { title: "Página não encontrada", robots: NOINDEX };
+  const { content } = await getShopBranding(shop);
+  return buildMetadata({
+    page: { kind: "shop-home", shopName: shop.name, tagline: content.tagline ?? null, neighborhood: content.neighborhood ?? null, demo: content.demo === true },
+    host: (await shopHost(domain)) ?? shop.host,
+    path: "/",
+  });
+}
 
 export default function TenantHomePage({ params }: PageProps<"/[domain]">) {
   return (
@@ -19,10 +33,11 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme, content }, queue, preview] = await Promise.all([
+  const [{ theme, content }, queue, preview, info] = await Promise.all([
     getShopBranding(shop),
     loadPublicQueue(shop.id, new Date()),
     loadCatalogPreview(shop.id),
+    loadShopInfo(shop.id),
   ]);
   // The vitrine is "em preparação" only while the shop has no published haircut.
   const vitrinePending = preview.status === "ok" && preview.total === 0;
@@ -33,6 +48,7 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
       <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-14 px-4 py-14 sm:gap-20 sm:py-24">
         <section aria-labelledby="nome-barbearia" className="flex flex-col gap-4">
+          {content.demo ? <DemoShopLabel /> : null}
           <h1 id="nome-barbearia" className="text-display font-semibold sm:text-6xl">
             {shop.name}
           </h1>
@@ -53,6 +69,8 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
             <p className="max-w-prose text-lead text-muted">{content.about}</p>
           </section>
         ) : null}
+
+        <ShopInfo info={info} />
 
         {pending ? <Notice>{pending}</Notice> : null}
       </main>

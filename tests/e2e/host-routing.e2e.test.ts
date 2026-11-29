@@ -28,8 +28,9 @@ describe("host routing over HTTP (next start + real PostgreSQL)", () => {
     for (const host of ["barbearia.test", "www.barbearia.test"]) {
       const res = await get("/", { host });
       expect(res.status, host).toBe(200);
-      expect(res.body).toContain("Nenhuma barbearia está publicada");
-      expect(res.body).not.toContain(A);
+      expect(res.body).toContain("O que a primeira fase entrega");
+      // Demo links to A exist outside production (T11), but never A's own page.
+      expect(res.body).not.toContain('id="nome-barbearia"');
     }
   });
 
@@ -47,7 +48,10 @@ describe("host routing over HTTP (next start + real PostgreSQL)", () => {
   });
 
   it("forwarded host cannot turn the platform or an unknown host into a shop", async () => {
-    expect((await get("/", { host: "barbearia.test", "x-forwarded-host": "b.barbearia.test" })).body).not.toContain(B);
+    // The platform page links the demo shops by name (T11), but never renders a shop's own page.
+    const platform = await get("/", { host: "barbearia.test", "x-forwarded-host": "b.barbearia.test" });
+    expect(platform.body).toContain("O que a primeira fase entrega");
+    expect(platform.body).not.toContain('id="nome-barbearia"');
     expect((await get("/", { host: "evil.tld", "x-forwarded-host": "a.barbearia.test" })).status).toBe(404);
   });
 

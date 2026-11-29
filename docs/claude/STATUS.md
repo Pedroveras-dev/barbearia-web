@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 22/11/2026 (America/Fortaleza): T10 (fotos autorizadas, gestão de cortes e logo) implementada localmente na branch `feat/t10-fotos-autorizadas`, sem push. Até a T09, tudo está na `main` (PR 11, CI verde). Sem staging nem aceite.
+Atualizado em: 29/11/2026 (America/Fortaleza): T11 (página da plataforma, dados locais e SEO essencial) implementada localmente na branch `feat/t11-plataforma-seo`, sem push. Até a T10, tudo está na `main` (PR 12, CI verde na `main`, execução 45067054623). Sem staging nem aceite.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,9 +40,65 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**Próxima tarefa executável: T11** (página da plataforma), depois de Jp autorizar o push e o PR da T10. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
+**Próxima tarefa executável:** push/PR da T11 (autorização de Jp). Depois, uma tarefa curta de qualidade pedida pelo plano de testes da equipe (D-J16): Playwright + axe-core e `npm audit` + gitleaks na CI. A T12 (staging, backup) depende da Fase 0: domínio, servidor e autorização de custo. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
 
-**22/11 — T10, fotos autorizadas, gestão de cortes e logo (bloco 1.5 do guia, parte do dono):** branch `feat/t10-fotos-autorizadas`, a partir da `main` `1e6a168` (PR 11 com a T09 integrado por Jp; CI da `main` verde, execução 44957512090). Commits locais, **sem push**.
+**29/11 — T11, página da plataforma, dados locais e SEO essencial (bloco 1.6 do guia, parte da página; o deploy é da T12):** branch `feat/t11-plataforma-seo`, a partir da `main` `a89aa5e`. Commits locais, **sem push**.
+- **Decisões:**
+  - Matheus via Jp (D-J16): direção visual aprovada como modelo inicial; plataforma na base clara; conteúdo comercial é "critério do cliente";
+  - Jp (D-J17): contato configurável e vazio; dados das barbearias pela equipe por comando; demonstração só fora de produção; nome "Barbearia Web";
+  - técnicas: D-T39 a D-T41. Detalhes em [`PLATAFORMA.md`](PLATAFORMA.md).
+- **Integrador:**
+  - `07f8ccd`: contrato (`src/lib/site-env.ts`, campos novos em `content.ts`, `src/server/seo/contract.ts`);
+  - `0b484f5`: decisões e T10 integrada;
+  - correção de um teste HTTP entre as duas entregas, e documentação.
+- **Subagente de conteúdo** (`fbc945f`):
+  - página da plataforma: o que a Fase 1 entrega, sem preço nem recurso futuro; contato só se configurado; demonstração com A, B e C rotuladas;
+  - endereço, contato e horário na home, sempre por `tenantDb`; rótulo de barbearia fictícia;
+  - faixa de ambiente;
+  - A, B e C com endereço fictício e **sem telefone**, aplicado no banco local por `shop:branding` (auditado);
+  - TDD nos auxiliares puros e 1 mutação detectada.
+- **Subagente de metadados** (`e79b10a`):
+  - `buildMetadata` (título, descrição e canonical pelo `Host`);
+  - `X-Robots-Tag`, `X-App-Env` e `robots.txt` pelo proxy;
+  - P-T05 resolvida e P-T07 em parte, com 404 reais;
+  - testes HTTP com o mesmo build em ambiente local e em produção com indexação liberada (porta 3198);
+  - TDD e 3 mutações detectadas.
+- **Verificação:**
+  - `npm run check` exit 0: lint, tipos, **637** testes unit/integração, build, **103** HTTP.
+  - Navegador, com Playwright MCP, build de produção local e `DEMO_SHOP_SLUGS` de A/B/C, a 360 px. Plataforma, A e B no mesmo build:
+    - título, canonical do próprio host com a porta e `noindex, nofollow`;
+    - A sem dados de B e B sem dados de A;
+    - endereço fictício e horário;
+    - rótulo de demonstração;
+    - sem rolagem lateral;
+    - foco de 3 px no primeiro link pelo Tab;
+    - links da demonstração com 44 px;
+    - console sem erros.
+  - Cabeçalhos (curl):
+    - `X-App-Env: local` e `X-Robots-Tag` nos três hosts;
+    - `robots.txt` com `Disallow: /`;
+    - 404 para corte inexistente e para caminho desconhecido da plataforma;
+    - `X-Forwarded-Host` forjado não muda o canonical;
+    - `/painel` com noindex.
+  - Capturas para o Matheus: `docs/design-capturas/2026-11-29-plataforma/`.
+- **Ambientes:**
+  - local: verde;
+  - CI: não executada (sem push);
+  - staging e produção: nada. A prova do `noindex` em staging está pendente (P-T10).
+- **Limites:**
+  - contato da plataforma vazio de propósito;
+  - nenhum dado real de barbearia (P-T11);
+  - sem sitemap nem Open Graph;
+  - leitor de tela e zoom real de 200% não testados;
+  - o `metadata` raiz é calculado no build (o `X-Robots-Tag` do proxy é a garantia na requisição).
+- **Pendente:**
+  - push e PR;
+  - aceite visual do Matheus;
+  - dados reais aprovados;
+  - domínio de produção antes de liberar a indexação;
+  - staging.
+
+**22/11 — T10, fotos autorizadas, gestão de cortes e logo (bloco 1.5 do guia, parte do dono):** branch `feat/t10-fotos-autorizadas`, a partir da `main` `1e6a168`. **Integrada na `main` pelo PR 12** (Jp, 22/11; `a89aa5e`), com CI verde no PR e na `main` (execução 45067054623). Capturas do painel de fotos: `docs/design-capturas/2026-11-22-painel-fotos/`.
 - **Decisões de Jp (D-J15, A06):** só o dono; toda foto exige autorização; declaração e referência ao termo, sem dados do cliente; revogar apaga só a cópia pública. Técnicas: D-T35 a D-T38. Fluxos, interrupções e janela residual: [`MIDIA.md`](MIDIA.md).
 - **Integrador:**
   - `ab8ddfa`: contrato `src/server/media/contract.ts`, migration `0007` com gatilhos (aplicada **só** nos bancos locais) e dependências fixadas (sharp 0.35.5, `@aws-sdk/client-s3` e `s3-request-presigner` 3.1162.0);
@@ -77,7 +133,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
     - exclusão;
     - logo.
   - A senha do `dono-c` foi redefinida por Jp com `npm run auth:recover-owner` (código no terminal dele; sessões antigas encerradas e auditoria registrada).
-- **Ambientes:** local e CI **não executada** (sem push). Staging e produção: nada.
+- **Ambientes:** local e CI verdes. Staging e produção: nada.
 - **Limites:**
   - R2 real não testado, só os parâmetros do presign e dos comandos, sem rede (P-T08);
   - limpeza periódica e purga de CDN pendentes (P-T09);
@@ -85,9 +141,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - leitor de tela e zoom real de 200% não testados;
   - o filtro de dados pessoais é uma mitigação, não uma garantia.
 - **Pendente:**
-  - push e PR (autorização de Jp);
-  - CI;
-  - aprovação visual do Matheus;
+  - aceite tela a tela (a direção visual foi aprovada por Matheus como modelo inicial, D-J16);
   - prova no R2;
   - aceite de Produto e staging.
 
@@ -213,8 +267,9 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T08 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 9, CI verde) | Painel da fila, gravação com revisão e auditoria, lembrete visual; 348 + 54 testes; fluxo completo no navegador. Detalhes em `FILA.md` §6 | Staging; validar com o barbeiro |
 | T07 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 8, CI verde) | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
 | T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
-| T10 | Backend/dados + interface | **Implementada localmente** (22/11); branch `feat/t10-fotos-autorizadas`, sem push; conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Push/PR e CI; prova no R2 (P-T08); staging; aceite |
-| T02, T11, T13, T14 | — | A iniciar | — | T11 a seguir |
+| T10 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 12, CI verde); conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Prova no R2 (P-T08); staging; aceite |
+| T11 | Interface + metadados | **Implementada localmente** (29/11); branch `feat/t11-plataforma-seo`, sem push | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | PR e CI; aceite visual; staging (P-T10) |
+| T02, T13, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 

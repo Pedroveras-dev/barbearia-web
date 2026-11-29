@@ -123,12 +123,10 @@ describe("public haircut catalog over HTTP (production build)", () => {
     expectNone(mainOf(res), ["Imagem de demonstração", "Ver antes e depois", "<img"]);
   });
 
-  it("a B slug on A's host shows no B data (not found state)", async () => {
+  it("a B slug on A's host is a real 404 with no B data (P-T05, T11)", async () => {
     const res = await get("/cortes/barba-completa", { host: A });
-    expect(res.status).toBe(200); // the state renders inside the stream (see DECISOES/T09)
-    expectPrivate(res);
-    expect(res.body).toContain("Corte não encontrado");
-    expect(res.body).toContain('href="/cortes"');
+    expect(res.status).toBe(404); // the proxy checks the published slug before streaming
+    expect(res.headers["cache-control"]).toBe("no-store");
     expectNone(res.body, [...B_CUTS, "toalha quente", "Ilustração de uma barba completa"]);
     expect((await get("/cortes/barba-completa", { host: B })).body).toContain("Barba Completa B");
   });
@@ -140,14 +138,14 @@ describe("public haircut catalog over HTTP (production build)", () => {
     expect(byCategory.body).toContain("Nenhum corte nesta categoria.");
     expectNone(mainOf(byCategory), ["Rascunho Secreto A", "Ilustração do rascunho secreto", 'aria-current="page"']);
     const detail = await get("/cortes/rascunho-secreto", { host: A });
-    expect(detail.body).toContain("Corte não encontrado");
+    expect(detail.status).toBe(404); // P-T05 (T11)
     expectNone(detail.body, ["Rascunho Secreto A", "Não publicado.", "Ilustração do rascunho secreto"]);
   });
 
-  it("malformed slugs are not found", async () => {
+  it("malformed slugs are a real 404 (P-T05, T11)", async () => {
     for (const slug of ["Degrade-Navalhado", "degrade--navalhado", "%3Cscript%3E", "x".repeat(81)]) {
       const res = await get(`/cortes/${slug}`, { host: A });
-      expect([200, 404], slug).toContain(res.status);
+      expect(res.status, slug).toBe(404);
       expect(res.body, slug).not.toContain("Degradê Navalhado A</h1>");
     }
   });

@@ -86,8 +86,12 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   project.provide("mediaSecret", mediaSecret); // lets a test craft an expired link with a valid signature
   const media = { MEDIA_STORAGE: "local", MEDIA_LOCAL_DIR: mediaDir, MEDIA_LOCAL_SIGNING_SECRET: mediaSecret };
 
+  // T11 platform page: local environment, demo links to A and B (plus a slug that does not
+  // exist, which must be skipped) and no platform contact, whatever .env.local says.
+  const site = { APP_ENV: "local", DEMO_SHOP_SLUGS: "a,b,inexistente", PLATFORM_CONTACT_WHATSAPP: "", PLATFORM_CONTACT_EMAIL: "" };
+
   const server = spawn("node_modules/.bin/next", ["start", "-p", String(E2E_PORT), "-H", "localhost"], {
-    env: { ...process.env, ...media, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
+    env: { ...process.env, ...media, ...site, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForReady(server);

@@ -64,7 +64,7 @@ describe("showcase editing from the panel over HTTP (production build)", () => {
     expect(editor.body).toContain("Rascunho criado.");
     expect(editor.body).not.toContain("shops/"); // no object key in the panel
     expect((await get("/cortes", { host: A })).body).not.toContain("Rascunho do Painel A");
-    expect((await get(`/cortes/${created.slug}`, { host: A })).body).toContain("Corte não encontrado");
+    expect((await get(`/cortes/${created.slug}`, { host: A })).status).toBe(404); // draft: real 404 (P-T05, T11)
   });
 
   it("edit saves with the revision; a stale form saves nothing", async () => {
