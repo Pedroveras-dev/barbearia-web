@@ -81,3 +81,12 @@ Reavaliar só quando surgir uma necessidade concreta, não a cada tarefa.
 | frontend-design | Anthropic | **Usada** (subagente editorial) | Composição do painel dentro da base clara, sem tokens novos |
 | Subagentes nativos | Claude Code | **Usados**: armazenamento, editorial e revisor | Pedido de Jp. Arquivos com dono definido, bancos de teste separados (`barbearia_test` e `barbearia_editorial_test`) e commits feitos pelo integrador |
 | Dependências novas | sharp (Lovell Fuller, Apache-2.0), AWS SDK v3 (Amazon, Apache-2.0) | Versões fixas com mais de duas semanas | Reprocessador de imagem e API S3 do R2. O sharp já vinha no lockfile, como dependência opcional do Next |
+
+## Avaliação de ferramentas na T11 (29/11/2026)
+
+| Ferramenta | Fonte | Decisão | Motivo |
+|---|---|---|---|
+| Playwright MCP (`@playwright/mcp`, Chromium) e `playwright-cli` com a skill `playwright-cli` | Microsoft | **Usado** (MCP) na verificação final | Instalado por Jp **no nível do usuário**, não pelo projeto: o MCP está em `~/.claude.json`, a CLI é global e o Chromium está em `~/.cache/ms-playwright`. Serviu para conferir plataforma, A e B no mesmo build a 360 px (metadados, canonical, foco por teclado, alvos de 44 px, console) e salvar as capturas. Observação: o MCP está configurado como `@latest`, sem versão fixa. Os arquivos que ele grava (`.playwright-mcp/`) ficam fora do Git |
+| frontend-design | Anthropic | **Usada** (subagente de conteúdo) | Composição da página da plataforma na base clara, sem tokens novos |
+| `/security-review` | Anthropic, embutida | **Usada** sobre `a89aa5e..HEAD` | O proxy e a leitura do host mudaram (isolamento). Resultado em `DECISOES.md` §9 |
+| Subagentes nativos | Claude Code | **Usados**: conteúdo/layout e metadados/indexação | Pedido de Jp. Um dono por arquivo de rota; testes de integração do conteúdo no `barbearia_editorial_test`; build e testes HTTP só com o subagente de metadados |

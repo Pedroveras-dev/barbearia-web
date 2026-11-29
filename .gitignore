@@ -43,3 +43,6 @@ next-env.d.ts
 # local database volumes
 /.data
 !.env.example
+
+# Playwright MCP snapshots and logs (local verification)
+/.playwright-mcp
