@@ -1,10 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getPlatformEnv } from "@/lib/env";
+import { getSiteEnv } from "@/lib/site-env";
 import { getAuthConfig } from "@/server/auth/config";
 import { sessionCookieName } from "@/server/auth/cookie";
 import { checkSession } from "@/server/auth/sessions";
 import type { ShopId } from "@/server/db/shop-id";
+import { tenantDb } from "@/server/db/tenant";
+import { robotsTagFor, robotsTxt } from "@/server/seo/robots";
+import { isPlatformPath } from "@/server/tenant/platform-paths";
 import { getShopByHost } from "@/server/tenant/resolve";
 import { decideRoute } from "@/server/tenant/routing";
 
@@ -14,26 +18,74 @@ import { decideRoute } from "@/server/tenant/routing";
  * read; X-Forwarded-Host and client tenant headers are ignored (D-J08).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  return withSiteHeaders(await route(request), request.nextUrl.pathname);
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { PLATFORM_ROOT_DOMAIN } = getPlatformEnv();
-  const decision = decideRoute({
-    rawHost: request.headers.get("host"),
-    pathname: request.nextUrl.pathname,
-    rootDomain: PLATFORM_ROOT_DOMAIN,
-  });
+  const { pathname } = request.nextUrl;
+  const decision = decideRoute({ rawHost: request.headers.get("host"), pathname, rootDomain: PLATFORM_ROOT_DOMAIN });
 
   if (decision.action === "reject") return reject(decision.status);
-  if (decision.action === "platform") return withVaryHost(NextResponse.next());
+  if (decision.action === "platform") {
+    if (pathname === "/robots.txt") return robots();
+    // P-T07: unknown platform paths get a real 404 instead of an empty 200 page.
+    if (!isPlatformPath(pathname)) return reject(404);
+    return withVaryHost(NextResponse.next());
+  }
 
   // Existence check here so unknown shops get a real 404 before streaming (D-T09).
   const shop = await getShopByHost(decision.host, PLATFORM_ROOT_DOMAIN);
   if (!shop) return reject(404);
+  if (pathname === "/robots.txt") return robots();
 
-  if (isProtectedPath(request.nextUrl.pathname)) {
+  // P-T05: same reason for a haircut that is malformed, a draft or of another shop.
+  const haircutSlug = /^\/cortes\/([^/]+)$/.exec(pathname)?.[1];
+  if (haircutSlug !== undefined && !(await isPublishedHaircut(shop.id, haircutSlug))) return reject(404);
+
+  if (isProtectedPath(pathname)) {
     const gate = await gateProtected(request, shop.id);
     if (gate) return gate;
   }
 
   return withVaryHost(NextResponse.rewrite(internalUrl(request, decision.rewritePath)));
+}
+
+/**
+ * One cheap query, scoped by the shop the host selected (tenantDb). Malformed
+ * slugs (encoded characters, upper case) are refused by findPublishedBySlug
+ * without querying. A database error lets the page answer with its own
+ * "unavailable" state rather than claiming the haircut does not exist.
+ */
+async function isPublishedHaircut(shopId: ShopId, slug: string): Promise<boolean> {
+  try {
+    return (await tenantDb(shopId).haircuts.findPublishedBySlug(slug)) !== null;
+  } catch {
+    return true;
+  }
+}
+
+/** robots.txt for any accepted host (docs/claude/PLATAFORMA.md §4). Same body for every host of an environment. */
+function robots(): NextResponse {
+  return withVaryHost(
+    new NextResponse(robotsTxt(getSiteEnv().indexable), {
+      status: 200,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" },
+    }),
+  );
+}
+
+/**
+ * Every proxied response says which environment served it (X-App-Env, not a
+ * secret) and carries X-Robots-Tag when it must not be indexed: always for
+ * private paths, and for everything unless the site is indexable.
+ */
+function withSiteHeaders(response: NextResponse, pathname: string): NextResponse {
+  const env = getSiteEnv();
+  response.headers.set("x-app-env", env.appEnv);
+  const tag = robotsTagFor(pathname, env.indexable);
+  if (tag) response.headers.set("x-robots-tag", tag);
+  return response;
 }
 
 function isProtectedPath(pathname: string): boolean {

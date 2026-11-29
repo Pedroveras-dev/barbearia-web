@@ -8,8 +8,9 @@ import { BrandLine } from "@/components/ui/brand-line";
 import { SetPasswordForm } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
+import { buildMetadata } from "@/server/seo";
 
-export const metadata: Metadata = { title: "Definir senha — Barbearia Web" };
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Definir senha" }, host: "", path: "/definir-senha" });
 
 export default function SetPasswordPage({ params }: PageProps<"/[domain]/definir-senha">) {
   return (

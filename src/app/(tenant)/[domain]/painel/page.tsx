@@ -6,8 +6,9 @@ import { Notice } from "@/components/ui/notice";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
 import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
 import { getPanelQueueFor, QueuePanel } from "@/features/queue";
+import { buildMetadata } from "@/server/seo";
 
-export const metadata: Metadata = { title: "Painel — Barbearia Web" };
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Painel" }, host: "", path: "/painel" });
 
 export default function PanelPage({ params }: PageProps<"/[domain]/painel">) {
   return (

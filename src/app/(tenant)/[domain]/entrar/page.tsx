@@ -9,8 +9,9 @@ import { BrandLine } from "@/components/ui/brand-line";
 import { LoginForm } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
+import { buildMetadata } from "@/server/seo";
 
-export const metadata: Metadata = { title: "Entrar — Barbearia Web" };
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Entrar" }, host: "", path: "/entrar" });
 
 const NOTICES: Record<string, { tone: "info" | "success"; text: string }> = {
   "sessao-expirada": { tone: "info", text: "Sua sessão terminou ou expirou. Entre novamente." },

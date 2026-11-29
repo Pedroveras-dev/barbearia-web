@@ -6,8 +6,9 @@ import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
 import { HaircutAdminList, loadPanelCatalog, parseListNotice } from "@/features/haircuts";
+import { buildMetadata } from "@/server/seo";
 
-export const metadata: Metadata = { title: "Cortes — Painel — Barbearia Web" };
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Cortes — Painel" }, host: "", path: "/painel/cortes" });
 
 export default function PanelHaircutsPage({ params, searchParams }: PageProps<"/[domain]/painel/cortes">) {
   return (
