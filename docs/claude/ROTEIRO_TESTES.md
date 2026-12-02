@@ -1,6 +1,6 @@
 # Roteiro de testes da Fase 1 — Barbearia Web
 
-Preparado em 02/12/2026 para Matheus e Jeiel. Cobre a Fase 1 do "Plano de testes — Barbearia Web" (PDF da equipe, 18/11). Tudo roda no computador de quem testa: **ainda não existe servidor nem endereço na internet**.
+Preparado para Matheus e Jeiel. Cobre a Fase 1 do "Plano de testes — Barbearia Web" (PDF da equipe, 18/11). Tudo roda no computador de quem testa: **ainda não existe servidor nem endereço na internet**.
 
 Use só dados inventados. Não envie foto de pessoa real, telefone real nem senha que você usa em outro lugar.
 
@@ -27,7 +27,7 @@ cd barbearia-web
 
 ## 2. Instalar e ligar
 
-Precisa de Node.js 26 e Docker ligado. Os passos foram refeitos do zero em 02/12, em Linux. **Windows e macOS não foram testados**; no Windows, prefira o WSL2.
+Precisa de Node.js 26 e Docker ligado. Os passos foram refeitos do zero em Linux. **Windows e macOS não foram testados**; no Windows, prefira o WSL2.
 
 ```bash
 npm ci
