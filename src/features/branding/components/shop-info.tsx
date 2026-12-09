@@ -7,8 +7,8 @@ import type { ShopInfo as ShopInfoData } from "../server/shop-info";
  * block appears only when it has real data; with nothing configured the whole
  * section is omitted (no placeholder address or phone).
  */
-export function ShopInfo({ info }: { info: ShopInfoData }) {
-  if (!info.address && info.contacts.length === 0 && !info.hours) return null;
+export function ShopInfo({ info }: { info: ShopInfoData | null }) {
+  if (!info || (!info.address && info.contacts.length === 0 && !info.hours)) return null;
   return (
     <section aria-labelledby="informacoes" className="flex flex-col gap-8">
       <h2 id="informacoes" className="text-title font-semibold">

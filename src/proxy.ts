@@ -7,6 +7,7 @@ import { sessionCookieName } from "@/server/auth/cookie";
 import { checkSession } from "@/server/auth/sessions";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
+import { publicRead } from "@/server/protection/public-reads";
 import { robotsTagFor, robotsTxt } from "@/server/seo/robots";
 import { isPlatformPath } from "@/server/tenant/platform-paths";
 import { getShopByHost } from "@/server/tenant/resolve";
@@ -59,7 +60,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
  */
 async function isPublishedHaircut(shopId: ShopId, slug: string): Promise<boolean> {
   try {
-    return (await tenantDb(shopId).haircuts.findPublishedBySlug(slug)) !== null;
+    return (await publicRead(shopId, (db) => tenantDb(shopId, db).haircuts.findPublishedBySlug(slug))) !== null;
   } catch {
     return true;
   }

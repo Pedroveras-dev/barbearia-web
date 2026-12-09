@@ -7,6 +7,8 @@ import { getDb, type Executor } from "@/server/db/client";
 import { shops } from "@/server/db/schema";
 import { toShopId, type ShopId } from "@/server/db/shop-id";
 
+import { invalidateShopLookup } from "@/server/protection/public-reads";
+
 import { createShopInputSchema } from "./shop-input";
 
 /**
@@ -39,6 +41,8 @@ export async function createShop(input: unknown, db: Executor = getDb()): Promis
   try {
     const [row] = await db.insert(shops).values(parsed.data).returning();
     if (!row) throw new Error("Insert returned no row");
+    // A lookup of this slug may have been cached as "unknown" a moment ago.
+    invalidateShopLookup(row.slug);
     return { ok: true, data: toPlatformShop(row) };
   } catch (error) {
     // drizzle wraps driver errors; the pg error is the cause.

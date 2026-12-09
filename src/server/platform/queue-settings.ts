@@ -6,6 +6,7 @@ import { appendAudit } from "@/server/auth/audit";
 import { fail, type Result } from "@/server/auth/types";
 import { getDb } from "@/server/db/client";
 import { queueSettings } from "@/server/db/schema";
+import { invalidateQueueData } from "@/server/protection/public-reads";
 import { parseQueueSettingsStrict } from "@/server/queue/opening-hours";
 
 import { findShopBySlug } from "./shops";
@@ -36,6 +37,7 @@ export async function setQueueSettings(
       .onConflictDoUpdate({ target: queueSettings.shopId, set: { config, updatedAt: sql`now()` } });
     await appendAudit(tx, { shopId: shop.id, actor: { type: "operator", label: operator }, action: "shop.queue_settings_updated", at: now });
   });
+  invalidateQueueData(shop.id);
   return { ok: true, data: { shopId: shop.id } };
 }
 

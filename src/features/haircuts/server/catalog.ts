@@ -3,6 +3,7 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb, type TenantDb } from "@/server/db/tenant";
+import { publicRead } from "@/server/protection/public-reads";
 
 import {
   CATEGORY_SLUG_MAX,
@@ -30,11 +31,15 @@ const isCategorySlug = (value: string) => value.length <= CATEGORY_SLUG_MAX && i
  * formed category that the shop does not publish is "unknown". A read
  * failure is "unavailable", never an empty catalog.
  */
-export async function loadCatalog(
+export function loadCatalog(
   shopId: ShopId,
   selection: CatalogSelection & { problem?: "invalid" | null },
-  reader: CatalogReader = tenantDb(shopId).haircuts,
+  reader?: CatalogReader,
 ): Promise<CatalogResult> {
+  return reader ? catalogWith(shopId, selection, reader) : viaPublicRead(shopId, (r) => catalogWith(shopId, selection, r), UNAVAILABLE, "catálogo");
+}
+
+async function catalogWith(shopId: ShopId, selection: CatalogSelection & { problem?: "invalid" | null }, reader: CatalogReader): Promise<CatalogResult> {
   try {
     const [categories, total] = await Promise.all([reader.publishedCategories(), reader.countPublished()]);
     const categoria = selection.categoria;
@@ -54,8 +59,12 @@ export async function loadCatalog(
 }
 
 /** One published haircut by its slug; a malformed slug is not found without querying. */
-export async function loadHaircut(shopId: ShopId, slug: string, reader: CatalogReader = tenantDb(shopId).haircuts): Promise<HaircutResult> {
-  if (!isHaircutSlug(slug)) return { status: "not_found" };
+export function loadHaircut(shopId: ShopId, slug: string, reader?: CatalogReader): Promise<HaircutResult> {
+  if (!isHaircutSlug(slug)) return Promise.resolve({ status: "not_found" });
+  return reader ? haircutWith(slug, reader) : viaPublicRead(shopId, (r) => haircutWith(slug, r), UNAVAILABLE, "corte");
+}
+
+async function haircutWith(slug: string, reader: CatalogReader): Promise<HaircutResult> {
   try {
     const row = await reader.findPublishedBySlug(slug);
     if (!row) return { status: "not_found" };
@@ -67,7 +76,11 @@ export async function loadHaircut(shopId: ShopId, slug: string, reader: CatalogR
 }
 
 /** First published haircuts (home page) and the published total. */
-export async function loadCatalogPreview(shopId: ShopId, limit = 3, reader: CatalogReader = tenantDb(shopId).haircuts): Promise<CatalogPreview> {
+export function loadCatalogPreview(shopId: ShopId, limit = 3, reader?: CatalogReader): Promise<CatalogPreview> {
+  return reader ? previewWith(limit, reader) : viaPublicRead(shopId, (r) => previewWith(limit, r), UNAVAILABLE, "prévia do catálogo");
+}
+
+async function previewWith(limit: number, reader: CatalogReader): Promise<CatalogPreview> {
   const capped = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), PREVIEW_MAX) : 3;
   try {
     const [rows, total] = await Promise.all([reader.listPublished({ limit: capped }), reader.countPublished()]);
@@ -106,6 +119,20 @@ export async function saveHaircut(shopId: ShopId, input: unknown, writer: Catalo
     photos: value.photos,
   });
   return { ok: true, data };
+}
+
+const UNAVAILABLE = { status: "unavailable" } as const;
+
+/**
+ * Public reads run inside the shop's own concurrency slots on the public pool
+ * (audit plan C1.3). When the shop is flooded the read is refused at once and
+ * the page shows "indisponível" instead of an error.
+ */
+function viaPublicRead<T>(shopId: ShopId, run: (reader: CatalogReader) => Promise<T>, unavailable: T, what: string): Promise<T> {
+  return publicRead(shopId, (db) => run(tenantDb(shopId, db).haircuts)).catch((error: unknown) => {
+    logUnavailable(what, error);
+    return unavailable;
+  });
 }
 
 function logUnavailable(what: string, error: unknown): void {

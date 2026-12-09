@@ -1,0 +1,69 @@
+import "server-only";
+
+import { getPublicDb, type Executor } from "@/server/db/client";
+import type { ShopId } from "@/server/db/shop-id";
+
+import { getProtectionConfig } from "./config";
+import { createKeyGate, type KeyGate } from "./key-gate";
+import { createTtlCache, type TtlCache } from "./ttl-cache";
+
+/**
+ * Public reads by visitors (audit plan C1.1 and C1.3). Each one runs inside
+ * the shop's own concurrency slots and on the separate public pool, so a
+ * flood on one shop waits behind that shop and never takes the connections
+ * of other shops, of the panel or of the login. Past the limit the read
+ * fails at once (GateBusyError) and the loaders answer "unavailable".
+ */
+let gate: KeyGate | undefined;
+let queueCache: TtlCache<ShopId, unknown> | undefined;
+let shopCache: TtlCache<string, unknown> | undefined;
+
+function getGate(): KeyGate {
+  const config = getProtectionConfig();
+  gate ??= createKeyGate({ maxConcurrent: config.PUBLIC_READS_PER_SHOP, maxQueue: config.PUBLIC_READ_QUEUE, waitMs: config.PUBLIC_READ_WAIT_MS });
+  return gate;
+}
+
+export function publicRead<T>(shopId: ShopId, work: (db: Executor) => Promise<T>): Promise<T> {
+  return getGate().run(shopId, () => work(getPublicDb()));
+}
+
+/**
+ * Raw queue data (settings and last report) of one shop, reused for a short
+ * time (C1.1). Only the stored data is cached: the state shown is computed
+ * from it with the current server time on every request, so "stale after
+ * 120 min" is never delayed by the cache.
+ */
+export function cachedQueueData<T>(shopId: ShopId, load: () => Promise<T>): Promise<T> {
+  queueCache ??= createTtlCache<ShopId, unknown>({ ttlMs: getProtectionConfig().PUBLIC_QUEUE_CACHE_MS, maxEntries: 5_000 });
+  return queueCache.get(shopId, load) as Promise<T>;
+}
+
+/** Called right after a queue report or settings change is committed in this process. */
+export function invalidateQueueData(shopId: ShopId): void {
+  queueCache?.invalidate(shopId);
+}
+
+/**
+ * Shop lookup by host slug (the proxy does it on every request). Unknown
+ * slugs are cached for at most 5 s, so a shop created by the platform team
+ * appears quickly; existing ones for SHOP_LOOKUP_CACHE_MS.
+ */
+export function cachedShopLookup<T>(slug: string, load: () => Promise<T | null>): Promise<T | null> {
+  if (!shopCache) {
+    const ttl = getProtectionConfig().SHOP_LOOKUP_CACHE_MS;
+    shopCache = createTtlCache<string, unknown>({ ttlMs: (value) => (value === null ? Math.min(ttl, 5_000) : ttl), maxEntries: 10_000 });
+  }
+  return shopCache.get(slug, load) as Promise<T | null>;
+}
+
+export function invalidateShopLookup(slug: string): void {
+  shopCache?.invalidate(slug);
+}
+
+/** Tests only: forget gates and caches (the integration database is truncated between tests). */
+export function resetPublicReadState(): void {
+  gate = undefined;
+  queueCache = undefined;
+  shopCache = undefined;
+}
