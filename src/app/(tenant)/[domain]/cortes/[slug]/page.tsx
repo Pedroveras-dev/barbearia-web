@@ -5,6 +5,7 @@ import { cache, Suspense } from "react";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { HaircutDetail, loadHaircut } from "@/features/haircuts";
 import { getCurrentShop } from "@/features/shops";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
 
 type Params = PageProps<"/[domain]/cortes/[slug]">["params"];
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 // (notFound() after streaming starts would also be 200, per the Next 16 docs).
 export default function HaircutPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<p className="px-4 py-16 text-muted">Carregando corte…</p>}>
+    <Suspense fallback={<LoadingFallback label="Carregando corte…" />}>
       <Haircut params={params} />
     </Suspense>
   );

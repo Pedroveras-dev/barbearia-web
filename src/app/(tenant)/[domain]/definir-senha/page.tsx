@@ -8,6 +8,7 @@ import { BrandLine } from "@/components/ui/brand-line";
 import { SetPasswordForm } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Definir senha" }, host: "", path: "/definir-senha" });
@@ -15,7 +16,7 @@ export const metadata: Metadata = buildMetadata({ page: { kind: "private", title
 export default function SetPasswordPage({ params }: PageProps<"/[domain]/definir-senha">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <Suspense fallback={<p className="text-muted">Carregando…</p>}>
+      <Suspense fallback={<LoadingFallback className="" />}>
         <SetPasswordPanel params={params} />
       </Suspense>
     </main>

@@ -7,6 +7,7 @@ import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, S
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[domain]">): Promise<Metadata> {
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[domain]">): Prom
 
 export default function TenantHomePage({ params }: PageProps<"/[domain]">) {
   return (
-    <Suspense fallback={<p className="px-4 py-16 text-muted">Carregando…</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <TenantHome params={params} />
     </Suspense>
   );

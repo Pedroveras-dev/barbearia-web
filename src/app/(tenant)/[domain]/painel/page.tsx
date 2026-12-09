@@ -6,13 +6,14 @@ import { Notice } from "@/components/ui/notice";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
 import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
 import { getPanelQueueFor, QueuePanel } from "@/features/queue";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Painel" }, host: "", path: "/painel" });
 
 export default function PanelPage({ params }: PageProps<"/[domain]/painel">) {
   return (
-    <Suspense fallback={<p className="px-4 py-10 text-muted">Carregando painel…</p>}>
+    <Suspense fallback={<LoadingFallback label="Carregando painel…" className="px-4 py-10" />}>
       <Panel params={params} />
     </Suspense>
   );
