@@ -6,13 +6,14 @@ import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
 import { HaircutAdminList, loadPanelCatalog, parseListNotice } from "@/features/haircuts";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Cortes — Painel" }, host: "", path: "/painel/cortes" });
 
 export default function PanelHaircutsPage({ params, searchParams }: PageProps<"/[domain]/painel/cortes">) {
   return (
-    <Suspense fallback={<p className="px-4 py-10 text-muted">Carregando cortes…</p>}>
+    <Suspense fallback={<LoadingFallback label="Carregando cortes…" className="px-4 py-10" />}>
       <PanelHaircuts params={params} searchParams={searchParams} />
     </Suspense>
   );

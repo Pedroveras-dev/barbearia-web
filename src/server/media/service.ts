@@ -1,6 +1,7 @@
 import "server-only";
 
 import { tenantDb } from "@/server/db/tenant";
+import { publicRead } from "@/server/protection/public-reads";
 import type { ShopId } from "@/server/db/shop-id";
 
 import type { MediaPublicReads, MediaService } from "./contract";
@@ -22,7 +23,8 @@ export function createMediaService(deps: MediaDeps): MediaService {
 export function createMediaPublicReads(): MediaPublicReads {
   return {
     async getLogo(shopId: ShopId) {
-      const logo = await tenantDb(shopId).media.activeLogo();
+      // Public read (header of every page): the shop's own slots on the public pool (audit plan C1.3).
+      const logo = await publicRead(shopId, (db) => tenantDb(shopId, db).media.activeLogo());
       const url = logo ? showcaseUrl(logo.publicKey) : null;
       return logo && url ? { url, width: logo.width, height: logo.height } : null;
     },

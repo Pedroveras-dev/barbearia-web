@@ -5,6 +5,7 @@ import { withStaffLock } from "@/server/auth/staff";
 import { fail, type AuthSession, type Result } from "@/server/auth/types";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb, type StoredQueueStatus } from "@/server/db/tenant";
+import { invalidateQueueData } from "@/server/protection/public-reads";
 
 import { evaluateQueue, isReminderDue, MAX_WAIT_MINUTES, type QueueView } from "./display-state";
 import { resolveQueueSettings } from "./opening-hours";
@@ -66,6 +67,8 @@ export async function reportQueue(
   });
 
   if (!outcome.ok) return fail("forbidden", outcome.error.message);
+  // The public cache (audit plan C1.1) must not hide what the barber just saved.
+  if (outcome.data === "saved") invalidateQueueData(actor.shopId);
   if (outcome.data !== "saved") return fail(outcome.data, MESSAGES[outcome.data]);
   return { ok: true, data: await loadPanelQueue(actor.shopId, now) };
 }

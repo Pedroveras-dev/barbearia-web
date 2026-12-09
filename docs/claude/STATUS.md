@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 29/11/2026 (America/Fortaleza): T11 (página da plataforma, dados locais e SEO essencial) implementada localmente na branch `feat/t11-plataforma-seo`, sem push. Até a T10, tudo está na `main` (PR 12, CI verde na `main`, execução 45067054623). Sem staging nem aceite.
+Atualizado em: 09/12/2026 (America/Fortaleza): correções da auditoria de segurança de 04/12 implementadas localmente na branch `fix/auditoria-seguranca`, sem push (inclui a branch `docs/atualizacao-equipe`, com o roteiro de testes). Até a T11, tudo está na `main` (`5ec9f88`). A meta de 30/11 passou sem a Fase 1 vendável: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,9 +40,35 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**Próxima tarefa executável:** push/PR da T11 (autorização de Jp). Depois, uma tarefa curta de qualidade pedida pelo plano de testes da equipe (D-J16): Playwright + axe-core e `npm audit` + gitleaks na CI. A T12 (staging, backup) depende da Fase 0: domínio, servidor e autorização de custo. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
+**09/12 — correções da auditoria de segurança (Jeiel, 04/12) e revisão própria:** pedido de Matheus via Jp, seguindo o "Plano de correções da auditoria". Branch `fix/auditoria-seguranca`, a partir da `main` `5ec9f88`. Commits locais, **sem push**. Detalhes, configuração e medições: [`SEGURANCA.md`](SEGURANCA.md).
+- **Feito (plano C1.1, C1.2, C1.3, C1.5, C1.6, parte de C1.8 e C1.9):**
+  - `npm audit` zerado, e a CI bloqueia alta/crítica em produção;
+  - leituras públicas com limite por barbearia, pool próprio e cache curto da fila;
+  - cache da barbearia por endereço;
+  - limite por IP, ativo só com proxy confiável;
+  - cabeçalhos de segurança e CSP em "só relatar";
+  - aviso `<noscript>`;
+  - `X-Powered-By` removido.
+- **Achados novos e corrigidos:** Argon2 sem limite global (memória), corpo de 9 MB em rotas sem sessão, e módulos duplicados no servidor (caches e limites em várias cópias, inclusive mais de um pool de banco por processo).
+- **Verificação:**
+  - `npm run check` exit 0 na versão final: lint, tipos, **667** testes de unidade e integração, build e **118** testes HTTP;
+  - 5 mutações detectadas;
+  - carga local, `main` antiga contra a branch: p95 da barbearia B com 300 conexões contra a A cai de 610 ms para 418 ms, e para 129 ms com o limite por IP;
+  - navegador (Playwright, build de produção, `CSP_MODE=enforce`): plataforma, home com foto, página do corte, modal de antes/depois e login sem violação de CSP. O painel não foi verificado;
+  - `/security-review`: nenhum achado.
+- **Não feito:** P-T03/C1.7 (recomendação em `SEGURANCA.md` §6), C1.10, C1.12 e todo o bloco A (Fase 0), que depende de servidor e autorização de custo.
+- **Correções ao relatório da auditoria:** `SEGURANCA.md` §7.
 
-**29/11 — T11, página da plataforma, dados locais e SEO essencial (bloco 1.6 do guia, parte da página; o deploy é da T12):** branch `feat/t11-plataforma-seo`, a partir da `main` `a89aa5e`. Commits locais, **sem push**.
+**02/12 — material para os testes da equipe (só documentação):** pedido de Matheus via Jp.
+- O passo a passo do README foi refeito num clone limpo da `main`, com banco separado (criado e apagado no ensaio): `npm ci`, migrations, seed e build com sucesso. Home, `/cortes` e `/api/fila` de A, B e C responderam 200, e `/painel` sem sessão respondeu 303.
+- Achado: só com o `.env.example`, o envio de fotos é recusado e os links de demonstração não aparecem. O roteiro traz as linhas que faltam. Windows e macOS não foram testados.
+- **Correção de registro:** as capturas `docs/design-capturas/2026-11-22-painel-fotos/` **não** tinham entrado na `main`. O commit `6a7e9ae` foi enviado à branch da T10 quatro minutos depois do merge do PR 12. Elas voltam nesta entrega.
+- `npm audit`: 0 nas dependências de produção; 5 nas de desenvolvimento, uma delas crítica (P-T12).
+- `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
+
+**Próxima tarefa executável:** tratar o que os testes da equipe acharem, e a tarefa curta de qualidade pedida pelo plano de testes (D-J16): Playwright + axe-core e `npm audit` + gitleaks na CI. A T12 (staging, backup) depende da Fase 0: domínio, servidor e autorização de custo. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
+
+**29/11 — T11, página da plataforma, dados locais e SEO essencial (bloco 1.6 do guia, parte da página; o deploy é da T12):** branch `feat/t11-plataforma-seo`, a partir da `main` `a89aa5e`. **Integrada na `main` pelo PR 13** (Jp, 29/11; `5ec9f88`), com CI verde no PR e na `main` (execução 46305890379).
 - **Decisões:**
   - Matheus via Jp (D-J16): direção visual aprovada como modelo inicial; plataforma na base clara; conteúdo comercial é "critério do cliente";
   - Jp (D-J17): contato configurável e vazio; dados das barbearias pela equipe por comando; demonstração só fora de produção; nome "Barbearia Web";
@@ -83,7 +109,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - Capturas para o Matheus: `docs/design-capturas/2026-11-29-plataforma/`.
 - **Ambientes:**
   - local: verde;
-  - CI: não executada (sem push);
+  - CI: verde no PR 13 e na `main`;
   - staging e produção: nada. A prova do `noindex` em staging está pendente (P-T10).
 - **Limites:**
   - contato da plataforma vazio de propósito;
@@ -92,13 +118,12 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
   - leitor de tela e zoom real de 200% não testados;
   - o `metadata` raiz é calculado no build (o `X-Robots-Tag` do proxy é a garantia na requisição).
 - **Pendente:**
-  - push e PR;
   - aceite visual do Matheus;
   - dados reais aprovados;
   - domínio de produção antes de liberar a indexação;
   - staging.
 
-**22/11 — T10, fotos autorizadas, gestão de cortes e logo (bloco 1.5 do guia, parte do dono):** branch `feat/t10-fotos-autorizadas`, a partir da `main` `1e6a168`. **Integrada na `main` pelo PR 12** (Jp, 22/11; `a89aa5e`), com CI verde no PR e na `main` (execução 45067054623). Capturas do painel de fotos: `docs/design-capturas/2026-11-22-painel-fotos/`.
+**22/11 — T10, fotos autorizadas, gestão de cortes e logo (bloco 1.5 do guia, parte do dono):** branch `feat/t10-fotos-autorizadas`, a partir da `main` `1e6a168`. **Integrada na `main` pelo PR 12** (Jp, 22/11; `a89aa5e`), com CI verde no PR e na `main` (execução 45067054623). Capturas do painel de fotos: `docs/design-capturas/2026-11-22-painel-fotos/` (entraram só na entrega de 02/12; ver acima).
 - **Decisões de Jp (D-J15, A06):** só o dono; toda foto exige autorização; declaração e referência ao termo, sem dados do cliente; revogar apaga só a cópia pública. Técnicas: D-T35 a D-T38. Fluxos, interrupções e janela residual: [`MIDIA.md`](MIDIA.md).
 - **Integrador:**
   - `ab8ddfa`: contrato `src/server/media/contract.ts`, migration `0007` com gatilhos (aplicada **só** nos bancos locais) e dependências fixadas (sharp 0.35.5, `@aws-sdk/client-s3` e `s3-request-presigner` 3.1162.0);
@@ -268,8 +293,9 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T07 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 8, CI verde) | Regra pura, `GET /api/fila`, termômetro na home; 311 + 44 testes; navegador a 360/640 px. Detalhes em `FILA.md` | T08; validar com o piloto |
 | T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
 | T10 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 12, CI verde); conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Prova no R2 (P-T08); staging; aceite |
-| T11 | Interface + metadados | **Implementada localmente** (29/11); branch `feat/t11-plataforma-seo`, sem push | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | PR e CI; aceite visual; staging (P-T10) |
-| T02, T13, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
+| T11 | Interface + metadados | **Implementada localmente**; integrada na `main` (PR 13, CI verde) | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | Aceite visual; staging (P-T10) |
+| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida localmente (`SEGURANCA.md`) | PR das correções; testes da equipe; staging |
+| T02, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 

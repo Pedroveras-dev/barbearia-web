@@ -3,12 +3,19 @@ import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { loadShopInfo } from "@/features/branding/server/shop-info";
+import { loadShopInfo as loadShopInfoOrNull } from "@/features/branding/server/shop-info";
 import { getDb } from "@/server/db/client";
 import { setShopBranding } from "@/server/platform/branding";
 import { setQueueSettings } from "@/server/platform/queue-settings";
 
 import { shopWithOwner, T0 } from "./auth-fixtures";
+
+/** The loader answers null only when the public read is refused (busy/unavailable), which these tests never cause. */
+async function loadShopInfo(...args: Parameters<typeof loadShopInfoOrNull>) {
+  const info = await loadShopInfoOrNull(...args);
+  if (!info) throw new Error("shop info unavailable");
+  return info;
+}
 
 const theme = (slug: string) => JSON.parse(readFileSync(`scripts/themes/${slug}.json`, "utf8"));
 const preset = (name: string) => JSON.parse(readFileSync(`scripts/queue/${name}.json`, "utf8"));

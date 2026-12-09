@@ -3,6 +3,7 @@ import "server-only";
 import { resolveContent } from "@/server/branding/content";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
+import { publicRead } from "@/server/protection/public-reads";
 import { resolveQueueSettings } from "@/server/queue/opening-hours";
 
 import { contactLinks, formatWeeklyHours, type ContactLink, type DayHours } from "../shop-info";
@@ -20,9 +21,17 @@ export type ShopInfo = {
  * tenantDb(shopId). Everything is re-validated on read (resolveContent,
  * resolveQueueSettings), so stored garbage never reaches the page.
  */
-export async function loadShopInfo(shopId: ShopId): Promise<ShopInfo> {
-  const db = tenantDb(shopId);
-  const [branding, settings] = await Promise.all([db.branding.get(), db.queue.getSettings()]);
+export async function loadShopInfo(shopId: ShopId): Promise<ShopInfo | null> {
+  let branding, settings;
+  try {
+    // Public read: the shop's own concurrency slots on the public pool (audit plan C1.3).
+    [branding, settings] = await publicRead(shopId, (executor) => {
+      const db = tenantDb(shopId, executor);
+      return Promise.all([db.branding.get(), db.queue.getSettings()]);
+    });
+  } catch {
+    return null; // busy or unavailable: the section is omitted, never filled with guesses
+  }
   const content = resolveContent(branding?.content);
   const queue = resolveQueueSettings(settings);
   return {

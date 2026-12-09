@@ -6,6 +6,7 @@ import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/featur
 import { catalogHref, HaircutCatalog, loadCatalog, parseCatalogSearch } from "@/features/haircuts";
 import { getCurrentShop } from "@/features/shops";
 import type { ShopId } from "@/server/db/shop-id";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
 
 type Props = PageProps<"/[domain]/cortes">;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default function CatalogPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-16 text-muted">Carregando cortes…</p>}>
+    <Suspense fallback={<LoadingFallback label="Carregando cortes…" />}>
       <Catalog params={params} searchParams={searchParams} />
     </Suspense>
   );

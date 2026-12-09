@@ -14,6 +14,9 @@ afterAll(async () => {
   // Leave A as the other test files expect it (fresh 25 min report).
   await pool.query("UPDATE queue_status SET wait_minutes = 25, paused = false, updated_at = now() WHERE shop_id = (SELECT id FROM shops WHERE slug = 'a')");
   await pool.end();
+  // Written behind the app's back, so the server's public queue cache (PUBLIC_QUEUE_CACHE_MS,
+  // 2 s by default, audit plan C1.1) may still hold the last panel value: let it expire.
+  await new Promise((resolve) => setTimeout(resolve, 2_100));
 });
 
 async function cookieFor(host: string, usuario: string, senha: string): Promise<string> {

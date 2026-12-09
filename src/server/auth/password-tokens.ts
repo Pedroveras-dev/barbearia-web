@@ -9,7 +9,7 @@ import type { ShopId } from "@/server/db/shop-id";
 import { appendAudit } from "./audit";
 import { getAuthConfig } from "./config";
 import { checkPasswordPolicy, type PasswordPolicyResult } from "./credentials";
-import { hashPassword } from "./password-hash";
+import { hashPassword, isPasswordHashBusy } from "./password-hash";
 import { revokeUserSessions } from "./sessions";
 import { generateToken, hashToken, isWellFormedToken } from "./tokens";
 import { fail, type Result } from "./types";
@@ -50,10 +50,10 @@ export async function issuePasswordToken(
   return { token, expiresAt };
 }
 
-export type SetPasswordError = "invalid_token" | Exclude<PasswordPolicyResult, { ok: true }>["reason"];
+export type SetPasswordError = "invalid_token" | "busy" | Exclude<PasswordPolicyResult, { ok: true }>["reason"];
 
 const INVALID_TOKEN = "Código inválido ou expirado. Peça um novo código.";
-const POLICY_MESSAGES: Record<Exclude<SetPasswordError, "invalid_token">, string> = {
+const POLICY_MESSAGES: Record<Exclude<SetPasswordError, "invalid_token" | "busy">, string> = {
   too_short: "A senha precisa ter pelo menos 15 caracteres. Uma frase com espaços funciona bem.",
   too_long: "A senha pode ter no máximo 128 caracteres.",
   too_common: "Essa senha é muito comum ou previsível. Escolha outra.",
@@ -96,7 +96,14 @@ export async function setPasswordWithToken(input: {
 
   const policy = checkPasswordPolicy(input.newPassword, { username: target.username, shopSlug: input.shopSlug });
   if (!policy.ok) return fail(policy.reason, POLICY_MESSAGES[policy.reason]);
-  const passwordHash = await hashPassword(policy.password);
+  let passwordHash: string;
+  try {
+    passwordHash = await hashPassword(policy.password);
+  } catch (error) {
+    // Too many password computations at once (memory guard): the code is not consumed, the person retries.
+    if (isPasswordHashBusy(error)) return fail("busy", "Muitos acessos ao mesmo tempo. Tente de novo em instantes.");
+    throw error;
+  }
 
   try {
     const username = await getDb().transaction(async (tx) => {

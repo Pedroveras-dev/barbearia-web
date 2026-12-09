@@ -7,6 +7,8 @@ import { sessionCookieName } from "@/server/auth/cookie";
 import { checkSession } from "@/server/auth/sessions";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
+import { publicRead } from "@/server/protection/public-reads";
+import { oversizedBody, PUBLIC_BODY_MAX_BYTES, rateLimited, withSecurityHeaders } from "@/server/protection/request-guard";
 import { robotsTagFor, robotsTxt } from "@/server/seo/robots";
 import { isPlatformPath } from "@/server/tenant/platform-paths";
 import { getShopByHost } from "@/server/tenant/resolve";
@@ -18,7 +20,7 @@ import { decideRoute } from "@/server/tenant/routing";
  * read; X-Forwarded-Host and client tenant headers are ignored (D-J08).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  return withSiteHeaders(await route(request), request.nextUrl.pathname);
+  return withSecurityHeaders(withSiteHeaders(await route(request), request.nextUrl.pathname), request.nextUrl.pathname);
 }
 
 async function route(request: NextRequest): Promise<NextResponse> {
@@ -27,6 +29,9 @@ async function route(request: NextRequest): Promise<NextResponse> {
   const decision = decideRoute({ rawHost: request.headers.get("host"), pathname, rootDomain: PLATFORM_ROOT_DOMAIN });
 
   if (decision.action === "reject") return reject(decision.status);
+  // Audit plan C1.2: per client IP and host, before any database work (active only behind a trusted proxy).
+  const limited = rateLimited(request, (request.headers.get("host") ?? "").toLowerCase());
+  if (limited) return withVaryHost(limited);
   if (decision.action === "platform") {
     if (pathname === "/robots.txt") return robots();
     // P-T07: unknown platform paths get a real 404 instead of an empty 200 page.
@@ -46,6 +51,10 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (isProtectedPath(pathname)) {
     const gate = await gateProtected(request, shop.id);
     if (gate) return gate;
+  } else {
+    // Outside the panel nobody needs a large body (security review of 09/12).
+    const tooLarge = oversizedBody(request, PUBLIC_BODY_MAX_BYTES);
+    if (tooLarge) return withVaryHost(tooLarge);
   }
 
   return withVaryHost(NextResponse.rewrite(internalUrl(request, decision.rewritePath)));
@@ -59,7 +68,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
  */
 async function isPublishedHaircut(shopId: ShopId, slug: string): Promise<boolean> {
   try {
-    return (await tenantDb(shopId).haircuts.findPublishedBySlug(slug)) !== null;
+    return (await publicRead(shopId, (db) => tenantDb(shopId, db).haircuts.findPublishedBySlug(slug))) !== null;
   } catch {
     return true;
   }
@@ -104,7 +113,11 @@ async function gateProtected(request: NextRequest, shopId: ShopId): Promise<Next
   const check = await checkSession(token, shopId, new Date(), { touch: !isPrefetch(request) });
   if (check.status === "foreign") return reject(403);
   if (check.status === "valid") return null;
-  if (request.method !== "GET" && request.method !== "HEAD") return null; // Server Actions refuse on their own.
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    // Server Actions refuse on their own (with a friendly message); without a session only small bodies get there.
+    const tooLarge = oversizedBody(request, PUBLIC_BODY_MAX_BYTES);
+    return tooLarge ? withVaryHost(tooLarge) : null;
+  }
   const path = check.status === "ended" ? "/entrar?motivo=sessao-expirada" : "/entrar";
   // Built on request.url (same origin Next compares with), which Next turns into a
   // relative Location, so the browser stays on the public host it used (verified by HTTP test).

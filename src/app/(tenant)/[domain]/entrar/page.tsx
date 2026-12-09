@@ -9,6 +9,7 @@ import { BrandLine } from "@/components/ui/brand-line";
 import { LoginForm } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Entrar" }, host: "", path: "/entrar" });
@@ -22,7 +23,7 @@ const NOTICES: Record<string, { tone: "info" | "success"; text: string }> = {
 export default function LoginPage({ params, searchParams }: PageProps<"/[domain]/entrar">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <Suspense fallback={<p className="text-muted">Carregando…</p>}>
+      <Suspense fallback={<LoadingFallback className="" />}>
         <LoginPanel params={params} searchParams={searchParams} />
       </Suspense>
     </main>

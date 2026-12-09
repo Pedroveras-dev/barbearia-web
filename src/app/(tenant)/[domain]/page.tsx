@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
@@ -7,6 +8,7 @@ import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, S
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
+import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[domain]">): Promise<Metadata> {
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/[domain]">): Prom
 
 export default function TenantHomePage({ params }: PageProps<"/[domain]">) {
   return (
-    <Suspense fallback={<p className="px-4 py-16 text-muted">Carregando…</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <TenantHome params={params} />
     </Suspense>
   );
@@ -35,7 +37,7 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   if (!shop) notFound();
   const [{ theme, content }, queue, preview, info] = await Promise.all([
     getShopBranding(shop),
-    loadPublicQueue(shop.id, new Date()),
+    loadPublicQueue(shop.id, await requestTime()),
     loadCatalogPreview(shop.id),
     loadShopInfo(shop.id),
   ]);
@@ -84,4 +86,14 @@ function pendingNotice(queuePending: boolean, vitrinePending: boolean): string |
   if (queuePending) return "A situação da fila ainda está em preparação e aparecerá aqui.";
   if (vitrinePending) return "A vitrine de cortes ainda está em preparação e aparecerá aqui.";
   return null;
+}
+
+/**
+ * The server clock for this request. `connection()` first tells Next.js this
+ * render belongs to a request, so the time is never read while prerendering
+ * (seen under load on 09/12: "unstable value `new Date()` while prerendering").
+ */
+async function requestTime(): Promise<Date> {
+  await connection();
+  return new Date();
 }

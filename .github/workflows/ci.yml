@@ -59,5 +59,13 @@ jobs:
       - name: Install (lockfile)
         run: npm ci
 
+      # Audit plan C1.6: what ships to production must have no high/critical advisory.
+      # The development tree is audited too, but only reported (it never reaches production).
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit development dependencies (report only)
+        run: npm audit --audit-level=critical || echo "::warning::npm audit found advisories in development dependencies"
+
       - name: Check (lint, typecheck, tests, build, e2e)
         run: npm run check
