@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 09/12/2026 (America/Fortaleza): correções da auditoria de segurança de 04/12 implementadas localmente na branch `fix/auditoria-seguranca`, sem push (inclui a branch `docs/atualizacao-equipe`, com o roteiro de testes). Até a T11, tudo está na `main` (`5ec9f88`). A meta de 30/11 passou sem a Fase 1 vendável: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
+Atualizado em: 09/12/2026 (America/Fortaleza): correções da auditoria de segurança de 04/12 integradas na `main` pelo PR 14 (Jp, 09/12; `6d69aa8`), com CI verde no PR e na `main`. O PR trouxe também o roteiro de testes de 02/12 (branch `docs/atualizacao-equipe`). A meta de 30/11 passou sem a Fase 1 vendável: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,7 +40,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
-**09/12 — correções da auditoria de segurança (Jeiel, 04/12) e revisão própria:** pedido de Matheus via Jp, seguindo o "Plano de correções da auditoria". Branch `fix/auditoria-seguranca`, a partir da `main` `5ec9f88`. Commits locais, **sem push**. Detalhes, configuração e medições: [`SEGURANCA.md`](SEGURANCA.md).
+**09/12 — correções da auditoria de segurança (Jeiel, 04/12) e revisão própria:** pedido de Matheus via Jp, seguindo o "Plano de correções da auditoria". Branch `fix/auditoria-seguranca`, a partir da `main` `5ec9f88`. **Integrada na `main` pelo PR 14** (Jp, 09/12; `6d69aa8`), com CI verde no PR (execução 48394889177) e na `main` (48395235821). Detalhes, configuração e medições: [`SEGURANCA.md`](SEGURANCA.md).
 - **Feito (plano C1.1, C1.2, C1.3, C1.5, C1.6, parte de C1.8 e C1.9):**
   - `npm audit` zerado, e a CI bloqueia alta/crítica em produção;
   - leituras públicas com limite por barbearia, pool próprio e cache curto da fila;
@@ -294,7 +294,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
 | T10 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 12, CI verde); conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Prova no R2 (P-T08); staging; aceite |
 | T11 | Interface + metadados | **Implementada localmente**; integrada na `main` (PR 13, CI verde) | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | Aceite visual; staging (P-T10) |
-| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida localmente (`SEGURANCA.md`) | PR das correções; testes da equipe; staging |
+| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida e integrada na `main` (PR 14, CI verde; `SEGURANCA.md`) | Testes da equipe; staging |
 | T02, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.

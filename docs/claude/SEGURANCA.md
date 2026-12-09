@@ -5,7 +5,7 @@ Fontes:
 - **"Plano de correções da auditoria"** (passos C0.x, C1.x e D1–D3).
 - Revisão de segurança própria de 09/12/2026.
 
-Os três documentos foram recebidos por Jp e não estão versionados. Implementação na branch `fix/auditoria-seguranca`. Decisões técnicas: D-T42 a D-T48 em [`DECISOES.md`](DECISOES.md).
+Os três documentos foram recebidos por Jp e não estão versionados. Implementação na branch `fix/auditoria-seguranca`, integrada na `main` pelo PR 14 (09/12, CI verde). Decisões técnicas: D-T42 a D-T48 em [`DECISOES.md`](DECISOES.md).
 
 ## 1. Situação de cada item
 
@@ -118,4 +118,4 @@ Para o registro da equipe; nenhuma muda as conclusões.
 - **"main (103 testes)":** 103 era a contagem dos testes **HTTP**. Na época, a `main` tinha 637 testes de unidade e integração. Os 503 da T10 também eram de unidade e integração.
 - **Tabela de carga:** o texto cita 300 conexões, mas a tabela parava em 150. A seção 5 traz a linha de 300.
 - **"Heurística detectando dado pessoal no login":** ela fica nas **fotos** (referência do termo, motivo da revogação e texto alternativo), não no login.
-- **Commit `6a7e9ae`, das capturas:** já foi corrigido na branch `docs/atualizacao-equipe`, ainda sem PR.
+- **Commit `6a7e9ae`, das capturas:** corrigido: as capturas entraram na `main` com o PR 14.
