@@ -49,7 +49,7 @@ export function securityHeaders(options: HeaderOptions & { privatePath: boolean 
     "x-frame-options": "DENY",
     // The panel and the login never pass their address to another site.
     "referrer-policy": options.privatePath ? "no-referrer" : "strict-origin-when-cross-origin",
-    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "cross-origin-opener-policy": "same-origin",
   };
   if (options.cspMode !== "off") {

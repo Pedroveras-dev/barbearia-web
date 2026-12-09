@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 02/12/2026 (America/Fortaleza): T01 a T11 integradas na `main` (`5ec9f88`, PR 13, 29/11), com CI verde (execução 46305890379). A meta de 30/11 passou **sem a Fase 1 vendável**: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto. Preparado o material para os testes da equipe: [`ROTEIRO_TESTES.md`](ROTEIRO_TESTES.md).
+Atualizado em: 09/12/2026 (America/Fortaleza): correções da auditoria de segurança de 04/12 implementadas localmente na branch `fix/auditoria-seguranca`, sem push (inclui a branch `docs/atualizacao-equipe`, com o roteiro de testes). Até a T11, tudo está na `main` (`5ec9f88`). A meta de 30/11 passou sem a Fase 1 vendável: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
 Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -40,6 +40,25 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continuam no remoto.
+**09/12 — correções da auditoria de segurança (Jeiel, 04/12) e revisão própria:** pedido de Matheus via Jp, seguindo o "Plano de correções da auditoria". Branch `fix/auditoria-seguranca`, a partir da `main` `5ec9f88`. Commits locais, **sem push**. Detalhes, configuração e medições: [`SEGURANCA.md`](SEGURANCA.md).
+- **Feito (plano C1.1, C1.2, C1.3, C1.5, C1.6, parte de C1.8 e C1.9):**
+  - `npm audit` zerado, e a CI bloqueia alta/crítica em produção;
+  - leituras públicas com limite por barbearia, pool próprio e cache curto da fila;
+  - cache da barbearia por endereço;
+  - limite por IP, ativo só com proxy confiável;
+  - cabeçalhos de segurança e CSP em "só relatar";
+  - aviso `<noscript>`;
+  - `X-Powered-By` removido.
+- **Achados novos e corrigidos:** Argon2 sem limite global (memória), corpo de 9 MB em rotas sem sessão, e módulos duplicados no servidor (caches e limites em várias cópias, inclusive mais de um pool de banco por processo).
+- **Verificação:**
+  - `npm run check` exit 0 na versão final: lint, tipos, **667** testes de unidade e integração, build e **118** testes HTTP;
+  - 5 mutações detectadas;
+  - carga local, `main` antiga contra a branch: p95 da barbearia B com 300 conexões contra a A cai de 610 ms para 418 ms, e para 129 ms com o limite por IP;
+  - navegador (Playwright, build de produção, `CSP_MODE=enforce`): plataforma, home com foto, página do corte, modal de antes/depois e login sem violação de CSP. O painel não foi verificado;
+  - `/security-review`: nenhum achado.
+- **Não feito:** P-T03/C1.7 (recomendação em `SEGURANCA.md` §6), C1.10, C1.12 e todo o bloco A (Fase 0), que depende de servidor e autorização de custo.
+- **Correções ao relatório da auditoria:** `SEGURANCA.md` §7.
+
 **02/12 — material para os testes da equipe (só documentação):** pedido de Matheus via Jp.
 - O passo a passo do README foi refeito num clone limpo da `main`, com banco separado (criado e apagado no ensaio): `npm ci`, migrations, seed e build com sucesso. Home, `/cortes` e `/api/fila` de A, B e C responderam 200, e `/painel` sem sessão respondeu 303.
 - Achado: só com o `.env.example`, o envio de fotos é recusado e os links de demonstração não aparecem. O roteiro traz as linhas que faltam. Windows e macOS não foram testados.
@@ -275,7 +294,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
 | T10 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 12, CI verde); conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Prova no R2 (P-T08); staging; aceite |
 | T11 | Interface + metadados | **Implementada localmente**; integrada na `main` (PR 13, CI verde) | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | Aceite visual; staging (P-T10) |
-| T13 | Qualidade | A iniciar | Roteiro manual da Fase 1 pronto (`ROTEIRO_TESTES.md`); execução pela equipe pendente | Testes de Matheus e Jeiel |
+| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida localmente (`SEGURANCA.md`) | PR das correções; testes da equipe; staging |
 | T02, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
