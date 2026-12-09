@@ -19,6 +19,12 @@ npm run check                # lint + tipos + testes + build + testes HTTP
 npm run dev -- -H localhost  # abrir http://barbearia-a.localhost:3000/definir-senha
 ```
 
+## Testar a Fase 1
+
+Roteiro para quem vai testar, com a configuração extra do `.env.local` (fotos e barbearias de demonstração): [`docs/claude/ROTEIRO_TESTES.md`](docs/claude/ROTEIRO_TESTES.md).
+
+Para atualizar uma cópia antiga: `git switch main`, `git pull`, `npm ci`, `npm run db:up`, `npm run db:migrate`.
+
 ## Scripts
 
 | Comando | O que faz |
