@@ -89,9 +89,12 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   // T11 platform page: local environment, demo links to A and B (plus a slug that does not
   // exist, which must be skipped) and no platform contact, whatever .env.local says.
   const site = { APP_ENV: "local", DEMO_SHOP_SLUGS: "a,b,inexistente", PLATFORM_CONTACT_WHATSAPP: "", PLATFORM_CONTACT_EMAIL: "" };
+  // Audit plan C1.2: the per-IP limit needs a header a trusted proxy overwrites. Here the tests
+  // play that proxy with a header only security.e2e sends; every other test is never limited.
+  const protection = { TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip", RATE_LIMIT_PER_MINUTE: "120", CSP_MODE: "report-only" };
 
   const server = spawn("node_modules/.bin/next", ["start", "-p", String(E2E_PORT), "-H", "localhost"], {
-    env: { ...process.env, ...media, ...site, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
+    env: { ...process.env, ...media, ...site, ...protection, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForReady(server);

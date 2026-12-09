@@ -1,7 +1,21 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Audit plan C1.9: do not announce the framework. Pages and APIs get their security
+  // headers from the proxy (src/server/protection/request-guard.ts); the static files
+  // the proxy does not see get the ones below.
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-site" },
+        ],
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

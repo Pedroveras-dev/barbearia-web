@@ -8,6 +8,7 @@ import { checkSession } from "@/server/auth/sessions";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
 import { publicRead } from "@/server/protection/public-reads";
+import { rateLimited, withSecurityHeaders } from "@/server/protection/request-guard";
 import { robotsTagFor, robotsTxt } from "@/server/seo/robots";
 import { isPlatformPath } from "@/server/tenant/platform-paths";
 import { getShopByHost } from "@/server/tenant/resolve";
@@ -19,7 +20,7 @@ import { decideRoute } from "@/server/tenant/routing";
  * read; X-Forwarded-Host and client tenant headers are ignored (D-J08).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
-  return withSiteHeaders(await route(request), request.nextUrl.pathname);
+  return withSecurityHeaders(withSiteHeaders(await route(request), request.nextUrl.pathname), request.nextUrl.pathname);
 }
 
 async function route(request: NextRequest): Promise<NextResponse> {
@@ -28,6 +29,9 @@ async function route(request: NextRequest): Promise<NextResponse> {
   const decision = decideRoute({ rawHost: request.headers.get("host"), pathname, rootDomain: PLATFORM_ROOT_DOMAIN });
 
   if (decision.action === "reject") return reject(decision.status);
+  // Audit plan C1.2: per client IP and host, before any database work (active only behind a trusted proxy).
+  const limited = rateLimited(request, (request.headers.get("host") ?? "").toLowerCase());
+  if (limited) return withVaryHost(limited);
   if (decision.action === "platform") {
     if (pathname === "/robots.txt") return robots();
     // P-T07: unknown platform paths get a real 404 instead of an empty 200 page.
