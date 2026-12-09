@@ -2,6 +2,7 @@ import "server-only";
 
 import { hash, verify, type Algorithm, type Options } from "@node-rs/argon2";
 
+import { processSingleton } from "@/lib/process-singleton";
 import { getProtectionConfig } from "@/server/protection/config";
 import { createKeyGate, GateBusyError, type KeyGate } from "@/server/protection/key-gate";
 
@@ -13,8 +14,8 @@ import { createKeyGate, GateBusyError, type KeyGate } from "@/server/protection/
 const OPTIONS: Options = { algorithm: 2 as Algorithm, memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 const CURRENT_PREFIX = "$argon2id$v=19$m=19456,t=2,p=1$";
 
-let dummyHash: Promise<string> | undefined;
-let gate: KeyGate | undefined;
+/** One per process (src/lib/process-singleton.ts), or each bundle would have its own limit. */
+const state = processSingleton<{ dummyHash?: Promise<string>; gate?: KeyGate }>("argon2", () => ({}));
 
 /** Raised when too many Argon2 computations are running or waiting (memory guard). */
 export class PasswordHashBusyError extends GateBusyError {}
@@ -27,9 +28,9 @@ export class PasswordHashBusyError extends GateBusyError {}
  */
 async function limited<T>(work: () => Promise<T>): Promise<T> {
   const config = getProtectionConfig();
-  gate ??= createKeyGate({ maxConcurrent: config.ARGON2_MAX_CONCURRENT, maxQueue: config.ARGON2_MAX_QUEUE, waitMs: config.ARGON2_WAIT_MS });
+  state.gate ??= createKeyGate({ maxConcurrent: config.ARGON2_MAX_CONCURRENT, maxQueue: config.ARGON2_MAX_QUEUE, waitMs: config.ARGON2_WAIT_MS });
   try {
-    return await gate.run("argon2", work);
+    return await state.gate.run("argon2", work);
   } catch (error) {
     if (error instanceof GateBusyError && !(error instanceof PasswordHashBusyError)) throw new PasswordHashBusyError();
     throw error;
@@ -48,11 +49,11 @@ export function hashPassword(normalizedPassword: string): Promise<string> {
 export async function verifyPassword(storedHash: string | null, normalizedPassword: string): Promise<boolean> {
   if (!storedHash) {
     // A refusal while computing it must not stay cached: the next login tries again.
-    dummyHash ??= limited(() => hash("dummy-password-for-timing-equalization", OPTIONS)).catch((error: unknown) => {
-      dummyHash = undefined;
+    state.dummyHash ??= limited(() => hash("dummy-password-for-timing-equalization", OPTIONS)).catch((error: unknown) => {
+      state.dummyHash = undefined;
       throw error;
     });
-    await safeVerify(await dummyHash, normalizedPassword);
+    await safeVerify(await state.dummyHash, normalizedPassword);
     return false;
   }
   return safeVerify(storedHash, normalizedPassword);
@@ -74,5 +75,5 @@ async function safeVerify(storedHash: string, password: string): Promise<boolean
 
 /** Tests only: forget the gate, or replace it with tighter limits. */
 export function resetPasswordHashGate(limits?: { maxConcurrent: number; maxQueue: number; waitMs: number }): void {
-  gate = limits ? createKeyGate(limits) : undefined;
+  state.gate = limits ? createKeyGate(limits) : undefined;
 }

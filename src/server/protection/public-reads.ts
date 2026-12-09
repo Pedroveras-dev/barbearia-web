@@ -1,5 +1,6 @@
 import "server-only";
 
+import { processSingleton } from "@/lib/process-singleton";
 import { getPublicDb, type Executor } from "@/server/db/client";
 import type { ShopId } from "@/server/db/shop-id";
 
@@ -14,14 +15,14 @@ import { createTtlCache, type TtlCache } from "./ttl-cache";
  * of other shops, of the panel or of the login. Past the limit the read
  * fails at once (GateBusyError) and the loaders answer "unavailable".
  */
-let gate: KeyGate | undefined;
-let queueCache: TtlCache<ShopId, unknown> | undefined;
-let shopCache: TtlCache<string, unknown> | undefined;
+type State = { gate?: KeyGate; queueCache?: TtlCache<ShopId, unknown>; shopCache?: TtlCache<string, unknown> };
+/** One per process (src/lib/process-singleton.ts): the panel's invalidation must reach /api/fila. */
+const state = processSingleton<State>("public-reads", () => ({}));
 
 function getGate(): KeyGate {
   const config = getProtectionConfig();
-  gate ??= createKeyGate({ maxConcurrent: config.PUBLIC_READS_PER_SHOP, maxQueue: config.PUBLIC_READ_QUEUE, waitMs: config.PUBLIC_READ_WAIT_MS });
-  return gate;
+  state.gate ??= createKeyGate({ maxConcurrent: config.PUBLIC_READS_PER_SHOP, maxQueue: config.PUBLIC_READ_QUEUE, waitMs: config.PUBLIC_READ_WAIT_MS });
+  return state.gate;
 }
 
 export function publicRead<T>(shopId: ShopId, work: (db: Executor) => Promise<T>): Promise<T> {
@@ -35,13 +36,13 @@ export function publicRead<T>(shopId: ShopId, work: (db: Executor) => Promise<T>
  * 120 min" is never delayed by the cache.
  */
 export function cachedQueueData<T>(shopId: ShopId, load: () => Promise<T>): Promise<T> {
-  queueCache ??= createTtlCache<ShopId, unknown>({ ttlMs: getProtectionConfig().PUBLIC_QUEUE_CACHE_MS, maxEntries: 5_000 });
-  return queueCache.get(shopId, load) as Promise<T>;
+  state.queueCache ??= createTtlCache<ShopId, unknown>({ ttlMs: getProtectionConfig().PUBLIC_QUEUE_CACHE_MS, maxEntries: 5_000 });
+  return state.queueCache.get(shopId, load) as Promise<T>;
 }
 
 /** Called right after a queue report or settings change is committed in this process. */
 export function invalidateQueueData(shopId: ShopId): void {
-  queueCache?.invalidate(shopId);
+  state.queueCache?.invalidate(shopId);
 }
 
 /**
@@ -50,20 +51,20 @@ export function invalidateQueueData(shopId: ShopId): void {
  * appears quickly; existing ones for SHOP_LOOKUP_CACHE_MS.
  */
 export function cachedShopLookup<T>(slug: string, load: () => Promise<T | null>): Promise<T | null> {
-  if (!shopCache) {
+  if (!state.shopCache) {
     const ttl = getProtectionConfig().SHOP_LOOKUP_CACHE_MS;
-    shopCache = createTtlCache<string, unknown>({ ttlMs: (value) => (value === null ? Math.min(ttl, 5_000) : ttl), maxEntries: 10_000 });
+    state.shopCache = createTtlCache<string, unknown>({ ttlMs: (value) => (value === null ? Math.min(ttl, 5_000) : ttl), maxEntries: 10_000 });
   }
-  return shopCache.get(slug, load) as Promise<T | null>;
+  return state.shopCache.get(slug, load) as Promise<T | null>;
 }
 
 export function invalidateShopLookup(slug: string): void {
-  shopCache?.invalidate(slug);
+  state.shopCache?.invalidate(slug);
 }
 
 /** Tests only: forget gates and caches (the integration database is truncated between tests). */
 export function resetPublicReadState(): void {
-  gate = undefined;
-  queueCache = undefined;
-  shopCache = undefined;
+  state.gate = undefined;
+  state.queueCache = undefined;
+  state.shopCache = undefined;
 }

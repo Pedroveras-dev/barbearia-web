@@ -5,6 +5,7 @@ import type { PgDatabase } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
 
 import { getServerEnv } from "@/lib/env";
+import { processSingleton } from "@/lib/process-singleton";
 import { getProtectionConfig } from "@/server/protection/config";
 
 import * as coreSchema from "./schema";
@@ -16,21 +17,20 @@ export type Database = NodePgDatabase<typeof schema>;
 /** The database or an open transaction. */
 export type Executor = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
-let pool: Pool | undefined;
-let database: Database | undefined;
-let publicPool: Pool | undefined;
-let publicDatabase: Database | undefined;
+type Pools = { pool?: Pool; database?: Database; publicPool?: Pool; publicDatabase?: Database };
+/** Shared by every bundle of the process: one main pool and one public pool, never one per route. */
+const pools = processSingleton<Pools>("db-pools", () => ({}));
 
 /**
  * Raw database access. Feature code must not import this module:
  * use `tenantDb(shopId)` for tenant data and `server/platform` for platform data.
  */
 export function getDb(): Database {
-  if (!database) {
-    pool = new Pool({ connectionString: getServerEnv().DATABASE_URL, max: getProtectionConfig().DB_POOL_MAX });
-    database = drizzle(pool, { schema });
+  if (!pools.database) {
+    pools.pool = new Pool({ connectionString: getServerEnv().DATABASE_URL, max: getProtectionConfig().DB_POOL_MAX });
+    pools.database = drizzle(pools.pool, { schema });
   }
-  return database;
+  return pools.database;
 }
 
 /**
@@ -41,22 +41,22 @@ export function getDb(): Database {
  * Used only through server/protection/public-reads.ts.
  */
 export function getPublicDb(): Database {
-  if (!publicDatabase) {
-    publicPool = new Pool({
+  if (!pools.publicDatabase) {
+    pools.publicPool = new Pool({
       connectionString: getServerEnv().DATABASE_URL,
       max: getProtectionConfig().PUBLIC_DB_POOL_MAX,
       connectionTimeoutMillis: 3_000,
     });
-    publicDatabase = drizzle(publicPool, { schema });
+    pools.publicDatabase = drizzle(pools.publicPool, { schema });
   }
-  return publicDatabase;
+  return pools.publicDatabase;
 }
 
 export async function closeDb(): Promise<void> {
-  const current = [pool, publicPool];
-  pool = undefined;
-  database = undefined;
-  publicPool = undefined;
-  publicDatabase = undefined;
+  const current = [pools.pool, pools.publicPool];
+  pools.pool = undefined;
+  pools.database = undefined;
+  pools.publicPool = undefined;
+  pools.publicDatabase = undefined;
   await Promise.all(current.map((item) => item?.end()));
 }

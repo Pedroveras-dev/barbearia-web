@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { processSingleton } from "@/lib/process-singleton";
 import { getSiteEnv } from "@/lib/site-env";
 import { isPrivatePath } from "@/server/seo/robots";
 
@@ -11,7 +12,7 @@ import { httpsOrigin, securityHeaders } from "./security-headers";
  * What the proxy adds to every request (audit plan C1.2 and C1.5). Kept out
  * of proxy.ts so routing stays readable.
  */
-let limiter: RateLimiter | undefined;
+const state = processSingleton<{ limiter?: RateLimiter }>("rate-limit", () => ({}));
 
 /**
  * 429 when the client exceeded RATE_LIMIT_PER_MINUTE on this host, or null.
@@ -24,8 +25,8 @@ export function rateLimited(request: NextRequest, hostKey: string): NextResponse
   if (!config.TRUSTED_CLIENT_IP_HEADER) return null;
   const ip = clientIpFrom(request.headers.get(config.TRUSTED_CLIENT_IP_HEADER));
   if (!ip) return null;
-  limiter ??= createRateLimiter({ perMinute: config.RATE_LIMIT_PER_MINUTE, maxKeys: 50_000 });
-  const decision = limiter.hit(`${ip}|${hostKey}`);
+  state.limiter ??= createRateLimiter({ perMinute: config.RATE_LIMIT_PER_MINUTE, maxKeys: 50_000 });
+  const decision = state.limiter.hit(`${ip}|${hostKey}`);
   if (decision.allowed) return null;
 
   const headers = { "retry-after": String(decision.retryAfterSeconds), "cache-control": "no-store" };
@@ -81,5 +82,5 @@ function plain(status: number, body: string): NextResponse {
 
 /** Tests only. */
 export function resetRateLimiter(): void {
-  limiter = undefined;
+  state.limiter = undefined;
 }
