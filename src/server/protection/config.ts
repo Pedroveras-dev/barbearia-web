@@ -28,6 +28,14 @@ const schema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().regex(/^[a-z0-9-]{1,64}$/).optional(),
   ),
+  /**
+   * Argon2 computations at once in this process (each takes about 19 MiB), how
+   * many may wait, and for how long. Login with random usernames from many IPs
+   * cannot exhaust the memory: past the limit the login answers "try again".
+   */
+  ARGON2_MAX_CONCURRENT: int(1, 64, 4),
+  ARGON2_MAX_QUEUE: int(0, 10_000, 64),
+  ARGON2_WAIT_MS: int(100, 60_000, 10_000),
   /** C1.5: Content-Security-Policy as report-only (default, as the plan asks), enforced, or off. */
   CSP_MODE: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["report-only", "enforce", "off"]).default("report-only")),
 });
