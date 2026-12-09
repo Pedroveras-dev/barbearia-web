@@ -4,7 +4,7 @@ import { hash, verify, type Algorithm, type Options } from "@node-rs/argon2";
 
 import { processSingleton } from "@/lib/process-singleton";
 import { getProtectionConfig } from "@/server/protection/config";
-import { createKeyGate, GateBusyError, type KeyGate } from "@/server/protection/key-gate";
+import { createKeyGate, GateBusyError, isGateBusy, type KeyGate } from "@/server/protection/key-gate";
 
 /**
  * Argon2id with the OWASP Password Storage minimum (m = 19 MiB, t = 2, p = 1).
@@ -18,7 +18,15 @@ const CURRENT_PREFIX = "$argon2id$v=19$m=19456,t=2,p=1$";
 const state = processSingleton<{ dummyHash?: Promise<string>; gate?: KeyGate }>("argon2", () => ({}));
 
 /** Raised when too many Argon2 computations are running or waiting (memory guard). */
-export class PasswordHashBusyError extends GateBusyError {}
+export class PasswordHashBusyError extends GateBusyError {
+  constructor() {
+    super();
+    this.name = "PasswordHashBusyError";
+  }
+}
+
+/** By name, never instanceof (see isGateBusy). */
+export const isPasswordHashBusy = isGateBusy;
 
 /**
  * Every Argon2 computation (hash or verify, including the dummy one for unknown
@@ -32,7 +40,7 @@ async function limited<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await state.gate.run("argon2", work);
   } catch (error) {
-    if (error instanceof GateBusyError && !(error instanceof PasswordHashBusyError)) throw new PasswordHashBusyError();
+    if (isGateBusy(error)) throw new PasswordHashBusyError();
     throw error;
   }
 }

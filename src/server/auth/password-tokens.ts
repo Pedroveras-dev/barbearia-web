@@ -9,7 +9,7 @@ import type { ShopId } from "@/server/db/shop-id";
 import { appendAudit } from "./audit";
 import { getAuthConfig } from "./config";
 import { checkPasswordPolicy, type PasswordPolicyResult } from "./credentials";
-import { hashPassword, PasswordHashBusyError } from "./password-hash";
+import { hashPassword, isPasswordHashBusy } from "./password-hash";
 import { revokeUserSessions } from "./sessions";
 import { generateToken, hashToken, isWellFormedToken } from "./tokens";
 import { fail, type Result } from "./types";
@@ -101,7 +101,7 @@ export async function setPasswordWithToken(input: {
     passwordHash = await hashPassword(policy.password);
   } catch (error) {
     // Too many password computations at once (memory guard): the code is not consumed, the person retries.
-    if (error instanceof PasswordHashBusyError) return fail("busy", "Muitos acessos ao mesmo tempo. Tente de novo em instantes.");
+    if (isPasswordHashBusy(error)) return fail("busy", "Muitos acessos ao mesmo tempo. Tente de novo em instantes.");
     throw error;
   }
 

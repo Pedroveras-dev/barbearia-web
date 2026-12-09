@@ -12,6 +12,15 @@ export class GateBusyError extends Error {
   }
 }
 
+/**
+ * True for a refusal by any gate. Checks the name, not the class: Next.js may
+ * load this module more than once in the same process (src/lib/process-singleton.ts),
+ * and the shared gate may throw an instance of another copy of the class.
+ */
+export function isGateBusy(error: unknown): boolean {
+  return error instanceof Error && (error.name === "GateBusyError" || error.name === "PasswordHashBusyError");
+}
+
 export type KeyGate = {
   run<T>(key: string, job: () => Promise<T>): Promise<T>;
   /** Running + waiting jobs of a key (tests and diagnostics). */

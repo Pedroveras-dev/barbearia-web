@@ -1,7 +1,9 @@
 /**
  * Small in-process cache with expiry and single flight (audit plan C1.1).
- * Pure: the clock is injected. Concurrent `get` calls for the same key share
- * one load; errors are never cached; `invalidate` makes a load already in
+ * Pure: the clock is injected. The default clock is monotonic
+ * (performance.now): it only measures elapsed time, never jumps with the
+ * wall clock, and is allowed while Next.js prerenders (Date.now is not).
+ * Concurrent `get` calls for the same key share one load; errors are never cached; `invalidate` makes a load already in
  * flight unable to store its (now stale) result. Bounded: the oldest entries
  * are evicted past `maxEntries`. One instance per process: with more than one
  * replica, each keeps its own copy (docs/claude/SEGURANCA.md).
@@ -20,7 +22,7 @@ export function createTtlCache<K, V>(options: {
   maxEntries: number;
   now?: () => number;
 }): TtlCache<K, V> {
-  const now = options.now ?? Date.now;
+  const now = options.now ?? (() => performance.now());
   const entries = new Map<K, Entry<V>>();
   const inflight = new Map<K, { generation: number; promise: Promise<V> }>();
   const generations = new Map<K, number>();

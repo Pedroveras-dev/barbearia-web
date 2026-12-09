@@ -14,7 +14,7 @@ export type RateDecision = { allowed: true } | { allowed: false; retryAfterSecon
 export type RateLimiter = { hit(key: string): RateDecision; clear(): void };
 
 export function createRateLimiter(options: { perMinute: number; maxKeys: number; now?: () => number }): RateLimiter {
-  const now = options.now ?? Date.now;
+  const now = options.now ?? (() => performance.now()); // monotonic: only elapsed time matters
   const windows = new Map<string, { start: number; count: number }>();
   const WINDOW_MS = 60_000;
 

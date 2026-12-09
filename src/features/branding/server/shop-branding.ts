@@ -5,9 +5,8 @@ import { cache } from "react";
 import type { HostShop } from "@/features/shops";
 import { resolveContent, type ShopContent } from "@/server/branding/content";
 import { resolveTheme, type ResolvedTheme } from "@/server/branding/theme";
-import { logger } from "@/lib/logger";
 import { tenantDb } from "@/server/db/tenant";
-import { publicRead } from "@/server/protection/public-reads";
+import { logPublicReadFailure, publicRead } from "@/server/protection/public-reads";
 
 export type ShopBranding = {
   theme: ResolvedTheme;
@@ -29,7 +28,7 @@ export const getShopBranding = cache(async (shop: HostShop): Promise<ShopBrandin
     stored = await publicRead(shop.id, (db) => tenantDb(shop.id, db).branding.get());
   } catch (error) {
     // A flooded shop or a database error shows the neutral theme instead of an error page.
-    logger.error({ area: "identidade", erro: error instanceof Error ? error.name : "desconhecido" }, "leitura da identidade indisponível");
+    logPublicReadFailure("identidade", shop.id, error);
     return { theme: resolveTheme(undefined, shop.name).theme, content: {}, source: "unavailable", issues: [] };
   }
   if (!stored) return { theme: resolveTheme(undefined, shop.name).theme, content: {}, source: "default", issues: [] };

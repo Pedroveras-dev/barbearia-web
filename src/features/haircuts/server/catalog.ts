@@ -3,7 +3,7 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb, type TenantDb } from "@/server/db/tenant";
-import { publicRead } from "@/server/protection/public-reads";
+import { logPublicReadFailure, publicRead } from "@/server/protection/public-reads";
 
 import {
   CATEGORY_SLUG_MAX,
@@ -130,7 +130,7 @@ const UNAVAILABLE = { status: "unavailable" } as const;
  */
 function viaPublicRead<T>(shopId: ShopId, run: (reader: CatalogReader) => Promise<T>, unavailable: T, what: string): Promise<T> {
   return publicRead(shopId, (db) => run(tenantDb(shopId, db).haircuts)).catch((error: unknown) => {
-    logUnavailable(what, error);
+    logPublicReadFailure(`vitrine: ${what}`, shopId, error);
     return unavailable;
   });
 }

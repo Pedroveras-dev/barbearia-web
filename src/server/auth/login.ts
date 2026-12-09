@@ -8,7 +8,7 @@ import type { ShopId } from "@/server/db/shop-id";
 
 import { getAuthConfig } from "./config";
 import { normalizePassword, normalizeUsername, PASSWORD_MAX } from "./credentials";
-import { hashPassword, needsRehash, PasswordHashBusyError, verifyPassword } from "./password-hash";
+import { hashPassword, isPasswordHashBusy, needsRehash, verifyPassword } from "./password-hash";
 import { createSession, revokeSessionByToken } from "./sessions";
 import { clearLoginAttempts, reserveLoginAttempt } from "./throttle";
 import { fail, type Result } from "./types";
@@ -26,7 +26,7 @@ export async function login(input: LoginInput): Promise<Result<{ token: string }
     return await attemptLogin(input);
   } catch (error) {
     // Too many password checks at once (memory guard): nothing is decided, the person just retries.
-    if (error instanceof PasswordHashBusyError) return fail("busy", BUSY);
+    if (isPasswordHashBusy(error)) return fail("busy", BUSY);
     throw error;
   }
 }
@@ -62,7 +62,7 @@ async function attemptLogin(input: LoginInput): Promise<Result<{ token: string }
   if (needsRehash(usableHash)) {
     // Best effort: a busy moment only postpones the upgrade to the next login.
     const upgraded = await hashPassword(password).catch((error: unknown) => {
-      if (error instanceof PasswordHashBusyError) return null;
+      if (isPasswordHashBusy(error)) return null;
       throw error;
     });
     if (upgraded) await getDb().update(users).set({ passwordHash: upgraded }).where(eq(users.id, user.id));

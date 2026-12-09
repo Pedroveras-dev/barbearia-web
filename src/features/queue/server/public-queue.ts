@@ -1,9 +1,8 @@
 import "server-only";
 
-import { logger } from "@/lib/logger";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
-import { cachedQueueData, publicRead } from "@/server/protection/public-reads";
+import { cachedQueueData, logPublicReadFailure, publicRead } from "@/server/protection/public-reads";
 import { evaluateQueue } from "@/server/queue/display-state";
 import { resolveQueueSettings } from "@/server/queue/opening-hours";
 
@@ -29,7 +28,7 @@ export async function loadPublicQueue(shopId: ShopId, now: Date, reader?: QueueR
     const view = evaluateQueue({ settings, report, now });
     return { status: "ok", view: toPublicView(view), serverNow: now.toISOString() };
   } catch (error) {
-    logger.error({ area: "fila", erro: error instanceof Error ? error.name : "desconhecido" }, "leitura pública da fila indisponível");
+    logPublicReadFailure("fila", shopId, error);
     return { status: "unavailable" };
   }
 }

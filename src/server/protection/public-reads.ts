@@ -1,11 +1,12 @@
 import "server-only";
 
+import { logger } from "@/lib/logger";
 import { processSingleton } from "@/lib/process-singleton";
 import { getPublicDb, type Executor } from "@/server/db/client";
 import type { ShopId } from "@/server/db/shop-id";
 
 import { getProtectionConfig } from "./config";
-import { createKeyGate, type KeyGate } from "./key-gate";
+import { createKeyGate, isGateBusy, type KeyGate } from "./key-gate";
 import { createTtlCache, type TtlCache } from "./ttl-cache";
 
 /**
@@ -15,7 +16,7 @@ import { createTtlCache, type TtlCache } from "./ttl-cache";
  * of other shops, of the panel or of the login. Past the limit the read
  * fails at once (GateBusyError) and the loaders answer "unavailable".
  */
-type State = { gate?: KeyGate; queueCache?: TtlCache<ShopId, unknown>; shopCache?: TtlCache<string, unknown> };
+type State = { gate?: KeyGate; queueCache?: TtlCache<ShopId, unknown>; shopCache?: TtlCache<string, unknown>; busyLoggedAt?: Map<string, number> };
 /** One per process (src/lib/process-singleton.ts): the panel's invalidation must reach /api/fila. */
 const state = processSingleton<State>("public-reads", () => ({}));
 
@@ -27,6 +28,25 @@ function getGate(): KeyGate {
 
 export function publicRead<T>(shopId: ShopId, work: (db: Executor) => Promise<T>): Promise<T> {
   return getGate().run(shopId, () => work(getPublicDb()));
+}
+
+/**
+ * Logs a failed public read. A refusal by the shop's limit is expected under a
+ * flood, so it is a warning written at most once per shop every 10 s: one line
+ * per refused request would fill the disk (an attack on the logs).
+ */
+export function logPublicReadFailure(area: string, shopId: ShopId, error: unknown): void {
+  if (!isGateBusy(error)) {
+    logger.error({ area, erro: error instanceof Error ? error.name : "desconhecido" }, "leitura pública indisponível");
+    return;
+  }
+  state.busyLoggedAt ??= new Map();
+  const now = performance.now();
+  const last = state.busyLoggedAt.get(shopId);
+  if (last !== undefined && now - last < 10_000) return;
+  state.busyLoggedAt.set(shopId, now);
+  if (state.busyLoggedAt.size > 5_000) state.busyLoggedAt.clear();
+  logger.warn({ area, shopId }, "limite de leituras públicas da barbearia atingido (pedidos recusados por até 10 s)");
 }
 
 /**

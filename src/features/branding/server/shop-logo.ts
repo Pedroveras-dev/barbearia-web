@@ -2,9 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 
-import { logger } from "@/lib/logger";
 import type { ShopId } from "@/server/db/shop-id";
 import { mediaPublicReads } from "@/server/media";
+import { logPublicReadFailure } from "@/server/protection/public-reads";
 
 export type ShopLogo = { url: string; width: number; height: number };
 
@@ -23,7 +23,7 @@ export const getShopLogo = cache(async (shopId: ShopId): Promise<ShopLogo | null
     if (!logo || !SAFE_URL.test(logo.url) || !SIDE(logo.width) || !SIDE(logo.height)) return null;
     return { url: logo.url, width: logo.width, height: logo.height };
   } catch (error) {
-    logger.error({ area: "logo", erro: error instanceof Error ? error.name : "desconhecido" }, "leitura da logo indisponível");
+    logPublicReadFailure("logo", shopId, error);
     return null;
   }
 });
