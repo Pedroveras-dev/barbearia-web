@@ -55,6 +55,30 @@ export function withSecurityHeaders(response: NextResponse, pathname: string): N
   return response;
 }
 
+/** Bodies anyone may send without a session: login, set password, logout, public pages' actions. */
+export const PUBLIC_BODY_MAX_BYTES = 64 * 1024;
+
+/**
+ * 413/411 for a write whose body exceeds `maxBytes` or does not say its size
+ * (security review of 09/12). Next applies one Server Action body limit to
+ * every action (9 MB, needed by photo uploads), so without this anyone could
+ * send 9 MB to the login. Only a signed-in panel request may send more.
+ */
+export function oversizedBody(request: NextRequest, maxBytes: number): NextResponse | null {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return null;
+  const declared = request.headers.get("content-length");
+  if (declared === null) {
+    return request.body === null ? null : plain(411, "Informe o tamanho do envio.");
+  }
+  const size = /^\d{1,12}$/.test(declared) ? Number(declared) : Number.NaN;
+  if (!Number.isFinite(size)) return plain(400, "Requisição inválida");
+  return size > maxBytes ? plain(413, "Envio grande demais.") : null;
+}
+
+function plain(status: number, body: string): NextResponse {
+  return new NextResponse(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+}
+
 /** Tests only. */
 export function resetRateLimiter(): void {
   limiter = undefined;

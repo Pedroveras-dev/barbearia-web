@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { get } from "./http";
+import { get, send } from "./http";
 
 // Audit of 04/12: achado 2 (security headers, plan C1.5), achado 3 (per-IP limit, plan C1.2)
 // and P-T05/P-T07 leftovers (plan C1.9), against the production build.
@@ -74,5 +74,23 @@ describe("per-IP limit behind a trusted proxy (plan C1.2)", () => {
   it("an invalid IP in the trusted header is ignored, never used as a key", async () => {
     const res = await get("/api/fila", { host: A, "x-test-client-ip": "<script>" });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("body size of writes without a session (security review of 09/12)", () => {
+  const big = Buffer.alloc(200 * 1024, "a");
+  const form = { "content-type": "application/x-www-form-urlencoded", origin: `http://${A}` };
+
+  it("the login, set-password and a signed-out panel refuse a 200 KB body with 413", async () => {
+    for (const path of ["/entrar", "/definir-senha", "/painel", "/painel/cortes"]) {
+      const res = await send("POST", path, { host: A, ...form, "content-length": String(big.length) }, big);
+      expect(res.status, path).toBe(413);
+    }
+  });
+
+  it("a normal small login form still reaches the action", async () => {
+    const small = Buffer.from("usuario=dono&senha=errada");
+    const res = await send("POST", "/entrar", { host: A, ...form, "content-length": String(small.length) }, small);
+    expect(res.status).not.toBe(413);
   });
 });
