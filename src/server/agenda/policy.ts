@@ -23,12 +23,13 @@ export const agendaConfigSchema = z
 
 export type AgendaConfig = Omit<z.infer<typeof agendaConfigSchema>, "version">;
 
-/** Guide defaults; step and horizon are proposals to validate with the pilot. */
+/** Guide defaults; step and horizon are proposals to validate with the pilot. Used only when the team configures a shop. */
 export const DEFAULT_AGENDA_CONFIG: AgendaConfig = { minLeadMinutes: 60, slotStepMinutes: 15, horizonDays: 30, maxActivePerPhone: 2 };
 
-export function resolveAgendaConfig(stored: unknown): AgendaConfig {
+/** Stored config re-checked on read; missing or invalid means the agenda is OFF (nothing offered), never a guess. */
+export function resolveAgendaConfig(stored: unknown): AgendaConfig | null {
   const parsed = agendaConfigSchema.safeParse(stored);
-  if (!parsed.success) return DEFAULT_AGENDA_CONFIG;
+  if (!parsed.success) return null;
   return { minLeadMinutes: parsed.data.minLeadMinutes, slotStepMinutes: parsed.data.slotStepMinutes, horizonDays: parsed.data.horizonDays, maxActivePerPhone: parsed.data.maxActivePerPhone };
 }
 

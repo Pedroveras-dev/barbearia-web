@@ -89,7 +89,8 @@ describe("barber hours and agenda config", () => {
 
   it("invalid stored values never invent hours or limits", () => {
     expect(resolveBarberHours({ mon: "always" })).toEqual(EMPTY_WEEK);
-    expect(resolveAgendaConfig(null)).toEqual({ minLeadMinutes: 60, slotStepMinutes: 15, horizonDays: 30, maxActivePerPhone: 2 });
-    expect(resolveAgendaConfig({ version: 1, minLeadMinutes: 90, slotStepMinutes: 20, horizonDays: 14, maxActivePerPhone: 1 }).minLeadMinutes).toBe(90);
+    expect(resolveAgendaConfig(null)).toBeNull();
+    expect(resolveAgendaConfig({ version: 1, minLeadMinutes: 60 })).toBeNull();
+    expect(resolveAgendaConfig({ version: 1, minLeadMinutes: 90, slotStepMinutes: 20, horizonDays: 14, maxActivePerPhone: 1 })?.minLeadMinutes).toBe(90);
   });
 });
