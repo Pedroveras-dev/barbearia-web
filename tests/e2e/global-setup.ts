@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -93,8 +93,32 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   // play that proxy with a header only security.e2e sends; every other test is never limited.
   const protection = { TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip", RATE_LIMIT_PER_MINUTE: "120", CSP_MODE: "report-only" };
 
-  const server = spawn("node_modules/.bin/next", ["start", "-p", String(E2E_PORT), "-H", "localhost"], {
-    env: { ...process.env, ...media, ...site, ...protection, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
+  // Health endpoint: a token that exists only for this run and a backup folder with one
+  // recent dump + manifest, so the diagnostics answer with a known state.
+  const healthToken = randomBytes(24).toString("hex");
+  const backupDir = mkdtempSync(join(tmpdir(), "barbearia-e2e-backup-"));
+  const dumpName = `barbearia-${new Date().toISOString().replace(/[:.]/g, "-")}.dump`;
+  writeFileSync(join(backupDir, dumpName), "dump-de-teste");
+  writeFileSync(
+    join(backupDir, `${dumpName}.json`),
+    JSON.stringify({ format: 1, createdAt: new Date().toISOString(), database: "barbearia_test", size: 12, sha256: "a".repeat(64) }),
+  );
+  project.provide("healthToken", healthToken);
+  const health = { HEALTH_TOKEN: healthToken, BACKUP_DIR: backupDir };
+
+  // Node directly on the Next entrypoint: on Windows `node_modules/.bin/next`
+  // has no extension (only next.cmd), so spawning it without a shell fails.
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(E2E_PORT), "-H", "localhost"], {
+    env: {
+      ...process.env,
+      ...media,
+      ...site,
+      ...protection,
+      ...health,
+      NODE_ENV: "production",
+      DATABASE_URL: databaseUrl,
+      PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN,
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForReady(server);
@@ -102,6 +126,7 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   return async () => {
     server.kill("SIGTERM");
     rmSync(mediaDir, { recursive: true, force: true });
+    rmSync(backupDir, { recursive: true, force: true });
   };
 }
 
@@ -150,6 +175,8 @@ declare module "vitest" {
     mediaDir: string;
     /** MEDIA_LOCAL_SIGNING_SECRET of this run (random, never committed). */
     mediaSecret: string;
+    /** HEALTH_TOKEN of the server under test (random, never committed). */
+    healthToken: string;
   }
 }
 

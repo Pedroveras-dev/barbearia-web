@@ -173,7 +173,7 @@ describe("production + SITE_INDEXING=allow (second server, same build)", () => {
   let server: ChildProcess | undefined;
 
   beforeAll(async () => {
-    server = spawn("node_modules/.bin/next", ["start", "-p", String(PRODUCTION_PORT), "-H", "localhost"], {
+    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PRODUCTION_PORT), "-H", "localhost"], {
       env: {
         ...process.env,
         NODE_ENV: "production",

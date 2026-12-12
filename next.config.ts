@@ -6,6 +6,29 @@ const nextConfig: NextConfig = {
   // source tree or dev dependencies to run. Static files are copied by the
   // packaging script (scripts/local/pack.ts).
   output: "standalone",
+  // The diagnostics endpoint reads folders chosen at runtime (data volume,
+  // backups, licence), which Turbopack cannot trace. Without this, the tracer
+  // copies the whole repository — tests, docs and source — into the package
+  // that goes to the shop. These files are never read by the server at runtime.
+  outputFileTracingExcludes: {
+    "/*": [
+      "./data/**/*",
+      "./dist/**/*",
+      "./runtime/**/*",
+      "./tests/**/*",
+      "./docs/**/*",
+      "./scripts/**/*",
+      "./src/**/*",
+      "./.git/**/*",
+      "./*.md",
+      "./compose.yaml",
+      "./drizzle.config.ts",
+      "./eslint.config.mjs",
+      "./vitest.config.mts",
+      "./tsconfig.json",
+      "./tsconfig.tsbuildinfo",
+    ],
+  },
   // Audit plan C1.9: do not announce the framework. Pages and APIs get their security
   // headers from the proxy (src/server/protection/request-guard.ts); the static files
   // the proxy does not see get the ones below.

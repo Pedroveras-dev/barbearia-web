@@ -10,7 +10,7 @@
  * - "/favicon.ico" (also skipped by the matcher; listed for clarity).
  * There is no `public/` folder; a new platform route must be added here.
  */
-const EXACT = new Set(["/", "/robots.txt", "/favicon.ico"]);
+const EXACT = new Set(["/", "/robots.txt", "/favicon.ico", "/api/health"]);
 
 export function isPlatformPath(pathname: string): boolean {
   return EXACT.has(pathname) || pathname.startsWith("/_next/") || pathname.startsWith("/__nextjs");
