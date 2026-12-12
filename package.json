@@ -24,7 +24,12 @@
     "shop:branding": "tsx --conditions=react-server scripts/set-shop-branding.ts",
     "shop:queue-settings": "tsx --conditions=react-server scripts/set-queue-settings.ts",
     "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts",
-    "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts"
+    "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts",
+    "license:keygen": "tsx --conditions=react-server scripts/license.ts keygen",
+    "license:issue": "tsx --conditions=react-server scripts/license.ts issue",
+    "license:install": "tsx --conditions=react-server scripts/license.ts install",
+    "license:status": "tsx --conditions=react-server scripts/license.ts status",
+    "license:inspect": "tsx --conditions=react-server scripts/license.ts inspect"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",
