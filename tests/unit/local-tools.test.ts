@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import { applyEnvFile, loadAppEnv, parseEnvFile } from "../../scripts/local/lib/env-file.mjs";
 import { verifyLicenseToken } from "../../scripts/local/lib/license-file.mjs";
-import { systemdUnits, windowsPlan } from "../../scripts/local/lib/service-plan.mjs";
-import { validateShopInput } from "../../scripts/local/shop.mjs";
+import { systemdUnits, windowsPlan, windowsTaskFileBytes, windowsTaskXml } from "../../scripts/local/lib/service-plan.mjs";
+import { RESERVED_SLUGS, validateShopInput } from "../../scripts/local/shop.mjs";
+import { normalizeUsername } from "@/server/auth/credentials";
+import { RESERVED_SHOP_SLUGS } from "@/server/platform/shop-input";
 import { tunnelConfig } from "../../scripts/local/tunnel.mjs";
 
 describe("app.env", () => {
@@ -47,16 +49,50 @@ describe("service plan", () => {
     backupScript: "C:\\Barbearia Web\\tools\\backup.mjs",
   };
 
-  it("creates three Windows tasks with quoted paths and no shell", () => {
-    const plan = windowsPlan(paths);
+  const windows = { ...paths, appDir: "C:\\Barbearia Web", tasksDir: "C:\\Barbearia Web\\data\\tasks" };
+
+  it("creates three Windows tasks from XML files, without a shell", () => {
+    const plan = windowsPlan(windows);
     expect(plan.tasks.map((task) => task.name)).toEqual(["BarbeariaWeb", "BarbeariaWebWatchdog", "BarbeariaWebBackup"]);
     const app = plan.tasks[0];
-    expect(app.create.command).toBe("schtasks.exe");
-    expect(app.create.args).toContain("ONSTART");
-    expect(app.create.args).toEqual(expect.arrayContaining(["/RL", "HIGHEST"]));
-    expect(app.create.args[app.create.args.indexOf("/TR") + 1]).toContain('"C:\\Program Files\\nodejs\\node.exe"');
-    expect(plan.tasks[1].create.args).toEqual(expect.arrayContaining(["/SC", "MINUTE", "/MO", "5"]));
-    expect(plan.tasks[2].create.args).toEqual(expect.arrayContaining(["/SC", "DAILY", "/ST", "03:00"]));
+    expect(app.xmlFile).toBe("C:\\Barbearia Web\\data\\tasks\\BarbeariaWeb.xml");
+    expect(app.create).toEqual({ command: "schtasks.exe", args: ["/Create", "/TN", "BarbeariaWeb", "/XML", app.xmlFile, "/F"] });
+    expect(app.xml).toContain("<BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>");
+    expect(app.xml).toContain("<Command>C:\\Program Files\\nodejs\\node.exe</Command>");
+    expect(app.xml).toContain("<Arguments>&quot;C:\\Barbearia Web\\tools\\start.mjs&quot;</Arguments>");
+    expect(app.xml).toContain("<UserId>S-1-5-18</UserId>");
+    expect(plan.tasks[1].xml).toContain("<Interval>PT5M</Interval>");
+    expect(plan.tasks[2].xml).toContain("<StartBoundary>2026-01-01T03:00:00</StartBoundary>");
+    expect(plan.tasks[2].xml).toContain("backup.mjs&quot; --keep 30</Arguments>");
+  });
+
+  it("keeps the app running on battery and without the 72-hour limit", () => {
+    const [app, watchdog, backup] = windowsPlan(windows).tasks;
+    for (const task of [app, watchdog, backup]) {
+      expect(task.xml).toContain("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>");
+      expect(task.xml).toContain("<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>");
+      expect(task.xml).toContain("<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>");
+    }
+    expect(app.xml).toContain("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>");
+    expect(app.xml).toContain("<RestartOnFailure>");
+    expect(watchdog.xml).toContain("<ExecutionTimeLimit>PT4M</ExecutionTimeLimit>");
+    expect(backup.xml).not.toContain("<RestartOnFailure>");
+  });
+
+  it("escapes XML in paths and writes UTF-16 with a byte order mark", () => {
+    const xml = windowsTaskXml({
+      description: "A & B",
+      trigger: "boot",
+      nodeExe: "C:\\<node>\\node.exe",
+      script: "C:\\x\\start.mjs",
+      workingDirectory: "C:\\x",
+      timeLimit: "PT0S",
+    });
+    expect(xml).toContain("<Description>A &amp; B</Description>");
+    expect(xml).toContain("<Command>C:\\&lt;node&gt;\\node.exe</Command>");
+    const bytes = windowsTaskFileBytes(xml);
+    expect([...bytes.subarray(0, 2)]).toEqual([0xff, 0xfe]);
+    expect(bytes.subarray(2).toString("utf16le")).toBe(xml);
   });
 
   it("writes systemd units with restart, environment file and a daily backup timer", () => {
@@ -114,6 +150,23 @@ describe("shop input", () => {
     expect(() => validateShopInput({ slug: "ok", name: "X", owner: "a" })).toThrow(/owner/);
     expect(() => validateShopInput({ slug: "-ok", name: "X", owner: "dono" })).toThrow(/slug/);
     expect(() => validateShopInput({ slug: "ok", name: "", owner: "dono" })).toThrow(/name/);
+  });
+
+  // The packaged tool cannot import the TypeScript rules, so it keeps a copy:
+  // these tests fail as soon as the copy drifts from the platform's.
+  it("reserves exactly the slugs the platform reserves", () => {
+    expect([...RESERVED_SLUGS].sort()).toEqual([...RESERVED_SHOP_SLUGS].sort());
+  });
+
+  it("accepts and normalizes usernames exactly like the platform", () => {
+    for (const raw of ["dono", " Dono.Ze ", "ab", "abc", "a".repeat(32), "a".repeat(33), "-dono", "dono-", "do no", "ＤＯＮＯ", "dono_1"]) {
+      const platform = normalizeUsername(raw);
+      if (platform === null) {
+        expect(() => validateShopInput({ slug: "ok", name: "X", owner: raw }), raw).toThrow(/owner/);
+      } else {
+        expect(validateShopInput({ slug: "ok", name: "X", owner: raw }).owner, raw).toBe(platform);
+      }
+    }
   });
 });
 

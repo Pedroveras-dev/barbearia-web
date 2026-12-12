@@ -20,7 +20,7 @@ import { databaseUrl, resolveLayout } from "./lib/layout.mjs";
 
 const GUIDE_RESERVED = ["www", "api", "painel", "admin", "app", "status"];
 const PROPOSED_RESERVED = ["mail", "staging", "cdn", "static", "assets", "docs", "suporte", "plataforma", "operador"];
-const RESERVED = new Set([...GUIDE_RESERVED, ...PROPOSED_RESERVED]);
+export const RESERVED_SLUGS = new Set([...GUIDE_RESERVED, ...PROPOSED_RESERVED]);
 const SLUG = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const USERNAME = /^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/;
 
@@ -29,7 +29,7 @@ export function validateShopInput({ slug, name, owner }) {
   if (value.length < 1 || value.length > 63 || !SLUG.test(value)) {
     throw new Error("slug: use letras minúsculas, números e hífen interno (1–63)");
   }
-  if (RESERVED.has(value)) throw new Error("slug: endereço reservado pela plataforma");
+  if (RESERVED_SLUGS.has(value)) throw new Error("slug: endereço reservado pela plataforma");
   const shopName = String(name ?? "").trim();
   if (shopName.length < 1 || shopName.length > 120) throw new Error("name: informe o nome da barbearia (1–120)");
   const ownerUsername = String(owner ?? "").normalize("NFKC").trim().toLowerCase();

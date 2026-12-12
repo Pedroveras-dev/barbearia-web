@@ -1,6 +1,5 @@
-import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import pg from "pg";
@@ -9,7 +8,7 @@ import { databaseUrl } from "./lib/layout.mjs";
 import { verifyLicenseToken } from "./lib/license-file.mjs";
 import { ensureCluster, isInitialized, isRunning, missingBinaries, stopCluster, writeAppEnv } from "./postgres.mjs";
 import { onboardShop } from "./shop.mjs";
-import { plan as servicePlan } from "./service.mjs";
+import { createWindowsTasks, plan as servicePlan, writeServiceFiles } from "./service.mjs";
 import { tunnelConfig } from "./tunnel.mjs";
 
 /**
@@ -55,17 +54,25 @@ function assertBundle(bundle) {
   }
 }
 
+/**
+ * Whether a bundle entry is copied over an installation (`path` is relative to
+ * the bundle). Only the top-level `data/` (database, licence, backups and
+ * secrets of an existing installation) and the build cache are skipped: a
+ * package folder named `data` inside node_modules must still be copied.
+ */
+export function shouldCopy(path) {
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  if (segments.length === 0) return true;
+  if (segments[0] === "data") return false;
+  return !(segments[0] === ".next" && segments[1] === "cache");
+}
+
 function copyBundle(bundle, target) {
   mkdirSync(target, { recursive: true });
   cpSync(bundle, target, {
     recursive: true,
     force: true,
-    filter: (source) => {
-      const relative = source.slice(bundle.length).replace(/^[\\/]/, "");
-      if (relative === "" ) return true;
-      // Data of an existing installation is never overwritten by an update.
-      return !relative.split(/[\\/]/).includes("data") && !relative.startsWith(".next/cache");
-    },
+    filter: (source) => shouldCopy(relative(bundle, source)),
   });
 }
 
@@ -120,6 +127,9 @@ Uso: node tools/install.mjs --source <pacote> --target <pasta> --domain <dominio
   }
   if (licenseToken && licensePublicKey) {
     const payload = verifyLicenseToken({ token: licenseToken, publicKey: licensePublicKey });
+    if (shopSlug && payload.shopSlug !== shopSlug) {
+      fail(`A licença é da barbearia "${payload.shopSlug}", não de "${shopSlug}".`);
+    }
     console.log(`Licença verificada: barbearia ${payload.shopSlug}, válida até ${payload.validUntil}`);
   } else if (licenseToken || licensePublicKey) {
     fail("Informe --license-token e --license-public-key juntos (ou nenhum dos dois para instalar sem licença).");
@@ -233,17 +243,17 @@ Uso: node tools/install.mjs --source <pacote> --target <pasta> --domain <dominio
   if (!skipService) {
     const service = servicePlan(layout);
     if (service.platform === "win32") {
-      for (const task of service.tasks) {
-        const result = spawnSync(task.create.command, task.create.args, { windowsHide: true, stdio: "ignore" });
-        if (result.status !== 0) {
-          console.error(`• Não foi possível criar a tarefa ${task.name}. Abra um PowerShell como Administrador e rode:`);
-          console.error(`  node "${join(target, "tools", "service.mjs")}" install`);
-          break;
-        }
+      const failed = createWindowsTasks(service).filter((task) => !task.ok).map((task) => task.name);
+      if (failed.length > 0) {
+        console.error(`• Não foi possível criar as tarefas ${failed.join(", ")}. Abra um PowerShell como Administrador e rode:`);
+        console.error(`  node "${join(target, "tools", "service.mjs")}" install`);
+        process.exitCode = 1;
+      } else {
+        console.log("• Tarefas do Windows criadas (app no boot, watchdog 5 min, backup diário).");
       }
-      console.log("• Tarefas do Windows criadas (app no boot, watchdog 5 min, backup diário).");
     } else {
-      console.log("• Arquivos do systemd escritos; rode os comandos abaixo para ativar:");
+      writeServiceFiles(service);
+      console.log(`• Arquivos do systemd escritos em ${service.filesDir}; rode os comandos abaixo para ativar:`);
       console.log(service.installCommands.map((line) => `  ${line}`).join("\n"));
     }
   }

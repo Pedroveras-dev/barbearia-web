@@ -1,16 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { uptime } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { isStarting, pidFilePath, readPidFile, restartPlan } from "./lib/app-process.mjs";
 import { loadAppEnv } from "./lib/env-file.mjs";
-import { TASK_NAMES } from "./lib/service-plan.mjs";
 import { resolveLayout } from "./lib/layout.mjs";
 
 /**
  * Watchdog of the installation, run every 5 minutes by the OS scheduler:
  * asks the local health endpoint and, if it does not answer with 200, restarts
- * the app (Task Scheduler on Windows, systemd on Linux).
+ * the app (Task Scheduler on Windows, systemd on Linux). A start still inside
+ * its grace period (database, migrations, server) is left alone.
  *
  *   node tools/watchdog.mjs [--dry-run]
  *
@@ -46,14 +48,11 @@ function releaseLock() {
   rmSync(lockFile, { force: true });
 }
 
-export function restartCommands(platform = process.platform) {
-  if (platform === "win32") {
-    return [
-      { command: "schtasks.exe", args: ["/End", "/TN", TASK_NAMES.app] },
-      { command: "schtasks.exe", args: ["/Run", "/TN", TASK_NAMES.app] },
-    ];
-  }
-  return [{ command: "systemctl", args: ["restart", "barbearia-web.service"] }];
+/** On Windows, a recorded pid is only killed while it still belongs to node.exe. */
+function isNodeProcess(pid) {
+  if (process.platform !== "win32") return true;
+  const result = spawnSync("tasklist.exe", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { windowsHide: true, encoding: "utf8" });
+  return result.status === 0 && /^"node(\.exe)?"/i.test(result.stdout.trim());
 }
 
 async function checkHealth(port) {
@@ -79,15 +78,27 @@ async function main() {
       return;
     }
     const reason = status === 0 ? "sem resposta" : `status ${status}`;
+    const record = readPidFile(pidFilePath(layout.dataDir), { uptimeSeconds: uptime() });
+    if (isStarting(record)) {
+      log(`${reason}; aplicação iniciando desde ${record.startedAt.toISOString()}, aguardando`);
+      return;
+    }
+    const alive = record && {
+      ...record,
+      pid: isNodeProcess(record.pid) ? record.pid : null,
+      serverPid: record.serverPid && isNodeProcess(record.serverPid) ? record.serverPid : null,
+    };
+    const steps = restartPlan(process.platform, alive);
     if (dryRun) {
-      log(`[dry-run] ${reason}; reiniciaria o serviço`);
+      log(`[dry-run] ${reason}; reiniciaria: ${steps.map((step) => `${step.command} ${step.args.join(" ")}`).join("; ")}`);
       return;
     }
     log(`${reason}; reiniciando`);
-    for (const step of restartCommands()) {
+    for (const step of steps) {
       const result = spawnSync(step.command, step.args, { windowsHide: true, stdio: "ignore" });
       if (result.error) log(`falha em ${step.command}: ${result.error.message}`);
-      else if (result.status !== 0) log(`${step.command} saiu com ${result.status}`);
+      // Ending a task that is not running exits non-zero; only the final run matters.
+      else if (result.status !== 0) log(`${step.command} ${step.args[0]} saiu com ${result.status}`);
     }
   } finally {
     releaseLock();

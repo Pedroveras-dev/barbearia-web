@@ -25,7 +25,8 @@ const eslintConfig = defineConfig([
     files: ["src/app/**", "src/features/**", "src/components/**"],
     rules: { "no-restricted-imports": ["error", rawDataAccess] },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "drizzle/meta/**"]),
+  // dist/runtime/data: the on-premise package and its runtime, generated and git-ignored.
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "drizzle/meta/**", "dist/**", "runtime/**", "data/**"]),
 ]);
 
 export default eslintConfig;

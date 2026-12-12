@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 
+import { pidFilePath, removePidFile, writePidFile } from "./lib/app-process.mjs";
 import { loadAppEnv } from "./lib/env-file.mjs";
 import { resolveLayout } from "./lib/layout.mjs";
 import { ensureCluster } from "./postgres.mjs";
@@ -11,6 +12,10 @@ import { ensureCluster } from "./postgres.mjs";
  * built Next server as a child. When the child exits, so does this process —
  * systemd (`Restart=always`) or the watchdog brings everything back.
  *
+ * `data/app.pid` records both pids while running, so the watchdog can stop
+ * the server too (Windows ends only this process when the task is ended) and
+ * leaves a start in progress alone.
+ *
  *   node tools/start.mjs
  */
 const bootstrap = resolveLayout();
@@ -19,6 +24,11 @@ if (!loadAppEnv(bootstrap.dataDir)) {
   process.exit(1);
 }
 const layout = resolveLayout();
+const pidFile = pidFilePath(layout.dataDir);
+const startedAt = new Date();
+
+writePidFile(pidFile, { now: startedAt });
+process.on("exit", () => removePidFile(pidFile));
 
 try {
   const result = await ensureCluster(layout, { log: (line) => console.log(line) });
@@ -35,6 +45,7 @@ const server = spawn(process.execPath, [join(layout.appDir, "server.js")], {
   env: process.env,
   windowsHide: true,
 });
+if (server.pid) writePidFile(pidFile, { serverPid: server.pid, now: startedAt });
 
 let stopping = false;
 function stop(signal) {

@@ -16,14 +16,69 @@ export const TASK_NAMES = {
 
 const quote = (value) => `"${value}"`;
 
-function windowsTask({ name, command, schedule, runAs = "SYSTEM" }) {
-  const create = {
-    command: "schtasks.exe",
-    args: ["/Create", "/TN", name, "/TR", command, ...schedule, "/RU", runAs, "/RL", "HIGHEST", "/F"],
-  };
+const xmlEscape = (value) =>
+  String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+/** Fixed start boundary: the schedule only needs a date in the past. */
+const START_BOUNDARY = "2026-01-01";
+
+const TRIGGERS = {
+  boot: "<BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>",
+  // Repetition without Duration repeats indefinitely.
+  every5min: `<TimeTrigger><StartBoundary>${START_BOUNDARY}T00:00:00</StartBoundary><Enabled>true</Enabled><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>`,
+  daily3am: `<CalendarTrigger><StartBoundary>${START_BOUNDARY}T03:00:00</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>`,
+};
+
+/**
+ * Task Scheduler definition. Created from XML because the `schtasks /Create`
+ * switches keep the Windows defaults, which a shop's notebook cannot live
+ * with: no start on battery, stop when unplugged, and every task killed after
+ * 72 hours. Runs as SYSTEM (S-1-5-18), without a stored password.
+ */
+export function windowsTaskXml({ description, trigger, nodeExe, script, args = [], workingDirectory, timeLimit, restartOnFailure = false }) {
+  const argumentsText = [quote(script), ...args].join(" ");
+  return [
+    '<?xml version="1.0" encoding="UTF-16"?>',
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
+    `  <RegistrationInfo><Description>${xmlEscape(description)}</Description></RegistrationInfo>`,
+    `  <Triggers>${TRIGGERS[trigger]}</Triggers>`,
+    '  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>',
+    "  <Settings>",
+    "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>",
+    "    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>",
+    "    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>",
+    "    <AllowHardTerminate>true</AllowHardTerminate>",
+    "    <StartWhenAvailable>true</StartWhenAvailable>",
+    "    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>",
+    "    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>",
+    "    <AllowStartOnDemand>true</AllowStartOnDemand>",
+    "    <Enabled>true</Enabled>",
+    "    <Hidden>false</Hidden>",
+    "    <RunOnlyIfIdle>false</RunOnlyIfIdle>",
+    "    <WakeToRun>false</WakeToRun>",
+    `    <ExecutionTimeLimit>${timeLimit}</ExecutionTimeLimit>`,
+    "    <Priority>7</Priority>",
+    ...(restartOnFailure ? ["    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>"] : []),
+    "  </Settings>",
+    '  <Actions Context="Author">',
+    "    <Exec>",
+    `      <Command>${xmlEscape(nodeExe)}</Command>`,
+    `      <Arguments>${xmlEscape(argumentsText)}</Arguments>`,
+    `      <WorkingDirectory>${xmlEscape(workingDirectory)}</WorkingDirectory>`,
+    "    </Exec>",
+    "  </Actions>",
+    "</Task>",
+    "",
+  ].join("\r\n");
+}
+
+function windowsTask({ name, xml, tasksDir }) {
+  const xmlFile = `${tasksDir}\\${name}.xml`;
   return {
     name,
-    create,
+    xml,
+    xmlFile,
+    create: { command: "schtasks.exe", args: ["/Create", "/TN", name, "/XML", xmlFile, "/F"] },
     run: { command: "schtasks.exe", args: ["/Run", "/TN", name] },
     end: { command: "schtasks.exe", args: ["/End", "/TN", name] },
     delete: { command: "schtasks.exe", args: ["/Delete", "/TN", name, "/F"] },
@@ -32,26 +87,33 @@ function windowsTask({ name, command, schedule, runAs = "SYSTEM" }) {
 }
 
 /**
- * `nodeExe` and `startScript` are absolute paths with spaces on most Windows
- * machines, so every path is quoted inside /TR.
+ * The app at boot (no time limit, restarted by Windows if it fails), the
+ * watchdog every 5 minutes and the daily backup. The XML files are written
+ * under `tasksDir` before `schtasks /Create /XML` reads them.
  */
-export function windowsPlan({ nodeExe, startScript, watchdogScript, backupScript }) {
+export function windowsPlan({ nodeExe, startScript, watchdogScript, backupScript, appDir, tasksDir }) {
+  const common = { nodeExe, workingDirectory: appDir };
   const app = windowsTask({
     name: TASK_NAMES.app,
-    command: `${quote(nodeExe)} ${quote(startScript)}`,
-    schedule: ["/SC", "ONSTART", "/DELAY", "0001:00"],
+    tasksDir,
+    xml: windowsTaskXml({ ...common, description: "Barbearia Web", trigger: "boot", script: startScript, timeLimit: "PT0S", restartOnFailure: true }),
   });
   const watchdog = windowsTask({
     name: TASK_NAMES.watchdog,
-    command: `${quote(nodeExe)} ${quote(watchdogScript)}`,
-    schedule: ["/SC", "MINUTE", "/MO", "5"],
+    tasksDir,
+    xml: windowsTaskXml({ ...common, description: "Barbearia Web: watchdog", trigger: "every5min", script: watchdogScript, timeLimit: "PT4M" }),
   });
   const backup = windowsTask({
     name: TASK_NAMES.backup,
-    command: `${quote(nodeExe)} ${quote(backupScript)}`,
-    schedule: ["/SC", "DAILY", "/ST", "03:00"],
+    tasksDir,
+    xml: windowsTaskXml({ ...common, description: "Barbearia Web: backup diario", trigger: "daily3am", script: backupScript, args: ["--keep", "30"], timeLimit: "PT2H" }),
   });
-  return { platform: "win32", tasks: [app, watchdog, backup] };
+  return { platform: "win32", tasksDir, tasks: [app, watchdog, backup] };
+}
+
+/** Task Scheduler reads the XML as UTF-16 LE with a byte order mark. */
+export function windowsTaskFileBytes(xml) {
+  return Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, "utf16le")]);
 }
 
 function unit({ description, execStart, extraService = [], wants = [] }) {
