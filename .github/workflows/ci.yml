@@ -1,24 +1,24 @@
 # Quality gate only: lint, types, unit + integration tests (temporary PostgreSQL),
 # build and HTTP e2e. No deploy, no secrets, no environments.
-# Prepared and reviewed locally on 17/11/2026; NOT yet executed on GitHub.
+# Then browser checks: Playwright + axe-core (WCAG 2.1 AA), keyboard and 360 px.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop, "feat/**", "fix/**"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     services:
       postgres:
@@ -69,3 +69,19 @@ jobs:
 
       - name: Check (lint, typecheck, tests, build, e2e)
         run: npm run check
+
+      - name: Install Chromium for the browser checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser checks (Playwright + axe-core)
+        run: npm run test:browser
+
+      - name: Keep the browser report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

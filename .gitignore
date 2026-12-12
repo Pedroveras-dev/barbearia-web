@@ -46,3 +46,8 @@ next-env.d.ts
 
 # Playwright MCP snapshots and logs (local verification)
 /.playwright-mcp
+
+# Playwright (browser checks)
+/test-results/
+/playwright-report/
+/blob-report/
