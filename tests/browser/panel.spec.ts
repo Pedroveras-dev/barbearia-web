@@ -4,7 +4,8 @@ import { expectNoAxeViolations, expectNoHorizontalScroll, expectTouchTargets, sh
 
 async function signIn(page: Page, username: string, password: string | undefined): Promise<void> {
   if (!password) throw new Error("global setup did not provide the password");
-  await page.goto(shopUrl("a", "/entrar"));
+  // Wait for hydration: typing into a server-rendered form before it would be lost.
+  await page.goto(shopUrl("a", "/entrar"), { waitUntil: "networkidle" });
   await page.getByLabel("Usuário").fill(username);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -32,7 +33,7 @@ test("painel do barbeiro: AA (axe) e ações da fila com 56 px", async ({ page }
 
 test("entrar só com teclado", async ({ page }) => {
   const password = process.env.BROWSER_OWNER_A_PASSWORD ?? "";
-  await page.goto(shopUrl("a", "/entrar"));
+  await page.goto(shopUrl("a", "/entrar"), { waitUntil: "networkidle" });
   await page.getByLabel("Usuário").focus();
   await page.keyboard.type("dono");
   await page.keyboard.press("Tab");
