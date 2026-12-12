@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/server/db/client";
 import { tenantDb } from "@/server/db/tenant";
 import { createBooking } from "@/server/booking/create";
-import { finishItem, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
+import { finishItem, forgive, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
 
 import { agendaShop, bookingInput, later, NOW } from "./booking-fixtures";
 
@@ -150,5 +150,23 @@ describe("personal data retention (guide 2.8)", () => {
     const rows = await getDb().execute<{ shop_id: string; phone: string | null }>(sql`select shop_id, phone from customers order by shop_id = ${a.id} desc`);
     expect(rows.rows.find((r) => r.shop_id === a.id)?.phone).toBeNull();
     expect(rows.rows.find((r) => r.shop_id === b.id)?.phone).toBe("5585933334444");
+  });
+});
+
+describe("forgiveness (guide 3.9)", () => {
+  it("after a no-show the barber forgives: reinforced deposit removed, audited, never harsher", async () => {
+    const a = await agendaShop("perdao");
+    const created = await createBooking(a.id, bookingInput(a, "10:00"), NOW, false);
+    if (!created.ok) throw new Error(created.error);
+    const id = created.data.booking.id;
+    const tooSoon = await forgive(a.barber, id, "cliente avisou", later(200));
+    expect(tooSoon.ok).toBe(false); // still booked: nothing to forgive
+    expect((await markNoShow(a.barber, id, later(200))).ok).toBe(true);
+    expect((await forgive(a.barber, id, "x", later(201))).ok).toBe(false); // reason required
+    expect((await forgive(a.barber, id, "cliente avisou do pneu furado", later(201))).ok).toBe(true);
+    const customer = await getDb().execute<{ reinforced: boolean }>(sql`select reinforced_deposit as reinforced from customers where shop_id = ${a.id}`);
+    expect(customer.rows[0]?.reinforced).toBe(false);
+    const audits = await getDb().execute<{ n: number }>(sql`select count(*)::int as n from audit_events where shop_id = ${a.id} and action = 'booking.forgiven'`);
+    expect(audits.rows[0]?.n).toBe(1);
   });
 });

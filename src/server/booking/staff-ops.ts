@@ -6,6 +6,7 @@ import type { AuthSession } from "@/server/auth/types";
 import type { Executor } from "@/server/db/client";
 import type { Booking, QueueItem } from "@/server/db/schema-agenda";
 import { tenantDb } from "@/server/db/tenant";
+import { requestRefund } from "@/server/payments/refunds";
 
 import { appendBookingAudit, type BookingAuditAction } from "./audit";
 import { CONSENT_VERSION } from "./create";
@@ -179,5 +180,25 @@ export function registerWalkIn(actor: AuthSession, input: WalkInInput, now: Date
     if (!item) throw new OpFailure("forbidden"); // the registering person has no barber profile
     await appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: customerId ? "walk_in.identified" : "walk_in.counted", targetRef: `fila:${item.id}`, at: now });
     return item;
+  });
+}
+
+/**
+ * Forgiveness (guide 3.9: the barber may be more lenient, never harsher):
+ * after a no-show or a late cancellation, gives the deposit back in full and
+ * removes the reinforced deposit of the next booking. Reason and actor are
+ * audited; the booking keeps its state (what happened is not rewritten).
+ */
+export function forgive(actor: AuthSession, bookingId: string, reason: string, now: Date): Promise<StaffOpResult<Booking>> {
+  const text = reason.trim();
+  if (text.length < 3 || text.length > 200) return Promise.resolve(fail("invalid_input"));
+  return operate(actor, async (tx) => {
+    const booking = await loadBooking(tx, actor, bookingId);
+    if (booking.state !== "no_show" && !(booking.state === "cancelled" && booking.cancelledBy === "customer")) throw new OpFailure("invalid_state");
+    const payment = await tenantDb(actor.shopId, tx).payments.latestForBooking(booking.id);
+    if (payment) await requestRefund(actor.shopId, payment, payment.amountCents, now, tx);
+    await tenantDb(actor.shopId, tx).booking.markReinforcedDeposit(booking.customerId, false);
+    await appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "booking.forgiven", targetRef: `reserva:${booking.id}`, reason: text, at: now });
+    return booking;
   });
 }

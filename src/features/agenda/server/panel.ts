@@ -12,7 +12,7 @@ import { BOOKING_STATE_LABEL, isBookingState } from "@/server/booking/state-mach
 import { tenantDb } from "@/server/db/tenant";
 import { parsePaymentPolicy } from "@/server/payments/policy";
 
-export type DayBooking = { id: string; time: string; customer: string; phone: string; service: string; barber: string; barberId: string; state: string; stateLabel: string; deposit: string | null; noShowAllowed: boolean };
+export type DayBooking = { id: string; time: string; customer: string; phone: string; service: string; barber: string; barberId: string; state: string; stateLabel: string; deposit: string | null; noShowAllowed: boolean; forgivable: boolean };
 export type QueueRow = { id: string; barberId: string; barber: string; customer: string; durationMinutes: number; state: "waiting" | "in_service"; source: string; startedAt: string | null };
 export type BarberQueue = { barberId: string; barber: string; waitMinutes: number; items: QueueRow[] };
 
@@ -61,6 +61,7 @@ export async function loadAgendaPanel(session: AuthSession, now: Date): Promise<
       stateLabel: isBookingState(booking.state) ? BOOKING_STATE_LABEL[booking.state] : booking.state,
       deposit: booking.depositCents !== null ? formatBrl(booking.depositCents) : null,
       noShowAllowed: now.getTime() >= booking.startsAt.getTime() + NO_SHOW_AFTER_MIN * 60_000,
+      forgivable: booking.state === "no_show" || (booking.state === "cancelled" && booking.cancelledBy === "customer"),
     }));
 
   const byBarber = new Map<string, QueueRow[]>();

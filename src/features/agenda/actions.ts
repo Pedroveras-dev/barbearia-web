@@ -4,7 +4,7 @@ import type { ActionResult } from "@/features/auth/contracts";
 import { requireActionSession } from "@/features/auth";
 import { parseBrlInput } from "@/lib/money";
 import { addDaysOff, parseDayIntervals, removeDaysOff, saveAgendaSettings, saveBarber, saveOffer, saveService, type SetupResult } from "@/server/agenda/setup";
-import { adjustItem, cancelByShop, finishItem, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
+import { adjustItem, cancelByShop, finishItem, forgive, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
 import { processRefunds, refundBookingDeposit } from "@/server/payments/refunds";
 
 type Result = ActionResult<{ redirectTo: string }>;
@@ -113,6 +113,11 @@ export async function operateAction(_state: Result, form: FormData): Promise<Res
         await refundBookingDeposit(session.shopId, id, "full", now);
         await processRefunds(session.shopId, now).catch(() => undefined);
       }
+      return toResult(result);
+    }
+    case "perdoar": {
+      const result = await forgive(session, id, reason, now);
+      if (result.ok) await processRefunds(session.shopId, now).catch(() => undefined);
       return toResult(result);
     }
     case "iniciar":

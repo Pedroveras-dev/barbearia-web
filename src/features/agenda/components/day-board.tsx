@@ -48,6 +48,15 @@ function BookingCard({ booking }: { booking: DayBooking }) {
         {(booking.state === "booked" || booking.state === "arrived") && booking.noShowAllowed ? (
           <Operate id={booking.id} action="falta" label="Marcar falta" pendingLabel="Registrando…" variant="secondary" />
         ) : null}
+        {booking.forgivable ? (
+          <details className="sm:col-span-2">
+            <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Perdoar (devolver o sinal)</summary>
+            <div className="pt-3">
+              <Operate id={booking.id} action="perdoar" label="Confirmar perdão" pendingLabel="Registrando…" variant="secondary" reason="Motivo do perdão" />
+              <p className="pt-2 text-sm text-muted">Devolve o sinal inteiro e tira o sinal maior da próxima reserva deste cliente.</p>
+            </div>
+          </details>
+        ) : null}
         {booking.state === "booked" || booking.state === "pending_payment" ? (
           <details className="sm:col-span-2">
             <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Cancelar esta reserva</summary>
