@@ -122,7 +122,7 @@ describe("tunnel config", () => {
     });
     expect(text).toContain("tunnel: 1234abcd-0000-4000-8000-0000");
     expect(text).toContain("ingress:");
-    expect(text).toContain("- hostname: barbearia.com\n    service: http://127.0.0.1:3000");
+    expect(text).toContain("- hostname: barbearia.com\n    service: http://localhost:3000");
     expect(text).toContain("- hostname: www.barbearia.com");
     expect(text).toContain('- hostname: "*.barbearia.com"');
     expect(text).toContain("http_status:404");

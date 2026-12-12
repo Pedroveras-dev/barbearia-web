@@ -21,7 +21,7 @@ import { ensureDir, resolveLayout } from "./lib/layout.mjs";
 
 const ROOT_DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 
-export function tunnelConfig({ tunnelId, credentialsFile, rootDomain, appPort = 3000, localHost = "127.0.0.1" }) {
+export function tunnelConfig({ tunnelId, credentialsFile, rootDomain, appPort = 3000, localHost = "localhost" }) {
   if (!/^[a-z0-9-]{8,64}$/.test(tunnelId ?? "")) throw new Error("tunnel: id inválido (minúsculas, números e hífen)");
   if (!ROOT_DOMAIN.test(rootDomain ?? "")) throw new Error("domain: domínio raiz inválido");
   if (!Number.isInteger(appPort) || appPort < 1 || appPort > 65_535) throw new Error("port: porta inválida");

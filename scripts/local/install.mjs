@@ -272,7 +272,7 @@ Uso: node tools/install.mjs --source <pacote> --target <pasta> --domain <dominio
         healthTokenFile: join(layout.dataDir, "secrets", "health-token"),
         nextSteps: [
           `Inicie o serviço (Windows: schtasks /Run /TN BarbeariaWeb; Linux: sudo systemctl start barbearia-web)`,
-          `Verifique http://127.0.0.1:${port}/api/health`,
+          `Verifique http://localhost:${port}/api/health (com o cabeçalho Host: ${rootDomain})`,
           tunnelId ? "Inicie o cloudflared apontando para data/cloudflared/config.yml" : "Configure o túnel com tools/tunnel.mjs",
         ],
       },

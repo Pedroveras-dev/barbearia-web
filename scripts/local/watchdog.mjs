@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { get } from "node:http";
 import { uptime } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -55,24 +56,42 @@ function isNodeProcess(pid) {
   return result.status === 0 && /^"node(\.exe)?"/i.test(result.stdout.trim());
 }
 
-async function checkHealth(port) {
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(5_000) });
-    return response.status;
-  } catch {
-    return 0;
-  }
+/**
+ * Status of `/api/health`, or 0 without an answer. Two details matter, both
+ * seen on a real installation: the app listens on `localhost`, which Windows
+ * may bind to `::1` only (so `127.0.0.1` gets no answer), and the endpoint is
+ * served on the platform host only (any other Host is a 404). `fetch` cannot
+ * set Host, hence `http.get`.
+ */
+function checkHealth(port, rootDomain) {
+  return new Promise((resolve) => {
+    const request = get(
+      { hostname: "localhost", port, path: "/api/health", headers: { host: rootDomain }, timeout: 5_000 },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      },
+    );
+    request.on("timeout", () => request.destroy());
+    request.on("error", () => resolve(0));
+  });
 }
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const port = Number(process.env.PORT ?? process.env.APP_PORT ?? "3000");
+  const rootDomain = process.env.PLATFORM_ROOT_DOMAIN;
+  if (!rootDomain) {
+    log("PLATFORM_ROOT_DOMAIN ausente em app.env; nada verificado");
+    process.exitCode = 1;
+    return;
+  }
   if (!acquireLock()) {
     log("outra verificação em andamento; ignorando esta execução");
     return;
   }
   try {
-    const status = await checkHealth(port);
+    const status = await checkHealth(port, rootDomain);
     if (status === 200) {
       log("saudável (200)");
       return;
