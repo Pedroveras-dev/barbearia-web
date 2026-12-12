@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+/** Server Action result (guide 2.3). */
+export type BookingActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } } | null;
+
+const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * /reservar?barbeiro=<id>&servico=<id>&data=YYYY-MM-DD — the URL is the
+ * selection (shareable, back/forward work). Malformed values are dropped,
+ * never used in a query; repeated parameters use the first.
+ */
+export type BookingSearch = { barbeiro: string | null; servico: string | null; data: string | null };
+
+export function parseBookingSearch(raw: Record<string, string | string[] | undefined>): BookingSearch {
+  const first = (key: string) => {
+    const value = raw[key];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const pick = (key: string, schema: z.ZodType<string>) => {
+    const parsed = schema.safeParse(first(key));
+    return parsed.success ? parsed.data : null;
+  };
+  return { barbeiro: pick("barbeiro", uuid), servico: pick("servico", uuid), data: pick("data", localDate) };
+}
+
+export function bookingHref(search: Partial<BookingSearch>): string {
+  const params = new URLSearchParams();
+  if (search.barbeiro) params.set("barbeiro", search.barbeiro);
+  if (search.servico) params.set("servico", search.servico);
+  if (search.data) params.set("data", search.data);
+  const query = params.toString();
+  return query ? `/reservar?${query}` : "/reservar";
+}
+
+/** Booking form (field names in pt-BR, as posted by the page). Authority (shop, price, duration) never comes from here. */
+export const bookingFormSchema = z.object({
+  barbeiro: uuid,
+  servico: uuid,
+  data: localDate,
+  horario: z.string().datetime({ offset: true }),
+  nome: z.string().trim().min(2).max(80),
+  telefone: z.string().trim().min(10).max(20),
+  consentimento: z.literal("sim"),
+});
+
+export const manageFormSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+
+export const BOOKING_MESSAGES: Record<string, string> = {
+  invalid_input: "Confira o nome e o telefone com DDD.",
+  consent_required: "Para reservar, é preciso concordar com o uso do nome e do telefone para esta reserva.",
+  slot_taken: "Esse horário acabou de ser ocupado ou não está mais disponível. Escolha outro.",
+  limit_reached: "Este telefone já tem o número máximo de reservas ativas nesta barbearia.",
+  not_available: "A reserva on-line não está disponível para esse serviço agora.",
+  bad_request: "Não foi possível concluir. Recarregue a página e tente de novo.",
+  unavailable: "Não foi possível reservar agora. Nada foi salvo; tente de novo.",
+};
+
+/** Consent text (version "reserva-v1" in server/booking/create.ts). Change both together. */
+export const CONSENT_TEXT =
+  "Concordo que a barbearia use meu nome e telefone só para esta reserva e para avisos sobre ela. Os dados são apagados 12 meses depois do último atendimento, ou antes se eu pedir.";
