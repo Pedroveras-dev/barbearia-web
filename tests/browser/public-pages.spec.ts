@@ -41,9 +41,12 @@ test("modal de antes/depois: abre com Enter, prende o foco, fecha com Escape e d
   await expect(dialog).toBeVisible();
   await expect(page.getByRole("button", { name: "Fechar" })).toBeFocused();
   await expectNoAxeViolations(page);
+  // A modal <dialog> makes the page behind it inert: Tab cycles inside it and may pass
+  // through the browser's own UI (then nothing of the page is focused), never the page.
   for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press("Tab");
-    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    const where = await dialog.evaluate((el) => (el.contains(document.activeElement) ? "dialog" : document.activeElement === document.body ? "browser" : "page"));
+    expect(where, "foco fora do modal").not.toBe("page");
   }
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

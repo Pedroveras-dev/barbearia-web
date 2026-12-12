@@ -2,8 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const PORT = 3199;
-export const shopUrl = (shop: "a" | "b", path = "/") => `http://${shop}.barbearia.test:${PORT}${path}`;
-export const platformUrl = (path = "/") => `http://barbearia.test:${PORT}${path}`;
+// *.localhost: Chrome resolves it to this machine and treats it as a secure context,
+// so the Secure __Host- session cookie works over plain HTTP in the test.
+export const ROOT_DOMAIN = "localhost";
+export const shopUrl = (shop: "a" | "b", path = "/") => `http://${shop}.${ROOT_DOMAIN}:${PORT}${path}`;
+export const platformUrl = (path = "/") => `http://${ROOT_DOMAIN}:${PORT}${path}`;
 
 /** WCAG 2.1 A and AA rules of axe-core; any violation fails with its id and the offending nodes. */
 export async function expectNoAxeViolations(page: Page): Promise<void> {

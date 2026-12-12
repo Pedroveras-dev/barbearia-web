@@ -94,7 +94,7 @@ export default async function globalSetup(project: TestProject): Promise<() => P
   const protection = { TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip", RATE_LIMIT_PER_MINUTE: "120", CSP_MODE: "report-only" };
 
   const server = spawn("node_modules/.bin/next", ["start", "-p", String(E2E_PORT), "-H", "localhost"], {
-    env: { ...process.env, ...media, ...site, ...protection, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: E2E_ROOT_DOMAIN },
+    env: { ...process.env, ...media, ...site, ...protection, NODE_ENV: "production", DATABASE_URL: databaseUrl, PLATFORM_ROOT_DOMAIN: process.env.E2E_SERVER_ROOT_DOMAIN ?? E2E_ROOT_DOMAIN },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await waitForReady(server);
