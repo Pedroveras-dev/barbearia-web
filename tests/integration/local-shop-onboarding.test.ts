@@ -33,7 +33,7 @@ async function snapshot(shopId: string) {
     select
       (select json_agg(json_build_object('username', username, 'role', role, 'active', active, 'hasPassword', password_hash is not null)) from users where shop_id = ${shopId}) as users,
       (select json_agg(json_build_object('purpose', purpose, 'consumed', consumed_at is not null)) from password_tokens where shop_id = ${shopId}) as tokens,
-      (select json_agg(json_build_object('actor', actor_type, 'label', actor_label, 'action', action, 'reason', reason, 'target', target_user_id is not null) order by id) from audit_events where shop_id = ${shopId}) as audit
+      (select json_agg(json_build_object('actor', actor_type, 'label', actor_label, 'action', action, 'reason', reason, 'target', target_user_id is not null) order by action) from audit_events where shop_id = ${shopId}) as audit
   `);
   return result.rows[0];
 }
