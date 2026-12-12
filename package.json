@@ -29,7 +29,8 @@
     "license:issue": "tsx --conditions=react-server scripts/license.ts issue",
     "license:install": "tsx --conditions=react-server scripts/license.ts install",
     "license:status": "tsx --conditions=react-server scripts/license.ts status",
-    "license:inspect": "tsx --conditions=react-server scripts/license.ts inspect"
+    "license:inspect": "tsx --conditions=react-server scripts/license.ts inspect",
+    "local:pack": "node scripts/local/pack.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",

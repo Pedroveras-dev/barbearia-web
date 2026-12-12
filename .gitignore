@@ -44,5 +44,10 @@ next-env.d.ts
 /.data
 !.env.example
 
+# on-premise package, runtime and data (never committed)
+/dist
+/runtime
+/data
+
 # Playwright MCP snapshots and logs (local verification)
 /.playwright-mcp

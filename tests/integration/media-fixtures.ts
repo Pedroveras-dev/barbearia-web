@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { sql } from "drizzle-orm";
 import { afterAll, expect } from "vitest";
@@ -85,7 +85,12 @@ export async function storedKeys(bucket: Bucket): Promise<string[]> {
   const root = join(MEDIA_DIR, bucket);
   try {
     const entries = await readdir(root, { recursive: true, withFileTypes: true });
-    return entries.filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name))).sort();
+    // Object keys always use "/" (the database CHECK and the R2 driver depend on it);
+    // `relative` returns the platform separator, which is "\" on Windows.
+    return entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
+      .sort();
   } catch {
     return [];
   }
