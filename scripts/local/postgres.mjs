@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import pg from "pg";
 
-import { binPath, databaseEnv, databaseUrl, ensureDir, ensurePassword } from "./lib/layout.mjs";
+import { binPath, databaseEnv, databaseUrl, ensureDir, ensurePassword, ensureSecret } from "./lib/layout.mjs";
 import { migrate } from "./migrate.mjs";
 
 /**
@@ -134,14 +134,35 @@ export function writeAppEnv(layout, extra = {}) {
   const rootDomain = process.env.PLATFORM_ROOT_DOMAIN;
   if (!rootDomain) throw new Error("PLATFORM_ROOT_DOMAIN não definido (domínio raiz do túnel)");
   ensureDir(layout.dataDir);
+  ensureDir(layout.logDir);
+  ensureDir(join(layout.dataDir, "media"));
+  const healthToken = ensureSecret(join(layout.dataDir, "secrets", "health-token"), 24);
+  const mediaSecret = ensureSecret(join(layout.dataDir, "secrets", "media-signing-secret"), 32);
+  const licensePublicKey = process.env.LICENSE_PUBLIC_KEY?.trim();
   const lines = [
     "# Gerado por tools/db.mjs — não edite à mão; use as variáveis do instalador.",
     "NODE_ENV=production",
     `DATABASE_URL=${databaseUrl(layout)}`,
     `PLATFORM_ROOT_DOMAIN=${rootDomain}`,
     `LICENSE_FILE=${layout.licenseFile}`,
-    "HOSTNAME=127.0.0.1",
-    `PORT=${process.env.APP_PORT ?? "3000"}`,
+    // `localhost`, not `127.0.0.1`: with the IP the tenant rewrite answers 404
+    // (Next 16.4.6 compares the rewrite origin with the listening address), and
+    // the shop pages never render. Both are loopback; nothing is exposed.
+    `HOSTNAME=localhost`,
+    `PORT=${process.env.APP_PORT ?? process.env.PORT ?? "3000"}`,
+    `BACKUP_DIR=${layout.backupDir}`,
+    `BARBEARIA_APP_DIR=${layout.appDir}`,
+    `BARBEARIA_DATA_DIR=${layout.dataDir}`,
+    `MIGRATIONS_DIR=${layout.migrationsDir}`,
+    `POSTGRES_BIN_DIR=${layout.postgresBinDir}`,
+    `POSTGRES_DATA_DIR=${layout.dbDir}`,
+    `POSTGRES_PORT=${layout.db.port}`,
+    "MEDIA_STORAGE=local",
+    `MEDIA_LOCAL_DIR=${join(layout.dataDir, "media")}`,
+    `MEDIA_LOCAL_SIGNING_SECRET=${mediaSecret}`,
+    `HEALTH_TOKEN=${healthToken}`,
+    ...(process.env.APP_VERSION ? [`APP_VERSION=${process.env.APP_VERSION}`] : []),
+    ...(licensePublicKey ? [`LICENSE_PUBLIC_KEY=${licensePublicKey}`] : []),
     ...Object.entries(extra).map(([key, value]) => `${key}=${value}`),
   ];
   const path = join(layout.dataDir, "app.env");

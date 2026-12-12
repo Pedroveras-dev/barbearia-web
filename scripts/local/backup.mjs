@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, wr
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { loadAppEnv } from "./lib/env-file.mjs";
 import { binPath, databaseEnv, ensureDir, resolveLayout } from "./lib/layout.mjs";
 import {
   assertManifest,
@@ -114,6 +115,8 @@ export function readManifest(dumpPath) {
 }
 
 async function main() {
+  const bootstrap = resolveLayout();
+  loadAppEnv(bootstrap.dataDir);
   const layout = resolveLayout();
   const outDir = arg("out", layout.backupDir);
   const keep = Number(arg("keep", "30"));

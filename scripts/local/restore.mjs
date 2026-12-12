@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import pg from "pg";
 
 import { binPath, databaseEnv, databaseUrl, resolveLayout } from "./lib/layout.mjs";
+import { loadAppEnv } from "./lib/env-file.mjs";
 import { assertManifest, sha256File, stampOf } from "./lib/backup-files.mjs";
 import { createBackup, readManifest } from "./backup.mjs";
 import { missingBinaries } from "./postgres.mjs";
@@ -133,6 +134,8 @@ function listBackups(dir) {
 }
 
 async function main() {
+  const bootstrap = resolveLayout();
+  loadAppEnv(bootstrap.dataDir);
   const layout = resolveLayout();
   if (has("list")) {
     return console.log(JSON.stringify(listBackups(arg("dir", layout.backupDir)), null, 2));

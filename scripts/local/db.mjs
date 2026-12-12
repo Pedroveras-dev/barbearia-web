@@ -1,3 +1,4 @@
+import { loadAppEnv } from "./lib/env-file.mjs";
 import { resolveLayout } from "./lib/layout.mjs";
 import {
   ensureCluster,
@@ -17,6 +18,8 @@ import {
  *   node tools/db.mjs init|start|stop|status|migrate|env
  */
 async function main() {
+  const bootstrap = resolveLayout();
+  loadAppEnv(bootstrap.dataDir);
   const layout = resolveLayout();
   const command = process.argv[2] ?? "ensure";
 

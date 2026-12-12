@@ -30,7 +30,16 @@
     "license:install": "tsx --conditions=react-server scripts/license.ts install",
     "license:status": "tsx --conditions=react-server scripts/license.ts status",
     "license:inspect": "tsx --conditions=react-server scripts/license.ts inspect",
-    "local:pack": "node scripts/local/pack.mjs"
+    "local:pack": "node scripts/local/pack.mjs",
+    "local:db": "node scripts/local/db.mjs",
+    "local:backup": "node scripts/local/backup.mjs",
+    "local:restore": "node scripts/local/restore.mjs",
+    "local:shop": "node scripts/local/shop.mjs",
+    "local:tunnel": "node scripts/local/tunnel.mjs",
+    "local:service": "node scripts/local/service.mjs",
+    "local:start": "node scripts/local/start.mjs",
+    "local:watchdog": "node scripts/local/watchdog.mjs",
+    "local:install": "node scripts/local/install.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",

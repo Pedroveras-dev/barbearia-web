@@ -21,8 +21,14 @@ import { fileURLToPath } from "node:url";
  * installers and the service unit use.
  */
 export function defaultAppDir() {
-  // dist/tools/lib/layout.mjs -> dist
-  return resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  // Source tree: scripts/local/lib -> repo root (three levels).
+  // Packaged:    tools/lib        -> app root  (two levels).
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [resolve(here, "..", ".."), resolve(here, "..", "..", "..")];
+  for (const candidate of candidates) {
+    if (existsSync(join(candidate, "server.js")) || existsSync(join(candidate, "package.json"))) return candidate;
+  }
+  return candidates[1];
 }
 
 function parseDatabaseUrl(value) {
@@ -72,13 +78,18 @@ export function resolveLayout(env = process.env) {
 
 /** The password of the local cluster, created on first `init`. */
 export function ensurePassword(file) {
+  return ensureSecret(file, 24, 16);
+}
+
+/** A random secret kept on disk, created once (password, signing key, token). */
+export function ensureSecret(file, bytes = 32, minLength = 24) {
   if (existsSync(file)) {
     const value = readFileSync(file, "utf8").trim();
-    if (value.length >= 16) return value;
-    throw new Error(`Arquivo de senha inválido: ${file}`);
+    if (value.length >= minLength) return value;
+    throw new Error(`Arquivo de segredo inválido: ${file}`);
   }
   mkdirSync(dirname(file), { recursive: true });
-  const value = randomBytes(24).toString("hex");
+  const value = randomBytes(bytes).toString("hex");
   writeFileSync(file, `${value}\n`, { encoding: "utf8", mode: 0o600 });
   return value;
 }

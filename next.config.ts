@@ -29,6 +29,17 @@ const nextConfig: NextConfig = {
       "./tsconfig.tsbuildinfo",
     ],
   },
+  // Route handlers load their runtime through `externalRequire`, which the
+  // tracer cannot see; without these files the packaged server answers 500 on
+  // every API route (verified on Next 16.4.6 with Turbopack).
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/next/dist/compiled/next-server/*.runtime.prod.js",
+      // sharp loads libvips DLLs from its package folder at runtime, which the
+      // tracer does not see; without them every image request fails (error 126).
+      "./node_modules/@img/**/*",
+    ],
+  },
   // Audit plan C1.9: do not announce the framework. Pages and APIs get their security
   // headers from the proxy (src/server/protection/request-guard.ts); the static files
   // the proxy does not see get the ones below.
