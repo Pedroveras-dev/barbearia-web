@@ -8,7 +8,8 @@ import { getDb } from "@/server/db/client";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
 import { ensurePixCharge } from "@/server/payments/checkout";
-import { encryptSecret } from "@/server/payments/crypto";
+import { finishConnection } from "@/server/payments/connection";
+import { encryptSecret, signState } from "@/server/payments/crypto";
 import type { Fetch } from "@/server/payments/mercado-pago";
 import { MAX_REFUND_ATTEMPTS, processRefunds } from "@/server/payments/refunds";
 import { expireHolds } from "@/server/payments/tasks";
@@ -209,5 +210,33 @@ describe("Pix deposit (guide 3.2–3.4)", () => {
     mp.charges.get(providerId)!.transaction_amount = 1;
     expect((await handleMercadoPagoWebhook(notification(a.id, providerId, later(5)), mp.fetchImpl)).code).toBe("mismatch");
     expect((await tenantDb(a.id).booking.findById(booking.id))?.state).toBe("pending_payment");
+  });
+});
+
+describe("Mercado Pago connection (OAuth)", () => {
+  const tokenFetch = (liveMode: boolean) =>
+    (async () => Response.json({ access_token: "APP_USR-novo-ficticio", refresh_token: "TG-ficticio", expires_in: 15_552_000, user_id: 42, live_mode: liveMode })) as Fetch;
+
+  it("finishes only for the owner session that started it (no code swap into another shop)", async () => {
+    const a = await agendaShop("a", { deposit: true });
+    const b = await agendaShop("b", { deposit: true });
+    const state = signState({ shopId: a.id, userId: a.owner.userId, expiresAt: later(10).getTime() }, KEY);
+    expect(await finishConnection(b.owner, { state, code: "abc", now: NOW }, tokenFetch(false))).toEqual({ ok: false, error: "invalid_state" });
+    expect(await finishConnection(a.barber, { state, code: "abc", now: NOW }, tokenFetch(false))).toEqual({ ok: false, error: "invalid_state" });
+    expect(await finishConnection(a.owner, { state, code: "abc", now: later(11) }, tokenFetch(false))).toEqual({ ok: false, error: "invalid_state" });
+    expect(await tenantDb(b.id).payments.activeAccount()).toBeNull();
+
+    expect(await finishConnection(a.owner, { state, code: "abc", now: NOW }, tokenFetch(false))).toEqual({ ok: true });
+    const account = await tenantDb(a.id).payments.activeAccount();
+    expect(account).toMatchObject({ liveMode: "sandbox", providerUserId: "42", connectedBy: a.owner.userId });
+    expect(account!.accessTokenEnc).not.toContain("APP_USR");
+    expect(await tenantDb(b.id).payments.activeAccount()).toBeNull();
+  });
+
+  it("refuses a live account while the platform is in sandbox", async () => {
+    const a = await agendaShop("a", { deposit: true });
+    const state = signState({ shopId: a.id, userId: a.owner.userId, expiresAt: later(10).getTime() }, KEY);
+    expect(await finishConnection(a.owner, { state, code: "abc", now: NOW }, tokenFetch(true))).toEqual({ ok: false, error: "wrong_mode" });
+    expect(await tenantDb(a.id).payments.activeAccount()).toBeNull();
   });
 });

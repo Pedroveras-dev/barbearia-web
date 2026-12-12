@@ -52,19 +52,34 @@ export async function startConnection(actor: AuthSession, now: Date): Promise<{ 
 }
 
 /**
- * Step 2 (callback on the platform host): the state says which shop and
- * owner started it; the owner is re-checked as active owner of that shop
- * NOW, then the code is exchanged and the tokens stored encrypted.
+ * Step 2a (callback on the platform host, where there is no owner session):
+ * only checks the signed state and forwards code and state to the panel of
+ * the shop that started it. Nothing is exchanged nor stored here.
+ */
+export async function forwardCallback(input: { state: string; code: string; now: Date }): Promise<{ ok: true; url: string } | { ok: false }> {
+  const config = getPaymentsConfig();
+  const verified = config ? verifyState(input.state, config.PAYMENTS_ENCRYPTION_KEY, input.now) : null;
+  if (!config || !verified || !/^[\w-]{1,200}$/.test(input.code)) return { ok: false };
+  const query = new URLSearchParams({ code: input.code, state: input.state });
+  return { ok: true, url: await shopUrl(verified.shopId as ShopId, config.MP_REDIRECT_URI, `/painel/agenda/pix?${query}`) };
+}
+
+/**
+ * Step 2b (on the shop's own host, behind its owner session): the state must
+ * name THIS session's shop and user, so a code swapped by someone else, or a
+ * state of another shop, is refused (OAuth CSRF). Then the owner is re-checked
+ * in the transaction, the code exchanged and the tokens stored encrypted.
  */
 export async function finishConnection(
+  session: AuthSession,
   input: { state: string; code: string; now: Date },
   fetchImpl: Fetch = fetch,
-): Promise<{ ok: true; shopId: ShopId; panelUrl: string } | { ok: false; error: "invalid_state" | "forbidden" | "provider" | "wrong_mode" }> {
+): Promise<{ ok: true } | { ok: false; error: "invalid_state" | "forbidden" | "provider" | "wrong_mode" }> {
   const config = getPaymentsConfig();
   const verified = config ? verifyState(input.state, config.PAYMENTS_ENCRYPTION_KEY, input.now) : null;
   if (!config || !verified || !/^[\w-]{1,200}$/.test(input.code)) return { ok: false, error: "invalid_state" };
-  const actor: AuthSession = { sessionId: "oauth", userId: verified.userId, shopId: verified.shopId as ShopId, username: "", role: "owner" };
-  const allowed = await withStaffLock(actor, "shop.manage_public", async () => true);
+  if (verified.shopId !== session.shopId || verified.userId !== session.userId) return { ok: false, error: "invalid_state" };
+  const allowed = await withStaffLock(session, "shop.manage_public", async () => true);
   if (!allowed.ok) return { ok: false, error: "forbidden" };
 
   let tokens;
@@ -76,29 +91,29 @@ export async function finishConnection(
   const mode = tokens.liveMode ? "live" : "sandbox";
   if (mode !== config.PAYMENTS_MODE) return { ok: false, error: "wrong_mode" };
   const key = config.PAYMENTS_ENCRYPTION_KEY;
-  await tenantDb(actor.shopId).payments.connect({
-    provider: "mercado_pago",
-    providerUserId: tokens.userId,
-    liveMode: mode,
-    accessTokenEnc: encryptSecret(tokens.accessToken, key, actor.shopId),
-    refreshTokenEnc: tokens.refreshToken ? encryptSecret(tokens.refreshToken, key, actor.shopId) : null,
-    expiresAt: new Date(input.now.getTime() + tokens.expiresInSeconds * 1000),
-    connectedBy: actor.userId,
-    connectedAt: input.now,
+  const saved = await withStaffLock(session, "shop.manage_public", async (tx) => {
+    await tenantDb(session.shopId, tx).payments.connect({
+      provider: "mercado_pago",
+      providerUserId: tokens.userId,
+      liveMode: mode,
+      accessTokenEnc: encryptSecret(tokens.accessToken, key, session.shopId),
+      refreshTokenEnc: tokens.refreshToken ? encryptSecret(tokens.refreshToken, key, session.shopId) : null,
+      expiresAt: new Date(input.now.getTime() + tokens.expiresInSeconds * 1000),
+      connectedBy: session.userId,
+      connectedAt: input.now,
+    });
+    await appendBookingAudit(tx, { shopId: session.shopId, actor: { type: "user", userId: session.userId }, action: "payment.connected", reason: `mercado_pago ${mode}`, at: input.now });
   });
-  await withStaffLock(actor, "shop.manage_public", (tx) =>
-    appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "payment.connected", reason: `mercado_pago ${mode}`, at: input.now }),
-  );
-  return { ok: true, shopId: actor.shopId, panelUrl: await shopPanelUrl(actor.shopId, config.MP_REDIRECT_URI) };
+  return saved.ok ? { ok: true } : { ok: false, error: "forbidden" };
 }
 
-/** Back to the shop's own panel after the provider's consent screen (same scheme as the callback). */
-async function shopPanelUrl(shopId: ShopId, callback: string): Promise<string> {
+/** URL on the shop's own host, with the scheme and port of the registered callback. */
+async function shopUrl(shopId: ShopId, callback: string, path: string): Promise<string> {
   const [shop] = await getDb().select({ slug: shops.slug }).from(shops).where(eq(shops.id, shopId));
   const callbackUrl = new URL(callback);
   const root = getPlatformEnv().PLATFORM_ROOT_DOMAIN;
   const port = callbackUrl.port ? `:${callbackUrl.port}` : "";
-  return `${callbackUrl.protocol}//${shop?.slug ?? ""}.${root}${port}/painel/agenda?pix=conectado`;
+  return `${callbackUrl.protocol}//${shop?.slug ?? ""}.${root}${port}${path}`;
 }
 
 export async function disconnect(actor: AuthSession, now: Date): Promise<boolean> {

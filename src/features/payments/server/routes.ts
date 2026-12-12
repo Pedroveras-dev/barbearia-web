@@ -1,6 +1,7 @@
 import "server-only";
 
-import { finishConnection } from "@/server/payments/connection";
+import { checkRequestSession } from "@/features/auth";
+import { finishConnection, forwardCallback } from "@/server/payments/connection";
 import { handleMercadoPagoWebhook } from "@/server/payments/webhook";
 import type { HostShop } from "@/server/tenant/resolve";
 
@@ -35,18 +36,30 @@ export async function pixWebhookResponse(shop: HostShop, request: Request): Prom
   return Response.json({ error: { code: result.code, message: MESSAGES[result.code] ?? "Requisição inválida." } }, { status: result.status, headers: NO_STORE });
 }
 
-/** GET /api/pagamentos/retorno on the platform host: finishes the OAuth and sends the owner back to the shop's panel. */
+/** GET /api/pagamentos/retorno on the platform host: checks the signed state and forwards to the shop's panel. */
 export async function oauthCallbackResponse(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const state = url.searchParams.get("state") ?? "";
-  const code = url.searchParams.get("code") ?? "";
-  const result = await finishConnection({ state, code, now: new Date() });
-  if (result.ok) return new Response(null, { status: 303, headers: { location: result.panelUrl, ...NO_STORE } });
+  const forwarded = await forwardCallback({ state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", now: new Date() });
+  if (forwarded.ok) return new Response(null, { status: 303, headers: { location: forwarded.url, "referrer-policy": "no-referrer", ...NO_STORE } });
+  return text("Link de conexão inválido ou vencido. Volte ao painel da barbearia e tente de novo.", 400);
+}
+
+/** GET /painel/agenda/pix on the shop host: finishes the connection for THIS owner session only. */
+export async function oauthFinishResponse(shop: HostShop, request: Request): Promise<Response> {
+  const check = await checkRequestSession(shop, { touch: true });
+  if (check.status !== "valid") return new Response(null, { status: 303, headers: { location: "/entrar", ...NO_STORE } });
+  const url = new URL(request.url);
+  const result = await finishConnection(check.session, { state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", now: new Date() });
+  if (result.ok) return new Response(null, { status: 303, headers: { location: "/painel/agenda?pix=conectado", "referrer-policy": "no-referrer", ...NO_STORE } });
   const message =
     result.error === "wrong_mode"
       ? "A conta conectada não corresponde ao modo configurado (teste ou produção). Nada foi salvo."
       : result.error === "provider"
         ? "O Mercado Pago não confirmou a conexão. Nada foi salvo; tente de novo pelo painel."
-        : "Link de conexão inválido ou vencido. Volte ao painel da barbearia e tente de novo.";
-  return new Response(message, { status: result.error === "provider" ? 502 : 400, headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE } });
+        : result.error === "forbidden"
+          ? "Somente o dono que iniciou a conexão pode concluí-la. Nada foi salvo."
+          : "Link de conexão inválido ou vencido. Volte ao painel e tente de novo.";
+  return text(message, result.error === "provider" ? 502 : 400);
 }
+
+const text = (message: string, status: number) => new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE } });
