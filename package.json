@@ -25,7 +25,8 @@
     "shop:queue-settings": "tsx --conditions=react-server scripts/set-queue-settings.ts",
     "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts",
     "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "agenda:tasks": "tsx --conditions=react-server scripts/agenda-tasks.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1162.0",

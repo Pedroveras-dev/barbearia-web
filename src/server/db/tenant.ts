@@ -18,6 +18,7 @@ import { bookingStore } from "./tenant-booking";
 import { haircutAdminStore } from "./tenant-haircut-admin";
 import { queueItemStore } from "./tenant-queue-items";
 import { mediaStore } from "./tenant-media";
+import { paymentStore } from "./tenant-payments";
 
 export type HaircutValues = { name: string };
 export type NewHaircutValues = HaircutValues & { slug?: string };
@@ -86,6 +87,7 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
     agenda: agendaStore(shopId, db),
     booking: bookingStore(shopId, db),
     queueItems: queueItemStore(shopId, db),
+    payments: paymentStore(shopId, db),
     haircuts: {
       list(): Promise<Haircut[]> {
         return db

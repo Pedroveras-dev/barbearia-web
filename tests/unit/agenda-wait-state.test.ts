@@ -41,7 +41,8 @@ describe("booking state machine", () => {
     expect(canTransition("arrived", "booked")).toBe(true); // barber reverts a check-in (with a reason)
     expect(canTransition("in_service", "completed")).toBe(true);
     expect(canTransition("completed", "cancelled")).toBe(false);
-    expect(canTransition("expired", "booked")).toBe(false);
+    expect(canTransition("expired", "booked")).toBe(true); // late payment, slot still free
+    expect(canTransition("expired", "arrived")).toBe(false);
     expect(canTransition("booked", "completed")).toBe(false);
     expect(isFinal("no_show")).toBe(true);
   });

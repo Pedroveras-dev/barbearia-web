@@ -64,6 +64,13 @@
       "when": 1797095551728,
       "tag": "0011_agenda_reservas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797096413542,
+      "tag": "0012_pagamentos_pix",
+      "breakpoints": true
     }
   ]
 }
