@@ -13,3 +13,21 @@ export function formatBrPhone(digits: string): string | null {
   const split = number.length - 4;
   return `(${area}) ${number.slice(0, split)}-${number.slice(split)}`;
 }
+
+/**
+ * Normalizes what a customer types ("(85) 98888-7777", "85 98888 7777",
+ * "+55 85 98888-7777") into E.164 digits without "+"; null if it is not a
+ * Brazilian number with area code.
+ */
+export function normalizeBrPhone(raw: string): string | null {
+  const digits = raw.replace(/[\s().+-]/g, "");
+  if (!/^\d+$/.test(digits)) return null;
+  const full = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
+  return BR_PHONE_DIGITS.test(full) ? full : null;
+}
+
+/** Masked for screens and messages (guide 2.8): "(85) •••••-7777". */
+export function maskBrPhone(digits: string | null): string {
+  if (!digits || !BR_PHONE_DIGITS.test(digits)) return "—";
+  return `(${digits.slice(2, 4)}) •••••-${digits.slice(-4)}`;
+}

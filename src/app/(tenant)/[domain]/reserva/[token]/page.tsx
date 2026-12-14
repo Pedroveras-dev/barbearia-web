@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { LoadingFallback } from "@/components/ui/loading-fallback";
+import { Notice } from "@/components/ui/notice";
+import { loadManagedBooking, ManageBooking } from "@/features/booking";
+import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { loadCheckout, PixCheckout } from "@/features/payments";
+import { getCurrentShop } from "@/features/shops";
+import { formatBrl } from "@/lib/money";
+import { buildMetadata } from "@/server/seo";
+
+type Props = PageProps<"/[domain]/reserva/[token]">;
+
+// Private link: never indexed (X-Robots-Tag from the proxy too) and never cached.
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Sua reserva" }, host: "", path: "/reserva" });
+
+export default function ManagedBookingPage({ params, searchParams }: Props) {
+  return (
+    <Suspense fallback={<LoadingFallback label="Carregando reserva…" />}>
+      <Managed params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Managed({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+  const { domain, token } = await params;
+  const shop = await getCurrentShop(domain);
+  if (!shop) notFound();
+  const [{ theme }, loaded] = await Promise.all([getShopBranding(shop), loadManagedBooking(shop, token)]);
+  const cancelled = (await searchParams).cancelada === "1";
+  const now = new Date();
+  const checkout = loaded?.view.awaitingPayment ? await loadCheckout(shop, loaded.booking, now) : null;
+
+  return (
+    <>
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
+        <h1 className="text-title font-semibold">Sua reserva</h1>
+        {!loaded ? (
+          <Notice tone="error">Reserva não encontrada. Confira se o endereço foi copiado inteiro.</Notice>
+        ) : (
+          <>
+            {checkout?.kind === "pix" ? (
+              <PixCheckout qrCode={checkout.qrCode} amountLabel={formatBrl(checkout.amountCents)} expiresAt={checkout.expiresAt.toISOString()} serverNow={now.toISOString()} />
+            ) : null}
+            {checkout?.kind === "unavailable" ? (
+              <Notice tone="error">Não foi possível gerar o Pix agora. O horário continua guardado até o fim do prazo; recarregue a página em instantes.</Notice>
+            ) : null}
+            {checkout?.kind === "expired" ? <Notice tone="error">O prazo para pagar o sinal terminou e o horário foi liberado.</Notice> : null}
+            <ManageBooking token={token} view={loaded.view} cancelledNow={cancelled} />
+          </>
+        )}
+      </main>
+      <ShopFooter name={shop.name} />
+    </>
+  );
+}

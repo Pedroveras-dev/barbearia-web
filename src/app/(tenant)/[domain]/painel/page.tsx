@@ -45,6 +45,17 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
           </Notice>
         ) : null}
         {queue ? <QueuePanel initial={queue} /> : null}
+        <section aria-labelledby="agenda" className="flex flex-col gap-4">
+          <h2 id="agenda" className="text-title font-semibold">
+            Agenda
+          </h2>
+          <p className="max-w-prose text-muted">Reservas do dia, fila de atendimento e clientes sem reserva{owner ? "; horários, serviços, preços e Pix" : ""}.</p>
+          <div>
+            <ButtonLink href="/painel/agenda" size="lg">
+              Abrir agenda
+            </ButtonLink>
+          </div>
+        </section>
         <section aria-labelledby="vitrine" className="flex flex-col gap-4">
           <h2 id="vitrine" className="text-title font-semibold">
             Vitrine

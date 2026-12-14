@@ -9,9 +9,11 @@ import { processSingleton } from "@/lib/process-singleton";
 import { getProtectionConfig } from "@/server/protection/config";
 
 import * as coreSchema from "./schema";
+import * as agendaSchema from "./schema-agenda";
 import * as mediaSchema from "./schema-media";
+import * as paymentSchema from "./schema-payments";
 
-const schema = { ...coreSchema, ...mediaSchema };
+const schema = { ...coreSchema, ...mediaSchema, ...agendaSchema, ...paymentSchema };
 
 export type Database = NodePgDatabase<typeof schema>;
 /** The database or an open transaction. */

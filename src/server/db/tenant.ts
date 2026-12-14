@@ -13,8 +13,12 @@ import { fitInside } from "@/server/media/dimensions";
 import { showcaseUrl } from "@/server/media/public-url";
 
 import { isUuid, type ShopId } from "./shop-id";
+import { agendaStore } from "./tenant-agenda";
+import { bookingStore } from "./tenant-booking";
 import { haircutAdminStore } from "./tenant-haircut-admin";
+import { queueItemStore } from "./tenant-queue-items";
 import { mediaStore } from "./tenant-media";
+import { paymentStore } from "./tenant-payments";
 
 export type HaircutValues = { name: string };
 export type NewHaircutValues = HaircutValues & { slug?: string };
@@ -79,6 +83,11 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
     shopId,
     media: mediaStore(shopId, db),
     haircutAdmin: haircutAdminStore(shopId, db),
+    // Fase 2 (row level security on every call): agenda, bookings, customers, unified queue.
+    agenda: agendaStore(shopId, db),
+    booking: bookingStore(shopId, db),
+    queueItems: queueItemStore(shopId, db),
+    payments: paymentStore(shopId, db),
     haircuts: {
       list(): Promise<Haircut[]> {
         return db
