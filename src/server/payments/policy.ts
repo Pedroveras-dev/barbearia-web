@@ -76,9 +76,8 @@ export function timeline(startsAt: Date, policy: PaymentPolicy) {
 }
 
 /**
- * Convention (to confirm with Product): "até T−50" is inclusive, so at
- * exactly T−50:00.000 the refund is still full; one millisecond later it is
- * late. Amounts kept are rounded DOWN: rounding favors the customer.
+ * "Até T−50" is inclusive (confirmed by Jp, 14/12): at exactly T−50:00.000
+ * the refund is still full; one millisecond later it is late. Amounts kept are rounded DOWN: rounding favors the customer.
  */
 export const isBeforeRefundCutoff = (now: Date, startsAt: Date, policy: PaymentPolicy) => now.getTime() <= timeline(startsAt, policy).fullRefundUntil.getTime();
 
@@ -136,7 +135,8 @@ export function noShowOutcome(input: NoShowInput, policy: PaymentPolicy): NoShow
 /**
  * Barber delay: more than 15 min since max(T, arrived_at) without starting.
  * The customer chooses ONE compensation: full refund, or reschedule with the
- * discount (base: the barber's price of the new booking, to confirm).
+ * discount. Base of the discount (Jp, 14/12): the price of the cut already
+ * booked and paid for, not the new one.
  */
 export function barberIsLate(startsAt: Date, arrivedAt: Date | null, startedAt: Date | null, now: Date, policy: PaymentPolicy): boolean {
   if (!arrivedAt) return false;
@@ -145,7 +145,13 @@ export function barberIsLate(startsAt: Date, arrivedAt: Date | null, startedAt: 
   return reference - base > policy.barberDelayMinutes * MINUTE;
 }
 
-export const delayDiscountCents = (newPriceCents: Cents, policy: PaymentPolicy): Cents => percentFloor(newPriceCents, policy.barberDelayDiscountPercent);
+export const delayDiscountCents = (bookedPriceCents: Cents, policy: PaymentPolicy): Cents => percentFloor(bookedPriceCents, policy.barberDelayDiscountPercent);
+
+/**
+ * Price of the new booking of a reschedule (Jp, 14/12): the normal price of
+ * the new date, minus the barber-delay discount when there is one; never negative.
+ */
+export const rescheduledPriceCents = (normalPriceCents: Cents, discountCents: Cents): Cents => Math.max(0, normalPriceCents - discountCents);
 
 /**
  * Forgiveness: the barber may only be more lenient. A proposed retention is

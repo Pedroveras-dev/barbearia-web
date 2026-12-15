@@ -8,6 +8,7 @@ import type { Payment } from "@/server/db/schema-payments";
 import { tenantDb } from "@/server/db/tenant";
 
 import { accessTokenFor } from "./connection";
+import { depositHeld } from "./deposit";
 import { refundPayment, type Fetch } from "./mercado-pago";
 
 /** Guide 3.10: the first attempt plus 3 retries; then "failed" and the owner is alerted (panel + audit). */
@@ -29,9 +30,10 @@ export async function requestRefund(shopId: ShopId, payment: Payment, cents: num
 }
 
 export async function refundBookingDeposit(shopId: ShopId, bookingId: string, cents: number | "full", now: Date): Promise<void> {
-  const payment = await tenantDb(shopId).payments.latestForBooking(bookingId);
-  if (!payment) return;
-  await requestRefund(shopId, payment, cents === "full" ? payment.amountCents : cents, now);
+  const booking = await tenantDb(shopId).booking.findById(bookingId);
+  const held = booking ? await depositHeld(shopId, booking) : null;
+  if (!held) return;
+  await requestRefund(shopId, held.payment, Math.min(cents === "full" ? held.grossCents : cents, held.grossCents), now);
 }
 
 export type RefundRun = { done: number; retried: number; failed: number };

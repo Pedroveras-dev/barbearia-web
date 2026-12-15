@@ -9,9 +9,11 @@ import { bookings, customers, queueItems, type Booking } from "./schema-agenda";
 import { isUuid, type ShopId } from "./shop-id";
 
 export type BusyRow = { barberUserId: string; startsAt: Date; endsAt: Date };
-export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt">;
+type RescheduleFields = "rescheduledFromId" | "creditPaymentId" | "creditCents" | "discountCents";
+export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | RescheduleFields> &
+  Partial<Pick<Booking, RescheduleFields>>;
 export type BookingInsertResult = { ok: true; booking: Booking } | { ok: false; reason: "slot_taken" };
-export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt">>;
+export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt" | "manageTokenHash">>;
 
 const OCCUPYING = ["pending_payment", "booked", "arrived", "in_service"];
 

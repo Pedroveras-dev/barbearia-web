@@ -60,3 +60,21 @@ export const BOOKING_MESSAGES: Record<string, string> = {
 /** Consent text (version "reserva-v1" in server/booking/create.ts). Change both together. */
 export const CONSENT_TEXT =
   "Concordo que a barbearia use meu nome e telefone só para esta reserva e para avisos sobre ela. Os dados são apagados 12 meses depois do último atendimento, ou antes se eu pedir.";
+
+/** Reschedule from the private page: the token, the new start and whether it is the barber-delay compensation. */
+export const rescheduleFormSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  data: localDate,
+  horario: z.string().datetime({ offset: true }),
+  atraso: z.enum(["sim", "nao"]),
+});
+
+export const RESCHEDULE_MESSAGES: Record<string, string> = {
+  not_found: "Reserva não encontrada.",
+  not_allowed: "Esta reserva não pode mais ser remarcada por aqui. Fale com a barbearia.",
+  invalid_input: "Escolha um dos horários da lista.",
+  not_available: "A reserva on-line deste serviço foi desligada pela barbearia. Fale com ela.",
+  slot_taken: "Esse horário acabou de ser ocupado. Escolha outro; nada mudou na sua reserva.",
+  conflict: "A reserva mudou enquanto você escolhia. Recarregue a página e confira.",
+  bad_request: "Não foi possível concluir. Recarregue a página e tente de novo.",
+};

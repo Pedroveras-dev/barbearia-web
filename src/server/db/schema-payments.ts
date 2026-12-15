@@ -65,6 +65,7 @@ export const payments = pgTable(
   },
   (t) => [
     foreignKey({ columns: [t.bookingId, t.shopId], foreignColumns: [bookings.id, bookings.shopId] }).onDelete("restrict"),
+    unique("payments_id_shop_key").on(t.id, t.shopId),
     unique("payments_provider_id_key").on(t.provider, t.providerPaymentId),
     unique("payments_idempotency_key").on(t.idempotencyKey),
     index("payments_booking_idx").on(t.shopId, t.bookingId),

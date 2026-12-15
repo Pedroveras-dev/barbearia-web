@@ -24,6 +24,7 @@ export function ManageBooking({ token, view, cancelledNow }: { token: string; vi
         <dt className="text-muted">Serviço</dt>
         <dd>
           {view.service} · {view.price}
+          {view.discount ? ` (já com  de desconto pelo atraso)` : null}
         </dd>
         {view.deposit ? (
           <>

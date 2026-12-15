@@ -69,6 +69,7 @@ export type ManagedBooking = {
   service: string;
   price: string;
   deposit: string | null;
+  discount: string | null;
   cancellable: boolean;
   awaitingPayment: boolean;
 };
@@ -87,6 +88,7 @@ export async function loadManagedBooking(shop: HostShop, token: string) {
     service: services.find((s) => s.id === booking.serviceId)?.name ?? "—",
     price: formatBrl(booking.priceCents),
     deposit: booking.depositCents !== null ? formatBrl(booking.depositCents) : null,
+    discount: booking.discountCents ? formatBrl(booking.discountCents) : null,
     cancellable: booking.state === "booked" || booking.state === "pending_payment",
     awaitingPayment: booking.state === "pending_payment",
   };

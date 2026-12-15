@@ -14,6 +14,7 @@ import { tenantDb } from "@/server/db/tenant";
 import type { PaymentAccount } from "@/server/db/schema-payments";
 
 import { getPaymentsConfig, type PaymentsConfig } from "./config";
+import { depositHeld } from "./deposit";
 import { decryptSecret, encryptSecret, signState, verifyState } from "./crypto";
 import { authorizationUrl, exchangeCode, refreshTokens, type Fetch } from "./mercado-pago";
 
@@ -37,8 +38,7 @@ export async function isPixReady(shopId: ShopId): Promise<boolean> {
 export async function paidDepositCents(shopId: ShopId, token: string): Promise<number | null> {
   const booking = await findBookingByToken(shopId, token);
   if (!booking) return null;
-  const payment = await tenantDb(shopId).payments.latestForBooking(booking.id);
-  return payment?.status === "approved" ? payment.amountCents - (payment.refundCents ?? 0) : null;
+  return (await depositHeld(shopId, booking))?.netCents ?? null;
 }
 
 /** Step 1 (owner only): URL of Mercado Pago's consent screen, with a signed, short-lived state. */
