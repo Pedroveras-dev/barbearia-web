@@ -48,3 +48,18 @@ export function shortestWait(perBarber: readonly (readonly WaitItem[])[], now: D
   if (perBarber.length === 0) return null;
   return Math.min(...perBarber.map((items) => waitForNewArrival(items, now)));
 }
+
+/** One barber as the public thermometer sees it: whether they work now and their open queue. */
+export type BarberNow = { working: boolean; items: readonly WaitItem[] };
+
+/**
+ * Wait shown by the public thermometer when the shop uses the agenda (Jp,
+ * 14/12: "espera calculada pela fila"): the shortest wait among the barbers
+ * working now. Null when nobody works now (the manual report then decides).
+ */
+export function publicWaitEstimate(barbers: readonly BarberNow[], now: Date): number | null {
+  return shortestWait(
+    barbers.filter((b) => b.working).map((b) => b.items),
+    now,
+  );
+}
