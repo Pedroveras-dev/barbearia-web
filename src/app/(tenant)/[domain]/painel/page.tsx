@@ -56,6 +56,19 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
             </ButtonLink>
           </div>
         </section>
+        {owner ? (
+          <section aria-labelledby="seguranca" className="flex flex-col gap-4">
+            <h2 id="seguranca" className="text-title font-semibold">
+              Segurança
+            </h2>
+            <p className="max-w-prose text-muted">Verificação em duas etapas: além da senha, um código do celular para entrar no painel.</p>
+            <div>
+              <ButtonLink href="/painel/seguranca" variant="secondary" size="lg">
+                Verificação em duas etapas
+              </ButtonLink>
+            </div>
+          </section>
+        ) : null}
         <section aria-labelledby="vitrine" className="flex flex-col gap-4">
           <h2 id="vitrine" className="text-title font-semibold">
             Vitrine

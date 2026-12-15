@@ -7,3 +7,5 @@ export { handleLogout } from "./server/logout";
 export { checkRequestSession, getRequestShop, isSameOriginMutation } from "./server/request";
 export { requirePageSession } from "./server/page-session";
 export { loadStaff } from "./server/staff";
+export { LoginCodeForm } from "./components/login-code-form";
+export { SecondFactorManager } from "./components/second-factor-manager";

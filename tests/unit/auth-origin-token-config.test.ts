@@ -52,7 +52,13 @@ describe("parseAuthConfig", () => {
       loginLockMinutes: 15,
       passwordTokenMinutes: 15,
       cookieSecure: true,
+      secondFactorKey: null,
     });
+  });
+
+  it("two-step verification key: optional, only 64 hex characters", () => {
+    expect(parseAuthConfig({ AUTH_SECOND_FACTOR_KEY: "ab".repeat(32) }).secondFactorKey).toBe("ab".repeat(32));
+    expect(() => parseAuthConfig({ AUTH_SECOND_FACTOR_KEY: "curta" })).toThrow(/AUTH_SECOND_FACTOR_KEY/);
   });
 
   it("accepts overrides", () => {

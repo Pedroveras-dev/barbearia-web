@@ -17,6 +17,10 @@ export type AuditAction =
   | "password_token.issued"
   | "password.set"
   | "password.recovered"
+  // Owner two-step verification (item 22)
+  | "second_factor.enabled"
+  | "second_factor.disabled"
+  | "second_factor.recovery_used"
   // T10 (target_ref "corte:<id>" / "foto:<id>" / "logo:<id>"; never personal data)
   | "haircut.created"
   | "haircut.updated"
