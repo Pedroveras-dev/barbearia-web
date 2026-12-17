@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BackLink } from "@/components/ui/back-link";
@@ -21,6 +22,7 @@ export default function EditHaircutPage({ params, searchParams }: PageProps<"/[d
 
 async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel/cortes/[id]">) {
   const { domain, id } = await params;
+  await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const [branding, haircut, query] = await Promise.all([getShopBranding(shop), loadPanelHaircut(session, id), searchParams]);
   const photos = haircut ? await loadSlotViews(session, haircut, new Date()) : null;

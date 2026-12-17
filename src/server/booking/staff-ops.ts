@@ -175,6 +175,7 @@ export function registerWalkIn(actor: AuthSession, input: WalkInInput, now: Date
   return operate(actor, async (tx) => {
     const store = tenantDb(actor.shopId, tx).booking;
     const customerId = c && phone ? await store.transaction(async (rls) => (await store.upsertCustomerForBooking(rls, { name, phone, consentVersion: CONSENT_VERSION, at: now })).id) : null;
+    await tenantDb(actor.shopId, tx).agenda.ensureBarber(actor.userId, actor.username);
     const item = await tenantDb(actor.shopId, tx).queueItems.add(
       { barberUserId: actor.userId, source: "walk_in", bookingId: null, customerId, serviceId: null, durationMinutes: input.durationMinutes, createdBy: actor.userId, at: now },
     );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -43,6 +44,7 @@ export default function PanelAgendaPage({ params, searchParams }: PageProps<"/[d
 
 async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel/agenda">) {
   const { domain } = await params;
+  await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const now = new Date();
   const [branding, panel, pix, staff, logo, query] = await Promise.all([getShopBranding(shop), loadAgendaPanel(session, now), loadPixPanel(session), loadStaff(session), getShopLogo(shop.id), searchParams]);

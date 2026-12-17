@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -28,6 +29,7 @@ export default function ManagedBookingPage({ params, searchParams }: Props) {
 
 async function Managed({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { domain, token } = await params;
+  await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
   const [{ theme, content }, loaded] = await Promise.all([getShopBranding(shop), loadManagedBooking(shop, token)]);

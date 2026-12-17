@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BackLink } from "@/components/ui/back-link";
@@ -21,6 +22,7 @@ export default function StaffBookingPage({ params, searchParams }: PageProps<"/[
 
 async function StaffBooking({ params, searchParams }: PageProps<"/[domain]/painel/agenda/nova-reserva">) {
   const { domain } = await params;
+  await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const [{ theme }, page] = await Promise.all([
     getShopBranding(shop),

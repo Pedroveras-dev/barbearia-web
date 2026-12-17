@@ -137,6 +137,27 @@ describe("barber panel operations (guide 2.4/2.5)", () => {
   });
 });
 
+describe("owner without a barber profile (Jp, 17/12)", () => {
+  it("'Contar atendimento' creates a non-bookable profile instead of refusing, and never changes an existing one", async () => {
+    const a = await agendaShop("a");
+    const b = await agendaShop("b");
+    await getDb().execute(sql`delete from barber_profiles where user_id = ${a.owner.userId}`);
+    expect((await registerWalkIn(a.owner, { durationMinutes: 20 }, NOW)).ok).toBe(true);
+    const profile = await getDb().execute<{ bookable: boolean; shop_id: string }>(sql`select bookable, shop_id from barber_profiles where user_id = ${a.owner.userId}`);
+    expect(profile.rows).toEqual([{ bookable: false, shop_id: a.id }]);
+
+    expect((await registerWalkIn(a.barber, { durationMinutes: 20 }, NOW)).ok).toBe(true);
+    const kept = await getDb().execute<{ display_name: string; bookable: boolean }>(sql`select display_name, bookable from barber_profiles where user_id = ${a.barber.userId}`);
+    expect(kept.rows).toEqual([{ display_name: "Barbeiro a", bookable: true }]);
+
+    // Another shop's person never gets a profile through B.
+    const c = await agendaShop("c");
+    await getDb().execute(sql`delete from barber_profiles where user_id = ${c.owner.userId}`);
+    expect(await tenantDb(b.id).agenda.ensureBarber(c.owner.userId, "intruso")).toBe(false);
+    expect((await getDb().execute(sql`select 1 from barber_profiles where user_id = ${c.owner.userId}`)).rows).toHaveLength(0);
+  });
+});
+
 describe("personal data retention (guide 2.8)", () => {
   it("anonymizes customers inactive for 12 months, never one with an occupying booking, only in this shop", async () => {
     const a = await agendaShop("a");
