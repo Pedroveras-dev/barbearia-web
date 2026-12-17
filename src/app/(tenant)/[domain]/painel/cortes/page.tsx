@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
@@ -26,12 +25,11 @@ async function PanelHaircuts({ params, searchParams }: PageProps<"/[domain]/pain
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <BackLink href="/painel" label="Voltar para o painel" panel />
           <h1 className="text-title font-semibold">Cortes da vitrine</h1>
         </div>
         {haircuts ? <HaircutAdminList haircuts={haircuts} notice={parseListNotice(query.aviso)} /> : <OwnerOnly />}

@@ -67,3 +67,12 @@ body {
   height: 0.1875rem;
   background: var(--bw-primary);
 }
+
+/* A bar fixed to the bottom (panel navigation, home actions): the page ends
+   above it, and the install prompt sits on top of it. */
+:root:has([data-tabbar]) {
+  --tabbar-h: 5rem;
+}
+:root:has([data-tabbar]) body {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+}

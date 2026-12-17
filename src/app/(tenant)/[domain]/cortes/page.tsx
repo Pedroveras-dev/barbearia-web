@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { catalogHref, HaircutCatalog, loadCatalog, parseCatalogSearch } from "@/features/haircuts";
 import { getCurrentShop } from "@/features/shops";
@@ -52,10 +51,7 @@ async function Catalog({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <div className="mx-auto w-full max-w-3xl px-4 pt-4">
-        <BackLink href="/" label="Voltar para o início" />
-      </div>
+      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12 sm:py-20">
         {content.demo ? <DemoShopLabel /> : null}
         <HaircutCatalog result={result} requested={requested} />

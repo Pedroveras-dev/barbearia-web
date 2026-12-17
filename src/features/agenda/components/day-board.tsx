@@ -73,14 +73,21 @@ function BookingCard({ booking }: { booking: DayBooking }) {
 
 function QueueCard({ queue }: { queue: BarberQueue }) {
   return (
-    <section aria-labelledby={`fila-${queue.barberId}`} className="flex flex-col gap-3">
-      <h3 id={`fila-${queue.barberId}`} className="text-lg font-semibold">
-        {queue.barber}: espera estimada de {queue.waitMinutes} min
-      </h3>
-      {queue.items.length === 0 ? <p className="text-muted">Ninguém na fila.</p> : null}
+    <section aria-labelledby={`fila-${queue.barberId}`} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
+      <div className="flex items-start justify-between gap-3">
+        <h3 id={`fila-${queue.barberId}`} className="text-lg font-semibold">
+          {queue.barber}
+          <span className="sr-only">: espera estimada de {queue.waitMinutes} min</span>
+        </h3>
+        <p aria-hidden="true" className="flex shrink-0 flex-col items-end leading-none">
+          <span className="text-3xl font-semibold tabular-nums">{queue.waitMinutes}</span>
+          <span className="text-sm text-muted">min de espera</span>
+        </p>
+      </div>
+      {queue.items.length === 0 ? <p className="text-muted">Ninguém na fila.</p> : <p className="text-sm text-muted">{queue.items.length === 1 ? "1 pessoa" : `${queue.items.length} pessoas`} na fila</p>}
       <ol className="flex flex-col gap-3">
         {queue.items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-3 rounded-ui border border-muted p-4">
+          <li key={item.id} className="flex flex-col gap-3 rounded-ui border border-border bg-background p-4">
             <p className="flex flex-wrap justify-between gap-2">
               <span className="font-semibold">{item.customer}</span>
               <span>{item.state === "in_service" ? `Em atendimento desde ${item.startedAt}` : "Aguardando"}</span>
@@ -104,6 +111,28 @@ function QueueCard({ queue }: { queue: BarberQueue }) {
   );
 }
 
+const DURATIONS = [15, 30, 45, 60] as const;
+
+/** Duration in one tap: a radio group shown as a segmented control (30 min preselected). */
+function Durations() {
+  const name = useId();
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="pb-2 font-semibold">Tempo do atendimento</legend>
+      <div className="grid grid-cols-4 gap-2">
+        {DURATIONS.map((m) => (
+          <label key={m} className="relative">
+            <input type="radio" name="minutos" value={m} defaultChecked={m === 30} className="peer sr-only" id={`${name}-${m}`} />
+            <span className="flex min-h-14 cursor-pointer items-center justify-center rounded-ui border border-muted font-semibold tabular-nums peer-checked:border-2 peer-checked:border-foreground peer-checked:bg-surface peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-focus">
+              {m} min
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function WalkIn() {
   const counted = useActionForm(walkInAction);
   const identified = useActionForm(walkInAction);
@@ -111,23 +140,23 @@ function WalkIn() {
   return (
     <section aria-labelledby="sem-reserva" className="flex flex-col gap-4">
       <h2 id="sem-reserva" className="text-title font-semibold">
-        Cliente sem reserva
+        Chegou sem reserva
       </h2>
       <ActionForm formProps={counted.formProps} className="flex flex-col gap-3">
         <input type="hidden" name="tipo" value="contar" />
-        <TextField label="Minutos do atendimento" name="minutos" type="number" inputMode="numeric" min={5} max={480} defaultValue={30} required />
+        <Durations />
         <Button type="submit" size="lg" pending={counted.pending} pendingLabel="Registrando…">
           Contar atendimento
         </Button>
         <div aria-live="polite">{counted.state && !counted.state.ok ? <Notice tone="error">{counted.state.error.message}</Notice> : null}</div>
       </ActionForm>
       <details>
-        <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Identificar cliente (nome e telefone)</summary>
+        <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Anotar nome e telefone</summary>
         <ActionForm formProps={identified.formProps} className="flex flex-col gap-3 pt-3">
           <input type="hidden" name="tipo" value="identificar" />
           <TextField label="Nome" name="nome" autoComplete="off" required minLength={2} maxLength={80} />
           <TextField label="Telefone com DDD" name="telefone" type="tel" inputMode="tel" autoComplete="off" required />
-          <TextField label="Minutos do atendimento" name="minutos" type="number" inputMode="numeric" min={5} max={480} defaultValue={30} required />
+          <Durations />
           <div className="flex gap-3">
             <input id={consent} type="checkbox" name="consentimento" value="sim" required className="mt-1 size-6 shrink-0" />
             <label htmlFor={consent}>O cliente autorizou guardar nome e telefone para avisos e histórico de atendimento por até 12 meses.</label>

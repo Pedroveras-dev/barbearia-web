@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
@@ -28,12 +27,11 @@ async function ShopProfile({ params, searchParams }: PageProps<"/[domain]/painel
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+      <ShopHeader back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <BackLink href="/painel" label="Voltar para o painel" panel />
           <h1 className="text-title font-semibold">Dados da barbearia</h1>
           <p className="max-w-prose text-muted">O que aparece no seu site: apresentação, endereço, WhatsApp e horário.</p>
         </div>

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { BookingPicker, loadBookingPage, parseBookingSearch } from "@/features/booking";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
@@ -34,11 +33,8 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <div className="mx-auto w-full max-w-3xl px-4 pt-4">
-        <BackLink href="/" label="Voltar para o início" />
-      </div>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
+      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">
         {content.demo ? <DemoShopLabel /> : null}
         <h1 className="text-title font-semibold">Reservar horário</h1>
         <BookingPicker page={page} />

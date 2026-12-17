@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
@@ -29,7 +28,7 @@ async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader back={{ href: "/painel/cortes", label: "Voltar para os cortes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
@@ -41,7 +40,6 @@ async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel
             <Notice>
               {session.role === "owner" ? "Este corte não existe nesta barbearia. Ele pode ter sido excluído." : "Somente o dono da barbearia gerencia os cortes e as fotos da vitrine."}
             </Notice>
-            <BackLink href="/painel/cortes" label="Voltar para os cortes" panel />
           </div>
         )}
       </main>

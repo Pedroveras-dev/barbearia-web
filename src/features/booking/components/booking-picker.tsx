@@ -29,7 +29,7 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="passo-servico" className="flex flex-col gap-4">
-        <h2 id="passo-servico" className="text-title font-semibold">
+        <h2 id="passo-servico" className="scroll-mt-4 text-xl font-semibold">
           1. Profissional e serviço
         </h2>
         {barbers.map((barber) => (
@@ -41,13 +41,14 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
                 return (
                   <li key={service.serviceId}>
                     <Link
-                      href={bookingHref({ barbeiro: barber.barberId, servico: service.serviceId }, base)}
+                      href={`${bookingHref({ barbeiro: barber.barberId, servico: service.serviceId }, base)}#passo-dia`}
                       aria-current={current ? "true" : undefined}
-                      className={`flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-ui border px-4 py-2 ${current ? "border-2 border-foreground font-semibold" : "border-muted"}`}
+                      className={`flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-ui border px-4 py-3 ${current ? "border-2 border-foreground bg-surface font-semibold" : "border-muted hover:bg-surface"}`}
                     >
                       <span>{service.name}</span>
-                      <span className="text-muted">
-                        {service.duration} · {service.price}
+                      <span className="flex items-baseline gap-3">
+                        <span className="text-muted">{service.duration}</span>
+                        <span className="font-semibold tabular-nums">{service.price}</span>
                       </span>
                     </Link>
                   </li>
@@ -61,14 +62,14 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
       {selected ? (
         <>
           <section aria-labelledby="passo-dia" className="flex flex-col gap-4">
-            <h2 id="passo-dia" className="text-title font-semibold">
+            <h2 id="passo-dia" className="scroll-mt-4 text-xl font-semibold">
               2. Dia
             </h2>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
               {selected.dates.map((d) => (
-                <li key={d.value}>
+                <li key={d.value} className="shrink-0 snap-start">
                   <Link
-                    href={bookingHref({ barbeiro: selected.barber.barberId, servico: selected.service.serviceId, data: d.value }, base)}
+                    href={`${bookingHref({ barbeiro: selected.barber.barberId, servico: selected.service.serviceId, data: d.value }, base)}#passo-horario`}
                     aria-current={d.value === selected.date ? "date" : undefined}
                     className={buttonClasses(d.value === selected.date ? "primary" : "secondary", "md", "capitalize")}
                   >
@@ -79,7 +80,7 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
             </ul>
           </section>
           <section aria-labelledby="passo-horario" className="flex flex-col gap-4">
-            <h2 id="passo-horario" className="text-title font-semibold">
+            <h2 id="passo-horario" className="scroll-mt-4 text-xl font-semibold">
               {staff ? "3. Horário e dados do cliente" : "3. Horário e seus dados"}
             </h2>
             <p className="text-muted">

@@ -36,9 +36,10 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
+  const now = await requestTime();
   const [{ theme, content }, queue, preview, info] = await Promise.all([
     getShopBranding(shop),
-    loadPublicQueue(shop.id, await requestTime()),
+    loadPublicQueue(shop.id, now),
     loadCatalogPreview(shop.id),
     loadShopInfo(shop.id),
   ]);
@@ -49,7 +50,7 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   return (
     <>
       <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-14 px-4 py-14 sm:gap-20 sm:py-24">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-4 py-8 sm:gap-16 sm:py-16">
         <section aria-labelledby="nome-barbearia" className="flex flex-col gap-4">
           {content.demo ? <DemoShopLabel /> : null}
           <h1 id="nome-barbearia" className="text-display font-semibold sm:text-6xl">
@@ -77,7 +78,7 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
           </section>
         ) : null}
 
-        <ShopInfo info={info} />
+        <ShopInfo info={info} now={now} />
 
         {pending ? <Notice>{pending}</Notice> : null}
       </main>

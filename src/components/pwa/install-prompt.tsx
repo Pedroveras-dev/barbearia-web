@@ -30,7 +30,7 @@ export function InstallPrompt() {
 
   if (!event) return null;
   return (
-    <aside aria-label="Instalar aplicativo" className="fixed inset-x-0 bottom-0 z-40 border-t border-muted bg-background px-4 py-3">
+    <aside aria-label="Instalar aplicativo" className="fixed inset-x-0 bottom-[var(--tabbar-h,0px)] z-40 border-t border-muted bg-background px-4 py-3">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
         <p>Instale o app para abrir a fila e a reserva mais rápido.</p>
         <div className="flex gap-2">

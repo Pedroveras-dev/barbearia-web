@@ -143,7 +143,7 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
   if (!data.configured || !data.view) {
     return (
       <section aria-labelledby="fila-painel" className="flex flex-col gap-4">
-        <h2 id="fila-painel" className="text-title font-semibold">Fila</h2>
+        <h2 id="fila-painel" className="text-title font-semibold">Espera mostrada no site</h2>
         <Notice>A fila desta barbearia ainda não tem horário de funcionamento e limite de “fila cheia” configurados pela equipe da plataforma. Até lá, nada aparece no site e não é possível salvar.</Notice>
       </section>
     );
@@ -158,7 +158,7 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
 
   return (
     <section aria-labelledby="fila-painel" className="flex flex-col gap-5">
-      <h2 id="fila-painel" className="text-title font-semibold">Fila</h2>
+      <h2 id="fila-painel" className="text-title font-semibold">Espera mostrada no site</h2>
 
       {view.state === "stale" && view.reason === "expired" ? (
         <Notice tone="error">A informação venceu: tem mais de 2 horas. O site mostra “Desatualizado” até você informar a situação atual.</Notice>

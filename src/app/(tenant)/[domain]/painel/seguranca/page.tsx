@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession, SecondFactorManager } from "@/features/auth";
@@ -25,10 +24,9 @@ async function Security({ params }: Pick<PageProps<"/[domain]/painel/seguranca">
   const [branding, state] = await Promise.all([getShopBranding(shop), session.role === "owner" ? secondFactorState(session) : Promise.resolve(null)]);
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id} />
+      <ShopHeader back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10">
         <p>
-          <BackLink href="/painel" label="Voltar ao painel" panel />
         </p>
         <h1 className="text-title font-semibold">Verificação em duas etapas</h1>
         {state ? <SecondFactorManager initial={state} /> : <Notice>Só o dono da barbearia usa esta tela.</Notice>}

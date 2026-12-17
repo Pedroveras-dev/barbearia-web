@@ -1,5 +1,4 @@
 
-import { BackLink } from "@/components/ui/back-link";
 import { Notice } from "@/components/ui/notice";
 
 import type { PanelHaircutView, SlotView } from "../../panel-types";
@@ -15,7 +14,6 @@ export function HaircutEditor({ haircut, slots, problem, created }: { haircut: P
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-2">
-        <BackLink href="/painel/cortes" label="Voltar para os cortes" panel />
         <h1 className="text-title font-semibold">{haircut.name}</h1>
       </div>
       {created ? <Notice tone="success">Rascunho criado. Ele não aparece no site até ser publicado.</Notice> : null}

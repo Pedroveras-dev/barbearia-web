@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { AgendaSetup, loadAgendaPanel } from "@/features/agenda";
@@ -52,12 +51,11 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader back={{ href: "/painel", label: "Voltar para o painel" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <BackLink href="/painel" label="Voltar para o painel" panel />
           <h1 className="text-title font-semibold">Configurações</h1>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
