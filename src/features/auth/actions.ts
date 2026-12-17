@@ -4,20 +4,21 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { login } from "@/server/auth/login";
+import { login, loginWithCode } from "@/server/auth/login";
 import { setPasswordWithToken } from "@/server/auth/password-tokens";
 import { createBarber, deactivateUser, issueBarberReset, revokeStaffSessions } from "@/server/auth/staff";
 import type { AuthSession } from "@/server/auth/types";
 
 import {
   createBarberFormSchema,
+  loginCodeFormSchema,
   loginFormSchema,
   setPasswordFormSchema,
   targetUserFormSchema,
   type ActionResult,
 } from "./contracts";
 import { BAD_REQUEST, requireActionSession, type ActionFail } from "./server/action-session";
-import { getRequestShop, isSameOriginMutation, readSessionToken, writeSessionCookie } from "./server/request";
+import { getRequestShop, isSameOriginMutation, readChallengeCookie, readSessionToken, writeChallengeCookie, writeSessionCookie } from "./server/request";
 
 const fail = (code: string, message: string): ActionFail => ({ ok: false, error: { code, message } });
 
@@ -30,7 +31,7 @@ type Navigate = ActionResult<{ redirectTo: string }>;
  * page (seen in the browser on Next 16.4.6); the client then does a full
  * navigation through the proxy instead (also discarding any cached UI).
  */
-async function navigate(target: "/painel" | "/entrar?motivo=senha-definida"): Promise<Navigate> {
+async function navigate(target: "/painel" | "/entrar?motivo=senha-definida" | "/entrar/codigo" | "/entrar?motivo=codigo-expirado"): Promise<Navigate> {
   if ((await headers()).has("next-action")) return { ok: true, data: { redirectTo: target } };
   redirect(target);
 }
@@ -49,6 +50,26 @@ export async function loginAction(_prev: Navigate, formData: FormData): Promise<
     previousToken: await readSessionToken(),
   });
   if (!result.ok) return result;
+  if ("challenge" in result.data) {
+    await writeChallengeCookie(result.data.challenge);
+    return navigate("/entrar/codigo");
+  }
+  await writeSessionCookie(result.data.token);
+  return navigate("/painel");
+}
+
+/** Second step of the login (owner with two-step verification on). */
+export async function loginCodeAction(_prev: Navigate, formData: FormData): Promise<Navigate> {
+  if (!(await isSameOriginMutation())) return BAD_REQUEST;
+  const shop = await getRequestShop();
+  const input = loginCodeFormSchema.safeParse(Object.fromEntries(formData));
+  const challenge = await readChallengeCookie();
+  if (!shop || !input.success) return BAD_REQUEST;
+  if (!challenge) return navigate("/entrar?motivo=codigo-expirado");
+  const result = await loginWithCode({ shopId: shop.id, challenge, code: input.data.codigo, now: new Date(), previousToken: await readSessionToken() });
+  if (!result.ok && result.error.code === "invalid_code") return result;
+  await writeChallengeCookie(null);
+  if (!result.ok) return navigate("/entrar?motivo=codigo-expirado");
   await writeSessionCookie(result.data.token);
   return navigate("/painel");
 }

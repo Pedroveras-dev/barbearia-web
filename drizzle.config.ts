@@ -18,7 +18,7 @@ if (writesToDatabase) {
 }
 
 export default defineConfig({
-  schema: ["./src/server/db/schema.ts", "./src/server/db/schema-media.ts"],
+  schema: ["./src/server/db/schema.ts", "./src/server/db/schema-media.ts", "./src/server/db/schema-agenda.ts", "./src/server/db/schema-payments.ts", "./src/server/db/schema-second-factor.ts"],
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: { url },

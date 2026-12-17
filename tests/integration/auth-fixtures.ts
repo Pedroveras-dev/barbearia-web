@@ -30,6 +30,7 @@ export async function shopWithOwner(slug: string, owner = "dono", now = T0): Pro
 export async function signIn(shopId: ShopId, username: string, password: string, now = T0): Promise<{ token: string; session: AuthSession }> {
   const result = await login({ shopId, username, password, now });
   if (!result.ok) throw new Error(result.error.code);
+  if (!("token" in result.data)) throw new Error("second factor required");
   const check = await checkSession(result.data.token, shopId, now, { touch: false });
   if (check.status !== "valid") throw new Error(check.status);
   return { token: result.data.token, session: check.session };

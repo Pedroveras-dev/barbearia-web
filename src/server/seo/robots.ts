@@ -6,7 +6,7 @@
 export const NOINDEX = "noindex, nofollow";
 
 /** First path segments that are private on a shop host (all methods). */
-const PRIVATE_SEGMENTS = new Set(["painel", "entrar", "definir-senha", "sair", "api"]);
+const PRIVATE_SEGMENTS = new Set(["painel", "entrar", "definir-senha", "sair", "api", "reserva"]);
 
 /** Case-insensitive, segment-exact: "/painel" and "/painel/x" are private, "/painelx" is not. */
 export function isPrivatePath(pathname: string): boolean {

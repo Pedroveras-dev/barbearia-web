@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { Notice } from "@/components/ui/notice";
 
@@ -15,9 +14,6 @@ export function HaircutEditor({ haircut, slots, problem, created }: { haircut: P
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-2">
-        <Link href="/painel/cortes" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-          Voltar para os cortes
-        </Link>
         <h1 className="text-title font-semibold">{haircut.name}</h1>
       </div>
       {created ? <Notice tone="success">Rascunho criado. Ele não aparece no site até ser publicado.</Notice> : null}
