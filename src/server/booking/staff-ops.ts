@@ -6,6 +6,7 @@ import type { AuthSession } from "@/server/auth/types";
 import type { Executor } from "@/server/db/client";
 import type { Booking, QueueItem } from "@/server/db/schema-agenda";
 import { tenantDb } from "@/server/db/tenant";
+import { depositHeld } from "@/server/payments/deposit";
 import { requestRefund } from "@/server/payments/refunds";
 
 import { appendBookingAudit, type BookingAuditAction } from "./audit";
@@ -174,6 +175,7 @@ export function registerWalkIn(actor: AuthSession, input: WalkInInput, now: Date
   return operate(actor, async (tx) => {
     const store = tenantDb(actor.shopId, tx).booking;
     const customerId = c && phone ? await store.transaction(async (rls) => (await store.upsertCustomerForBooking(rls, { name, phone, consentVersion: CONSENT_VERSION, at: now })).id) : null;
+    await tenantDb(actor.shopId, tx).agenda.ensureBarber(actor.userId, actor.username);
     const item = await tenantDb(actor.shopId, tx).queueItems.add(
       { barberUserId: actor.userId, source: "walk_in", bookingId: null, customerId, serviceId: null, durationMinutes: input.durationMinutes, createdBy: actor.userId, at: now },
     );
@@ -195,8 +197,8 @@ export function forgive(actor: AuthSession, bookingId: string, reason: string, n
   return operate(actor, async (tx) => {
     const booking = await loadBooking(tx, actor, bookingId);
     if (booking.state !== "no_show" && !(booking.state === "cancelled" && booking.cancelledBy === "customer")) throw new OpFailure("invalid_state");
-    const payment = await tenantDb(actor.shopId, tx).payments.latestForBooking(booking.id);
-    if (payment) await requestRefund(actor.shopId, payment, payment.amountCents, now, tx);
+    const held = await depositHeld(actor.shopId, booking, tx);
+    if (held) await requestRefund(actor.shopId, held.payment, held.grossCents, now, tx);
     await tenantDb(actor.shopId, tx).booking.markReinforcedDeposit(booking.customerId, false);
     await appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "booking.forgiven", targetRef: `reserva:${booking.id}`, reason: text, at: now });
     return booking;

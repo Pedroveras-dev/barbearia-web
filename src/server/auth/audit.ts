@@ -8,6 +8,7 @@ export type AuditAction =
   | "shop.onboarded"
   | "shop.owner_regularized"
   | "shop.branding_updated"
+  | "shop.content_updated"
   | "shop.queue_settings_updated"
   | "queue.updated"
   | "user.created"
@@ -17,6 +18,10 @@ export type AuditAction =
   | "password_token.issued"
   | "password.set"
   | "password.recovered"
+  // Owner two-step verification (item 22)
+  | "second_factor.enabled"
+  | "second_factor.disabled"
+  | "second_factor.recovery_used"
   // T10 (target_ref "corte:<id>" / "foto:<id>" / "logo:<id>"; never personal data)
   | "haircut.created"
   | "haircut.updated"

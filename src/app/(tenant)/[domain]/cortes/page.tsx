@@ -51,7 +51,7 @@ async function Catalog({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12 sm:py-20">
         {content.demo ? <DemoShopLabel /> : null}
         <HaircutCatalog result={result} requested={requested} />

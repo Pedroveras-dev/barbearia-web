@@ -7,8 +7,11 @@ import type { ShopInfo as ShopInfoData } from "../server/shop-info";
  * block appears only when it has real data; with nothing configured the whole
  * section is omitted (no placeholder address or phone).
  */
-export function ShopInfo({ info }: { info: ShopInfoData | null }) {
+const TODAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/Fortaleza", weekday: "short" });
+
+export function ShopInfo({ info, now }: { info: ShopInfoData | null; now: Date }) {
   if (!info || (!info.address && info.contacts.length === 0 && !info.hours)) return null;
+  const today = TODAY.format(now).toLowerCase();
   return (
     <section aria-labelledby="informacoes" className="flex flex-col gap-8">
       <h2 id="informacoes" className="text-title font-semibold">
@@ -36,13 +39,23 @@ export function ShopInfo({ info }: { info: ShopInfoData | null }) {
       {info.hours ? (
         <div className="flex flex-col gap-3">
           <h3 className="text-lg font-semibold">Horário de funcionamento</h3>
-          <dl className="grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-            {info.hours.map((day) => (
-              <div key={day.day} className="contents">
-                <dt className="text-muted">{day.label}</dt>
-                <dd>{day.text}</dd>
-              </div>
-            ))}
+          <dl className="flex max-w-md flex-col">
+            {info.hours.map((day) => {
+              const current = day.day === today;
+              return (
+                <div key={day.day} className={`flex justify-between gap-4 border-b border-border py-2.5 last:border-b-0 ${current ? "font-semibold" : ""}`}>
+                  <dt className={`whitespace-nowrap ${current ? "text-foreground" : "text-muted"}`}>
+                    {day.label}
+                    {current ? <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-sm">hoje</span> : null}
+                  </dt>
+                  <dd className="flex flex-col items-end text-right tabular-nums">
+                    {day.text.split(" e ").map((part) => (
+                      <span key={part}>{part}</span>
+                    ))}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
           <p className="text-sm text-muted">Feriados podem alterar o horário.</p>
         </div>

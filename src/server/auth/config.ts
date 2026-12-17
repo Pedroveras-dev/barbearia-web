@@ -12,6 +12,10 @@ const schema = z
     AUTH_LOGIN_LOCK_MINUTES: minutes(15),
     AUTH_PASSWORD_TOKEN_MINUTES: minutes(15),
     AUTH_COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
+    AUTH_SECOND_FACTOR_KEY: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/i)
+      .optional(),
   })
   .refine((env) => env.AUTH_SESSION_IDLE_MINUTES <= env.AUTH_SESSION_ABSOLUTE_MINUTES, {
     path: ["AUTH_SESSION_IDLE_MINUTES"],
@@ -30,6 +34,8 @@ export type AuthConfig = {
   passwordTokenMinutes: number;
   /** HTTPS: `Secure` + `__Host-` cookie. `false` only for local HTTP development. */
   cookieSecure: boolean;
+  /** 32-byte key (hex) that encrypts authenticator secrets; without it two-step verification cannot be turned on. */
+  secondFactorKey: string | null;
 };
 
 export function parseAuthConfig(env: Record<string, string | undefined>): AuthConfig {
@@ -47,6 +53,7 @@ export function parseAuthConfig(env: Record<string, string | undefined>): AuthCo
     loginLockMinutes: e.AUTH_LOGIN_LOCK_MINUTES,
     passwordTokenMinutes: e.AUTH_PASSWORD_TOKEN_MINUTES,
     cookieSecure: e.AUTH_COOKIE_SECURE === "true",
+    secondFactorKey: e.AUTH_SECOND_FACTOR_KEY ?? null,
   };
 }
 

@@ -156,6 +156,10 @@ export const bookings = pgTable(
     finishedAt: tstz("finished_at"),
     cancelledAt: tstz("cancelled_at"),
     cancelledBy: text("cancelled_by"),
+    rescheduledFromId: uuid("rescheduled_from_id"),
+    creditPaymentId: uuid("credit_payment_id"),
+    creditCents: integer("credit_cents"),
+    discountCents: integer("discount_cents"),
     createdAt: tstz("created_at").notNull(),
     updatedAt: tstz("updated_at").notNull(),
     revision: integer("revision").notNull().default(0),
@@ -175,7 +179,11 @@ export const bookings = pgTable(
     check("bookings_time_order", sql`${t.endsAt} > ${t.startsAt} AND ${t.occupiedUntil} >= ${t.endsAt}`),
     check("bookings_money", sql`${t.priceCents} >= 0 AND (${t.depositCents} IS NULL OR ${t.depositCents} BETWEEN 0 AND ${t.priceCents})`),
     check("bookings_pending_has_hold", sql`${t.state} <> 'pending_payment' OR (${t.holdExpiresAt} IS NOT NULL AND ${t.depositCents} IS NOT NULL)`),
-    check("bookings_cancelled_by", sql`${t.cancelledBy} IS NULL OR ${t.cancelledBy} IN ('customer', 'shop', 'policy')`),
+    check("bookings_cancelled_by", sql`${t.cancelledBy} IS NULL OR ${t.cancelledBy} IN ('customer', 'shop', 'policy', 'reschedule')`),
+    foreignKey({ columns: [t.rescheduledFromId, t.shopId], foreignColumns: [t.id, t.shopId] }).onDelete("restrict"),
+    uniqueIndex("bookings_rescheduled_from_key").on(t.rescheduledFromId).where(sql`${t.rescheduledFromId} IS NOT NULL`),
+    check("bookings_credit", sql`(${t.creditCents} IS NULL) = (${t.creditPaymentId} IS NULL) AND (${t.creditCents} IS NULL OR (${t.creditCents} > 0 AND ${t.creditCents} = ${t.depositCents}))`),
+    check("bookings_discount", sql`${t.discountCents} IS NULL OR ${t.discountCents} > 0`),
   ],
 );
 

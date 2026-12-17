@@ -107,6 +107,19 @@ export function queueItemStore(shopId: ShopId, db: Executor) {
       });
     },
 
+    /** Drops the waiting item of a booking that left the queue (rescheduled or cancelled after arriving). */
+    closeForBooking(bookingId: string, at: Date): Promise<number> {
+      if (!isUuid(bookingId)) return Promise.resolve(0);
+      return withShopRls(db, shopId, async (tx) => {
+        const rows = await tx
+          .update(queueItems)
+          .set({ state: "cancelled", finishedAt: at })
+          .where(and(eq(queueItems.shopId, shopId), eq(queueItems.bookingId, bookingId), eq(queueItems.state, "waiting")))
+          .returning({ id: queueItems.id });
+        return rows.length;
+      });
+    },
+
     /** Barber's manual adjustment of the duration still expected ("ajustar espera"). */
     adjustDuration(id: string, durationMinutes: number): Promise<QueueItem | null> {
       if (!isUuid(id)) return Promise.resolve(null);

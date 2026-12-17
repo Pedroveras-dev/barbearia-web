@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
@@ -24,12 +25,16 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme, content }, page] = await Promise.all([getShopBranding(shop), loadBookingPage(shop, parseBookingSearch(await searchParams), new Date())]);
+  // The request's own clock: connection() marks the render as request-time first (seen on Vercel:
+  // "unstable value new Date() while prerendering" when the clock was read before the search params).
+  await connection();
+  const search = parseBookingSearch(await searchParams);
+  const [{ theme, content }, page] = await Promise.all([getShopBranding(shop), loadBookingPage(shop, search, new Date())]);
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
+      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">
         {content.demo ? <DemoShopLabel /> : null}
         <h1 className="text-title font-semibold">Reservar horário</h1>
         <BookingPicker page={page} />

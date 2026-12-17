@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { ActionForm, useActionForm } from "@/features/auth/components/action-form";
 
@@ -8,7 +8,7 @@ import { cancelBookingAction } from "../actions";
 import type { ManagedBooking } from "../server/public";
 
 /** The customer's private page: details and, while allowed, the cancellation. */
-export function ManageBooking({ token, view, cancelledNow }: { token: string; view: ManagedBooking; cancelledNow: boolean }) {
+export function ManageBooking({ token, view, cancelledNow, notifyShop = null }: { token: string; view: ManagedBooking; cancelledNow: boolean; notifyShop?: string | null }) {
   const { state, pending, formProps } = useActionForm(cancelBookingAction);
 
   return (
@@ -24,6 +24,7 @@ export function ManageBooking({ token, view, cancelledNow }: { token: string; vi
         <dt className="text-muted">Serviço</dt>
         <dd>
           {view.service} · {view.price}
+          {view.discount ? ` (já com ${view.discount} de desconto pelo atraso)` : null}
         </dd>
         {view.deposit ? (
           <>
@@ -33,6 +34,11 @@ export function ManageBooking({ token, view, cancelledNow }: { token: string; vi
         ) : null}
       </dl>
       <Notice>Guarde o endereço desta página: é por ele que você consulta ou cancela a reserva. Não compartilhe.</Notice>
+      {notifyShop && view.state === "booked" ? (
+        <a href={notifyShop} target="_blank" rel="noopener noreferrer" className={`${buttonClasses("secondary", "lg")} self-start`}>
+          Avisar a barbearia no WhatsApp
+        </a>
+      ) : null}
       {view.cancellable ? (
         <ActionForm formProps={formProps} className="flex flex-col gap-3">
           <input type="hidden" name="token" value={token} />

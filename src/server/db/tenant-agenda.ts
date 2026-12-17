@@ -88,6 +88,21 @@ export function agendaStore(shopId: ShopId, db: Executor) {
       });
     },
 
+    /**
+     * A queue profile for a staff member who has none yet (not bookable, no
+     * hours): in a one-person shop the owner is also the barber (Jp, 17/12).
+     * Never changes an existing profile.
+     */
+    ensureBarber(userId: string, displayName: string): Promise<boolean> {
+      if (!isUuid(userId)) return Promise.resolve(false);
+      return rls(async (tx) => {
+        const [staff] = await tx.select({ id: users.id }).from(users).where(and(eq(users.id, userId), eq(users.shopId, shopId), eq(users.active, true)));
+        if (!staff) return false;
+        await tx.insert(barberProfiles).values({ userId, shopId, displayName: displayName.slice(0, 60) || "Profissional" }).onConflictDoNothing();
+        return true;
+      });
+    },
+
     listServices(): Promise<ServiceRow[]> {
       return rls((tx) =>
         tx

@@ -14,6 +14,8 @@ const text = (form: FormData, key: string) => {
 };
 const int = (form: FormData, key: string) => (/^\d{1,6}$/.test(text(form, key)) ? Number(text(form, key)) : Number.NaN);
 const done = (aviso: string): Result => ({ ok: true, data: { redirectTo: `/painel/agenda?aviso=${aviso}` } });
+/** The queue and today's bookings live on the panel's first screen (Jp, 17/12). */
+const doneOnPanel = (aviso: string): Result => ({ ok: true, data: { redirectTo: `/painel?aviso=${aviso}` } });
 const invalid = (message: string): Result => ({ ok: false, error: { code: "invalid_input", message } });
 const fromSetup = (result: SetupResult, aviso: string): Result => (result.ok ? done(aviso) : { ok: false, error: result.error });
 
@@ -141,5 +143,5 @@ export async function walkInAction(_state: Result, form: FormData): Promise<Resu
 }
 
 function toResult(result: { ok: true } | { ok: false; error: { code: string; message: string } }, aviso = "feito"): Result {
-  return result.ok ? done(aviso) : { ok: false, error: result.error };
+  return result.ok ? doneOnPanel(aviso) : { ok: false, error: result.error };
 }

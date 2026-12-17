@@ -45,7 +45,7 @@ async function Haircut({ params }: { params: Params }) {
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <ShopHeader back={{ href: "/cortes", label: "Voltar para os cortes" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12 sm:py-20">
         {content.demo ? <DemoShopLabel /> : null}
         <HaircutDetail result={result} slug={slug} />

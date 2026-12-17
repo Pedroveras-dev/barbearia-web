@@ -6,6 +6,9 @@ export const loginFormSchema = z.object({
   senha: z.string().max(1024),
 });
 
+/** Second step: 6 digits from the app, or a recovery code (xxxxx-xxxxx). */
+export const loginCodeFormSchema = z.object({ codigo: z.string().trim().min(6).max(20) });
+
 export const setPasswordFormSchema = z.object({
   codigo: z.string().trim().max(200),
   senha: z.string().max(1024),

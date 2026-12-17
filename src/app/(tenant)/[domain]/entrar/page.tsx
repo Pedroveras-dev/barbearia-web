@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { Monogram } from "@/components/ui/monogram";
 import { Notice } from "@/components/ui/notice";
 import { BrandLine } from "@/components/ui/brand-line";
@@ -22,11 +23,16 @@ const NOTICES: Record<string, { tone: "info" | "success"; text: string }> = {
 
 export default function LoginPage({ params, searchParams }: PageProps<"/[domain]/entrar">) {
   return (
+    <>
+    <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+      <BackLink href="/" label="Voltar para o início" />
+    </div>
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <Suspense fallback={<LoadingFallback className="" />}>
         <LoginPanel params={params} searchParams={searchParams} />
       </Suspense>
     </main>
+    </>
   );
 }
 

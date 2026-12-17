@@ -53,6 +53,11 @@ export function paymentStore(shopId: ShopId, db: Executor) {
       });
     },
 
+    findById(id: string): Promise<Payment | null> {
+      if (!isUuid(id)) return Promise.resolve(null);
+      return rls(async (tx) => (await tx.select().from(payments).where(and(eq(payments.shopId, shopId), eq(payments.id, id))).limit(1))[0] ?? null);
+    },
+
     latestForBooking(bookingId: string): Promise<Payment | null> {
       if (!isUuid(bookingId)) return Promise.resolve(null);
       return rls(async (tx) => (await tx.select().from(payments).where(and(eq(payments.shopId, shopId), eq(payments.bookingId, bookingId))).orderBy(desc(payments.createdAt)).limit(1))[0] ?? null);

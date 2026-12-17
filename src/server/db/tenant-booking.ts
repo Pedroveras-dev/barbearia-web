@@ -9,9 +9,11 @@ import { bookings, customers, queueItems, type Booking } from "./schema-agenda";
 import { isUuid, type ShopId } from "./shop-id";
 
 export type BusyRow = { barberUserId: string; startsAt: Date; endsAt: Date };
-export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt">;
+type RescheduleFields = "rescheduledFromId" | "creditPaymentId" | "creditCents" | "discountCents";
+export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | RescheduleFields> &
+  Partial<Pick<Booking, RescheduleFields>>;
 export type BookingInsertResult = { ok: true; booking: Booking } | { ok: false; reason: "slot_taken" };
-export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt">>;
+export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt" | "manageTokenHash">>;
 
 const OCCUPYING = ["pending_payment", "booked", "arrived", "in_service"];
 
@@ -130,6 +132,12 @@ export function bookingStore(shopId: ShopId, db: Executor) {
     /** Pending deposits whose hold ended (the expiry task frees the slot). */
     expiredHolds(now: Date): Promise<Booking[]> {
       return rls((tx) => tx.select().from(bookings).where(and(eq(bookings.shopId, shopId), eq(bookings.state, "pending_payment"), lt(bookings.holdExpiresAt, now))));
+    },
+
+    /** The customer's phone, only to build a WhatsApp link the staff opens themselves. */
+    customerPhone(customerId: string): Promise<string | null> {
+      if (!isUuid(customerId)) return Promise.resolve(null);
+      return rls(async (tx) => (await tx.select({ phone: customers.phone }).from(customers).where(and(eq(customers.shopId, shopId), eq(customers.id, customerId))).limit(1))[0]?.phone ?? null);
     },
 
     markReinforcedDeposit(customerId: string, value: boolean): Promise<void> {

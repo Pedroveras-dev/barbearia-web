@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
@@ -21,13 +21,14 @@ export default function EditHaircutPage({ params, searchParams }: PageProps<"/[d
 
 async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel/cortes/[id]">) {
   const { domain, id } = await params;
+  await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const [branding, haircut, query] = await Promise.all([getShopBranding(shop), loadPanelHaircut(session, id), searchParams]);
   const photos = haircut ? await loadSlotViews(session, haircut, new Date()) : null;
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader back={{ href: "/painel/cortes", label: "Voltar para os cortes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
@@ -39,9 +40,6 @@ async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel
             <Notice>
               {session.role === "owner" ? "Este corte não existe nesta barbearia. Ele pode ter sido excluído." : "Somente o dono da barbearia gerencia os cortes e as fotos da vitrine."}
             </Notice>
-            <Link href="/painel/cortes" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-              Voltar para os cortes
-            </Link>
           </div>
         )}
       </main>
