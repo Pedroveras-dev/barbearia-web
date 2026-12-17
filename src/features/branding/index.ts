@@ -7,3 +7,5 @@ export { getShopLogo, type ShopLogo } from "./server/shop-logo";
 export { DemoShopLabel } from "./components/demo-shop-label";
 export { ShopInfo } from "./components/shop-info";
 export { loadShopInfo, type ShopInfo as ShopInfoData } from "./server/shop-info";
+export { ShopProfileEditor } from "./components/shop-profile-editor";
+export { loadProfileValues } from "./server/profile-values";

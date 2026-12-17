@@ -71,6 +71,19 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
           </div>
         </section>
         {owner ? (
+          <section aria-labelledby="dados" className="flex flex-col gap-4">
+            <h2 id="dados" className="text-title font-semibold">
+              Dados da barbearia
+            </h2>
+            <p className="max-w-prose text-muted">Apresentação, endereço, WhatsApp e horário de funcionamento que aparecem no site.</p>
+            <div>
+              <ButtonLink href="/painel/barbearia" variant="secondary" size="lg">
+                Editar dados
+              </ButtonLink>
+            </div>
+          </section>
+        ) : null}
+        {owner ? (
           <section aria-labelledby="seguranca" className="flex flex-col gap-4">
             <h2 id="seguranca" className="text-title font-semibold">
               Segurança

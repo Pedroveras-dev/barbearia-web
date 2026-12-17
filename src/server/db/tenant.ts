@@ -240,6 +240,14 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
           .limit(1);
         return row ?? null;
       },
+
+      /** Owner editor: replaces only the text and contacts; the theme (platform team) is kept. */
+      async saveContent(content: Record<string, unknown>, now: Date): Promise<void> {
+        await db
+          .insert(shopBranding)
+          .values({ shopId, content, updatedAt: now })
+          .onConflictDoUpdate({ target: shopBranding.shopId, set: { content, updatedAt: now } });
+      },
     },
 
     queue: {
@@ -251,6 +259,11 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
           .where(eq(queueStatus.shopId, shopId))
           .limit(1);
         return row ?? null;
+      },
+
+      /** Owner editor: opening hours and the "fila cheia" threshold, already validated. */
+      async saveSettings(config: Record<string, unknown>, now: Date): Promise<void> {
+        await db.insert(queueSettings).values({ shopId, config, updatedAt: now }).onConflictDoUpdate({ target: queueSettings.shopId, set: { config, updatedAt: now } });
       },
 
       async getSettings(): Promise<unknown> {
