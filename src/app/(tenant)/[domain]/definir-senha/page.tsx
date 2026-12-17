@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { Monogram } from "@/components/ui/monogram";
 import { BrandLine } from "@/components/ui/brand-line";
 import { SetPasswordForm } from "@/features/auth";
@@ -15,11 +16,16 @@ export const metadata: Metadata = buildMetadata({ page: { kind: "private", title
 
 export default function SetPasswordPage({ params }: PageProps<"/[domain]/definir-senha">) {
   return (
+    <>
+    <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+      <BackLink href="/entrar" label="Voltar para entrar" />
+    </div>
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <Suspense fallback={<LoadingFallback className="" />}>
         <SetPasswordPanel params={params} />
       </Suspense>
     </main>
+    </>
   );
 }
 

@@ -17,7 +17,7 @@ async function signIn(page: Page, username: string, password: string | undefined
 
 async function openAgenda(page: Page): Promise<void> {
   await page.goto(shopUrl("a", "/painel/agenda"), { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Agenda e fila" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
 }
 
 const ALL_DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
@@ -81,7 +81,8 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
 
 test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", async ({ page }) => {
   await signIn(page, "barbeiro", process.env.BROWSER_BARBER_A_PASSWORD);
-  await openAgenda(page);
+  // The queue and today's bookings are on the panel's first screen.
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regras da reserva" })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await expectTouchTargets(page, 56 - 12); // inputs keep 44 px

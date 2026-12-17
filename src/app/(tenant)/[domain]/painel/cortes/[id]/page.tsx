@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
@@ -39,9 +39,7 @@ async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel
             <Notice>
               {session.role === "owner" ? "Este corte não existe nesta barbearia. Ele pode ter sido excluído." : "Somente o dono da barbearia gerencia os cortes e as fotos da vitrine."}
             </Notice>
-            <Link href="/painel/cortes" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-              Voltar para os cortes
-            </Link>
+            <BackLink href="/painel/cortes" label="Voltar para os cortes" panel />
           </div>
         )}
       </main>

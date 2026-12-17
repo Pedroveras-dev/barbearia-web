@@ -14,7 +14,7 @@ async function signIn(page: Page, username: string, password: string | undefined
 
 test("painel do dono: AA (axe), 360 px e alvos de 44 px", async ({ page }) => {
   await signIn(page, "dono", process.env.BROWSER_OWNER_A_PASSWORD);
-  await expect(page.getByRole("heading", { level: 1, name: "Painel" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);
   await expectTouchTargets(page, 44);
@@ -40,5 +40,5 @@ test("entrar só com teclado", async ({ page }) => {
   await page.keyboard.type(password);
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/painel/);
-  await expect(page.getByRole("heading", { level: 1, name: "Painel" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
 });

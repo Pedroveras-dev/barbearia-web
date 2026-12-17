@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { buttonClasses } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-field";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
@@ -36,9 +36,7 @@ async function Share({ params }: Pick<PageProps<"/[domain]/painel/divulgar">, "p
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <Link href="/painel" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-            Voltar para o painel
-          </Link>
+          <BackLink href="/painel" label="Voltar para o painel" panel />
           <h1 className="text-title font-semibold">Divulgar</h1>
           <p className="max-w-prose text-muted">Mande estes links aos seus clientes ou coloque no Instagram. Quem abrir vê a fila agora e reserva sozinho.</p>
         </div>

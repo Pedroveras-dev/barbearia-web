@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel } from "@/features/booking";
@@ -41,6 +42,9 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
   return (
     <>
       <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+        <BackLink href="/" label="Voltar para o início" />
+      </div>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
         <h1 className="text-title font-semibold">Sua reserva</h1>
         {!loaded ? (

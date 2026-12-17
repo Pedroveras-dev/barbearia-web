@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { LogoutButton, requirePageSession } from "@/features/auth";
 import { getShopBranding, ShopHeader } from "@/features/branding";
@@ -34,9 +34,7 @@ async function StaffBooking({ params, searchParams }: PageProps<"/[domain]/paine
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <Link href="/painel/agenda" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-            Voltar para a agenda
-          </Link>
+          <BackLink href="/painel" label="Voltar para o painel" panel />
           <h1 className="text-title font-semibold">Nova reserva</h1>
           <p className="max-w-prose text-muted">Para o cliente que pediu por telefone, no balcão ou pelo Instagram. Sem sinal: o pagamento é feito no dia.</p>
         </div>

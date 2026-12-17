@@ -2,16 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { buttonClasses } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/back-link";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { AgendaSetup, DayBoard, loadAgendaPanel } from "@/features/agenda";
-import { LogoutButton, requirePageSession } from "@/features/auth";
-import { getShopBranding, ShopHeader } from "@/features/branding";
+import { AgendaSetup, loadAgendaPanel } from "@/features/agenda";
+import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
+import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
 import { loadPixPanel, PixConnection } from "@/features/payments";
 import { buildMetadata } from "@/server/seo";
 
-export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Agenda — Painel" }, host: "", path: "/painel/agenda" });
+export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Configurações — Painel" }, host: "", path: "/painel/agenda" });
+
+/** Prepared by the team before handing over the shop (Jp, 17/12); kept one click away from the first screen. */
+const TEAM_LINKS = [
+  ["/painel/barbearia", "Dados da barbearia"],
+  ["/painel/cortes", "Cortes e fotos"],
+  ["/painel/divulgar", "Links para divulgar"],
+  ["/painel/seguranca", "Verificação em duas etapas"],
+] as const;
 
 const NOTICES: Record<string, string> = {
   feito: "Feito.",
@@ -37,7 +45,7 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
   const { domain } = await params;
   const { shop, session } = await requirePageSession(domain);
   const now = new Date();
-  const [branding, panel, pix, query] = await Promise.all([getShopBranding(shop), loadAgendaPanel(session, now), loadPixPanel(session), searchParams]);
+  const [branding, panel, pix, staff, logo, query] = await Promise.all([getShopBranding(shop), loadAgendaPanel(session, now), loadPixPanel(session), loadStaff(session), getShopLogo(shop.id), searchParams]);
   const notice = typeof query.aviso === "string" ? NOTICES[query.aviso] : undefined;
 
   return (
@@ -47,21 +55,27 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <Link href="/painel" className="inline-flex min-h-11 items-center self-start rounded-ui underline underline-offset-4">
-            Voltar para o painel
-          </Link>
-          <h1 className="text-title font-semibold">Agenda e fila</h1>
+          <BackLink href="/painel" label="Voltar para o painel" panel />
+          <h1 className="text-title font-semibold">Configurações</h1>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        <div>
-          <Link href="/painel/agenda/nova-reserva" className={buttonClasses("primary", "lg")}>
-            Marcar para um cliente
-          </Link>
-        </div>
         {query.pix === "conectado" ? <Notice tone="success">Conta do Mercado Pago conectada.</Notice> : null}
-        <DayBoard bookings={panel.bookings} queues={panel.queues} today={panel.today} />
         {pix ? <PixConnection configured={pix.configured} mode={pix.mode} connectedAt={pix.connectedAt?.toISOString() ?? null} accountMode={pix.accountMode} /> : null}
-        {panel.setup ? <AgendaSetup setup={panel.setup} today={panel.today} /> : null}
+        {panel.setup ? <AgendaSetup setup={panel.setup} today={panel.today} /> : <Notice>Só o dono altera as configurações.</Notice>}
+        {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
+        {session.role === "owner" ? (
+          <>
+            <LogoManager logo={logo} monogram={branding.theme.monogram} />
+            <nav aria-label="Outros ajustes" className="flex flex-col gap-2">
+              <h2 className="text-title font-semibold">Outros ajustes</h2>
+              {TEAM_LINKS.map(([href, label]) => (
+                <Link key={href} href={href} className="inline-flex min-h-14 items-center self-start rounded-ui underline underline-offset-4">
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </>
+        ) : null}
       </main>
     </>
   );
