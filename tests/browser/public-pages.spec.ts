@@ -27,7 +27,9 @@ for (const { name, url } of PUBLIC_PAGES) {
 }
 
 test("teclado: o primeiro Tab mostra foco visível", async ({ page }) => {
-  await page.goto(shopUrl("a"));
+  // After hydration, like the other keyboard tests: a Tab pressed while React
+  // takes over the page was lost now and then (seen in CI and on Windows).
+  await page.goto(shopUrl("a"), { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");
   await expectVisibleFocus(page);
 });
