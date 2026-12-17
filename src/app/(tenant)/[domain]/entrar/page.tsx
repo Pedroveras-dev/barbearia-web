@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { BackLink } from "@/components/ui/back-link";
 import { Monogram } from "@/components/ui/monogram";
 import { Notice } from "@/components/ui/notice";
 import { BrandLine } from "@/components/ui/brand-line";
-import { LoginForm } from "@/features/auth";
+import { LoginForm, checkRequestSession } from "@/features/auth";
 import { getShopBranding } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
@@ -40,6 +40,8 @@ async function LoginPanel({ params, searchParams }: Pick<PageProps<"/[domain]/en
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
+  // Already signed in: the button "Entrar" leads straight on to the panel.
+  if ((await checkRequestSession(shop, { touch: false })).status === "valid") redirect("/painel");
   const { theme } = await getShopBranding(shop);
   const { motivo } = await searchParams;
   const notice = typeof motivo === "string" ? NOTICES[motivo] : undefined;

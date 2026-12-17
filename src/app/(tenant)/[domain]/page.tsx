@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
-import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, ShopInfo } from "@/features/branding";
+import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, StaffEntry, ShopInfo } from "@/features/branding";
 import { HomeActions } from "@/features/booking";
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
@@ -49,7 +49,9 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id} />
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+        <StaffEntry />
+      </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-4 py-8 sm:gap-16 sm:py-16">
         <section aria-labelledby="nome-barbearia" className="flex flex-col gap-4">
           {content.demo ? <DemoShopLabel /> : null}
