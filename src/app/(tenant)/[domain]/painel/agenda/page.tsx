@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { buttonClasses } from "@/components/ui/button";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { AgendaSetup, DayBoard, loadAgendaPanel } from "@/features/agenda";
@@ -52,6 +53,11 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
           <h1 className="text-title font-semibold">Agenda e fila</h1>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
+        <div>
+          <Link href="/painel/agenda/nova-reserva" className={buttonClasses("primary", "lg")}>
+            Marcar para um cliente
+          </Link>
+        </div>
         {query.pix === "conectado" ? <Notice tone="success">Conta do Mercado Pago conectada.</Notice> : null}
         <DayBoard bookings={panel.bookings} queues={panel.queues} today={panel.today} />
         {pix ? <PixConnection configured={pix.configured} mode={pix.mode} connectedAt={pix.connectedAt?.toISOString() ?? null} accountMode={pix.accountMode} /> : null}

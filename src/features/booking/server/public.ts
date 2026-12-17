@@ -34,11 +34,15 @@ function toChoices(context: BookingContext): BarberChoice[] {
   }));
 }
 
-/** Everything the public booking page shows, from the URL selection; invalid selections fall back to the list. */
-export async function loadBookingPage(shop: HostShop, search: BookingSearch, now: Date): Promise<BookingPage> {
-  const context = await loadBookingContext(shop.id, await isPixReady(shop.id));
+/** Staff booking for a customer: no deposit, any free start from now; a barber sees only their own agenda. */
+export type StaffViewer = { userId: string; role: "owner" | "barber" };
+
+/** Everything the booking page shows, from the URL selection; invalid selections fall back to the list. */
+export async function loadBookingPage(shop: HostShop, search: BookingSearch, now: Date, staff?: StaffViewer): Promise<BookingPage> {
+  const context = await loadBookingContext(shop.id, staff ? false : await isPixReady(shop.id));
   if (!context || context.offers.length === 0) return { status: "off" };
-  const barbers = toChoices(context);
+  const barbers = toChoices(context).filter((b) => !staff || staff.role === "owner" || b.barberId === staff.userId);
+  if (barbers.length === 0) return { status: "off" };
   const deposit = context.deposit ? { percent: context.deposit.depositPercent, holdMinutes: context.deposit.pixHoldMinutes } : null;
   const barber = barbers.find((b) => b.barberId === search.barbeiro);
   const service = barber?.services.find((s) => s.serviceId === search.servico);
@@ -46,7 +50,7 @@ export async function loadBookingPage(shop: HostShop, search: BookingSearch, now
 
   const dates = bookableDates(context.config, now);
   const date = search.data && dates.includes(search.data) ? search.data : localDateOf(now);
-  const slots = (await loadSlots(shop.id, context, barber.barberId, service.serviceId, date, now)) ?? [];
+  const slots = (await loadSlots(shop.id, context, barber.barberId, service.serviceId, date, now, staff ? 0 : undefined)) ?? [];
   return {
     status: "choose",
     barbers,

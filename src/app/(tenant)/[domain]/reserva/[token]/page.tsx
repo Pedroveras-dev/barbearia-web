@@ -6,6 +6,7 @@ import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel } from "@/features/booking";
 import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { bookingNoticeMessage, whatsappLink } from "@/lib/whatsapp";
 import { loadCheckout, PixCheckout } from "@/features/payments";
 import { getCurrentShop } from "@/features/shops";
 import { formatBrl } from "@/lib/money";
@@ -28,7 +29,7 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
   const { domain, token } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme }, loaded] = await Promise.all([getShopBranding(shop), loadManagedBooking(shop, token)]);
+  const [{ theme, content }, loaded] = await Promise.all([getShopBranding(shop), loadManagedBooking(shop, token)]);
   const search = await searchParams;
   const flag = (key: string) => search[key] === "1";
   const cancelled = flag("cancelada");
@@ -54,7 +55,12 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
             ) : null}
             {checkout?.kind === "expired" ? <Notice tone="error">O prazo para pagar o sinal terminou e o horário foi liberado.</Notice> : null}
             {flag("remarcada") ? <Notice tone="success">Reserva remarcada. Os dados abaixo já são os do novo horário.</Notice> : null}
-            <ManageBooking token={token} view={loaded.view} cancelledNow={cancelled} />
+            <ManageBooking
+              token={token}
+              view={loaded.view}
+              cancelledNow={cancelled}
+              notifyShop={content.whatsapp ? whatsappLink(content.whatsapp, bookingNoticeMessage({ shopName: shop.name, when: loaded.view.when, service: loaded.view.service, barber: loaded.view.barber, customerName: null })) : null}
+            />
             {reschedule ? <ReschedulePanel token={token} view={reschedule} hasDeposit={loaded.booking.depositCents !== null} /> : null}
           </>
         )}

@@ -134,6 +134,12 @@ export function bookingStore(shopId: ShopId, db: Executor) {
       return rls((tx) => tx.select().from(bookings).where(and(eq(bookings.shopId, shopId), eq(bookings.state, "pending_payment"), lt(bookings.holdExpiresAt, now))));
     },
 
+    /** The customer's phone, only to build a WhatsApp link the staff opens themselves. */
+    customerPhone(customerId: string): Promise<string | null> {
+      if (!isUuid(customerId)) return Promise.resolve(null);
+      return rls(async (tx) => (await tx.select({ phone: customers.phone }).from(customers).where(and(eq(customers.shopId, shopId), eq(customers.id, customerId))).limit(1))[0]?.phone ?? null);
+    },
+
     markReinforcedDeposit(customerId: string, value: boolean): Promise<void> {
       return rls(async (tx) => {
         await tx.update(customers).set({ reinforcedDeposit: value }).where(and(eq(customers.shopId, shopId), eq(customers.id, customerId)));

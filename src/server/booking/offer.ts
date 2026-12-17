@@ -61,7 +61,7 @@ export function isBookableDate(config: AgendaConfig, date: string, now: Date): d
  * this instant (time off, busy bookings). The same function re-checks the
  * chosen start when the booking is written.
  */
-export async function loadSlots(shopId: ShopId, context: BookingContext, barberId: string, serviceId: string, date: string, now: Date): Promise<Date[] | null> {
+export async function loadSlots(shopId: ShopId, context: BookingContext, barberId: string, serviceId: string, date: string, now: Date, leadMinutes = leadFor(context)): Promise<Date[] | null> {
   if (!isBookableDate(context.config, date, now)) return null;
   const offer = context.offers.find((o) => o.barberId === barberId)?.services.find((s) => s.serviceId === serviceId);
   if (!offer) return null;
@@ -79,7 +79,7 @@ export async function loadSlots(shopId: ShopId, context: BookingContext, barberI
     durationMinutes: offer.durationMinutes,
     bufferMinutes: offer.bufferMinutes,
     stepMinutes: context.config.slotStepMinutes,
-    leadMinutes: leadFor(context),
+    leadMinutes,
     now,
   });
 }

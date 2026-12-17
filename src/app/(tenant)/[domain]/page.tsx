@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
 import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, ShopInfo } from "@/features/branding";
+import { HomeActions, isBookingOpen } from "@/features/booking";
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
@@ -35,11 +36,12 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
-  const [{ theme, content }, queue, preview, info] = await Promise.all([
+  const [{ theme, content }, queue, preview, info, bookingOpen] = await Promise.all([
     getShopBranding(shop),
     loadPublicQueue(shop.id, await requestTime()),
     loadCatalogPreview(shop.id),
     loadShopInfo(shop.id),
+    isBookingOpen(shop.id),
   ]);
   // The vitrine is "em preparação" only while the shop has no published haircut.
   const vitrinePending = preview.status === "ok" && preview.total === 0;
@@ -59,6 +61,8 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
         </section>
 
         {queue.status === "ok" ? <QueueThermometer initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
+        <HomeActions shopName={shop.name} bookingOpen={bookingOpen} whatsapp={content.whatsapp ?? null} />
+
         {queue.status === "unavailable" ? <Notice tone="error">Não foi possível consultar a fila agora. Tente de novo em instantes.</Notice> : null}
 
         <CatalogPreviewSection preview={preview} />

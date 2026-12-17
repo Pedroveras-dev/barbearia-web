@@ -50,9 +50,23 @@ async function Panel({ params }: Pick<PageProps<"/[domain]/painel">, "params">) 
             Agenda
           </h2>
           <p className="max-w-prose text-muted">Reservas do dia, fila de atendimento e clientes sem reserva{owner ? "; horários, serviços, preços e Pix" : ""}.</p>
-          <div>
+          <div className="flex flex-wrap gap-3">
             <ButtonLink href="/painel/agenda" size="lg">
               Abrir agenda
+            </ButtonLink>
+            <ButtonLink href="/painel/agenda/nova-reserva" variant="secondary" size="lg">
+              Marcar para um cliente
+            </ButtonLink>
+          </div>
+        </section>
+        <section aria-labelledby="divulgar" className="flex flex-col gap-4">
+          <h2 id="divulgar" className="text-title font-semibold">
+            Divulgar
+          </h2>
+          <p className="max-w-prose text-muted">Links do site e da reserva para mandar aos clientes e colocar no Instagram.</p>
+          <div>
+            <ButtonLink href="/painel/divulgar" variant="secondary" size="lg">
+              Ver links
             </ButtonLink>
           </div>
         </section>

@@ -6,14 +6,20 @@ import { Notice } from "@/components/ui/notice";
 import { bookingHref } from "../contracts";
 import type { BookingPage } from "../server/public";
 import { BookingForm } from "./booking-form";
+import { StaffBookingForm } from "./staff-booking-form";
 
 /**
  * Public booking steps, driven by the URL (/reservar?barbeiro&servico&data):
  * 1. choose barber and service; 2. choose the day; 3. choose the time and confirm.
  */
-export function BookingPicker({ page }: { page: BookingPage }) {
+export function BookingPicker({ page, staff = false }: { page: BookingPage; staff?: boolean }) {
+  const base = staff ? "/painel/agenda/nova-reserva" : "/reservar";
   if (page.status === "off") {
-    return <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>;
+    return staff ? (
+      <Notice>Para reservar, ligue a agenda: cadastre os profissionais, os serviços e os preços em Agenda.</Notice>
+    ) : (
+      <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>
+    );
   }
   const { selected, barbers, deposit } = page;
   const depositNote = deposit
@@ -35,7 +41,7 @@ export function BookingPicker({ page }: { page: BookingPage }) {
                 return (
                   <li key={service.serviceId}>
                     <Link
-                      href={bookingHref({ barbeiro: barber.barberId, servico: service.serviceId })}
+                      href={bookingHref({ barbeiro: barber.barberId, servico: service.serviceId }, base)}
                       aria-current={current ? "true" : undefined}
                       className={`flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-ui border px-4 py-2 ${current ? "border-2 border-foreground font-semibold" : "border-muted"}`}
                     >
@@ -62,7 +68,7 @@ export function BookingPicker({ page }: { page: BookingPage }) {
               {selected.dates.map((d) => (
                 <li key={d.value}>
                   <Link
-                    href={bookingHref({ barbeiro: selected.barber.barberId, servico: selected.service.serviceId, data: d.value })}
+                    href={bookingHref({ barbeiro: selected.barber.barberId, servico: selected.service.serviceId, data: d.value }, base)}
                     aria-current={d.value === selected.date ? "date" : undefined}
                     className={buttonClasses(d.value === selected.date ? "primary" : "secondary", "md", "capitalize")}
                   >
@@ -74,7 +80,7 @@ export function BookingPicker({ page }: { page: BookingPage }) {
           </section>
           <section aria-labelledby="passo-horario" className="flex flex-col gap-4">
             <h2 id="passo-horario" className="text-title font-semibold">
-              3. Horário e seus dados
+              {staff ? "3. Horário e dados do cliente" : "3. Horário e seus dados"}
             </h2>
             <p className="text-muted">
               {selected.service.name} com {selected.barber.name} · {selected.service.duration} · {selected.service.price}
@@ -82,7 +88,11 @@ export function BookingPicker({ page }: { page: BookingPage }) {
             {selected.slots.length === 0 ? (
               <Notice>Não há horários livres neste dia. Escolha outro dia acima.</Notice>
             ) : (
-              <BookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} depositNote={depositNote} />
+              staff ? (
+                <StaffBookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} />
+              ) : (
+                <BookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} depositNote={depositNote} />
+              )
             )}
           </section>
         </>
