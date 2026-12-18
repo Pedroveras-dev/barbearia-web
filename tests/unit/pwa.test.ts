@@ -8,7 +8,7 @@ const theme = { mode: "light" as const, colors: { ...DEFAULT_THEMES.light.colors
 describe("PWA per shop", () => {
   it("names the app after the shop and starts on its own home", () => {
     const manifest = shopManifest({ name: "Barbearia A (fictícia)" }, theme);
-    expect(manifest).toMatchObject({ name: "Barbearia A (fictícia)", start_url: "/", scope: "/", display: "standalone", lang: "pt-BR", theme_color: theme.colors.primary });
+    expect(manifest).toMatchObject({ name: "Barbearia A (fictícia)", start_url: "/acesso", scope: "/", display: "standalone", lang: "pt-BR", theme_color: theme.colors.primary });
     expect(manifest.icons.map((i) => i.sizes)).toEqual(["192x192", "192x192", "512x512", "512x512"]);
     expect(shopManifest({ name: "x".repeat(40) }, theme).short_name.length).toBeLessThanOrEqual(24);
   });

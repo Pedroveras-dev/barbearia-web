@@ -7,16 +7,19 @@ import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { AgendaSetup, loadAgendaPanel, loadMyTolerance } from "@/features/agenda";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
-import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
+import { getShopBranding, ShopHeader } from "@/features/branding";
 import { loadPixPanel, PixConnection } from "@/features/payments";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Configurações — Painel" }, host: "", path: "/painel/agenda" });
 
-/** Prepared by the team before handing over the shop (Jp, 17/12); kept one click away from the first screen. */
+/**
+ * Look, logo, photos and shop data are set up by our team to the style the
+ * customer chose (Jp, 17/12/2026): the shop's staff gets no upload or
+ * submission fields for them. Those pages stay reachable only by address,
+ * for the team.
+ */
 const TEAM_LINKS = [
-  ["/painel/barbearia", "Dados da barbearia"],
-  ["/painel/cortes", "Cortes e fotos"],
   ["/painel/divulgar", "Links para divulgar"],
   ["/painel/seguranca", "Verificação em duas etapas"],
 ] as const;
@@ -46,12 +49,11 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
   await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const now = new Date();
-  const [branding, panel, pix, staff, logo, tolerance, query] = await Promise.all([
+  const [branding, panel, pix, staff, tolerance, query] = await Promise.all([
     getShopBranding(shop),
     loadAgendaPanel(session, now),
     loadPixPanel(session),
     loadStaff(session),
-    getShopLogo(shop.id),
     loadMyTolerance(session),
     searchParams,
   ]);
@@ -80,7 +82,6 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
         {staff ? <StaffManager members={staff} currentUserId={session.userId} /> : null}
         {session.role === "owner" ? (
           <>
-            <LogoManager logo={logo} monogram={branding.theme.monogram} />
             <nav aria-label="Outros ajustes" className="flex flex-col gap-2">
               <h2 className="text-title font-semibold">Outros ajustes</h2>
               {TEAM_LINKS.map(([href, label]) => (

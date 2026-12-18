@@ -45,9 +45,15 @@ describe("login, session and logout over HTTP (next start, production cookies)",
     }
   });
 
-  it("shows 'Entrar' in the home header; someone signed in goes from /entrar straight to the panel", async () => {
+  it("'Entrar' in the home header opens 'cliente ou barbeiro?'; someone signed in goes from /entrar straight to the panel", async () => {
     const home = await get("/", { host: A });
-    expect(home.body).toMatch(/<header[\s\S]*href="\/entrar"[\s\S]*<\/header>/);
+    expect(home.body).toMatch(/<header[\s\S]*href="\/acesso"[\s\S]*<\/header>/);
+    const choice = await get("/acesso", { host: A });
+    expect(choice.status).toBe(200);
+    expect(choice.body).toContain("Sou cliente");
+    expect(choice.body).toContain("Sou barbeiro");
+    expect(choice.body).toContain('href="/reservar"');
+    expect(choice.body).toContain('href="/entrar"');
     const { cookie } = await signIn(A, "dono", passwords.ownerA);
     const again = await get("/entrar", { host: A, cookie: cookie ?? "" });
     // Streamed page: a real redirect status, or Next's in-page redirect to the same path.
