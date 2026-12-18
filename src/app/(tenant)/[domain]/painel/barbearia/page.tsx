@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { LogoutButton, requirePageSession } from "@/features/auth";
-import { getShopBranding, loadProfileValues, ShopHeader, ShopProfileEditor } from "@/features/branding";
+import { getShopBranding, getShopLogo, loadProfileValues, LogoManager, ShopHeader, ShopProfileEditor } from "@/features/branding";
 import { buildMetadata } from "@/server/seo";
 
 export const metadata: Metadata = buildMetadata({ page: { kind: "private", title: "Dados da barbearia — Painel" }, host: "", path: "/painel/barbearia" });
@@ -22,7 +22,7 @@ export default function ShopProfilePage({ params, searchParams }: PageProps<"/[d
 async function ShopProfile({ params, searchParams }: PageProps<"/[domain]/painel/barbearia">) {
   const { domain } = await params;
   const { shop, session } = await requirePageSession(domain);
-  const [{ theme }, values, query] = await Promise.all([getShopBranding(shop), loadProfileValues(shop), searchParams]);
+  const [{ theme }, values, logo, query] = await Promise.all([getShopBranding(shop), loadProfileValues(shop), getShopLogo(shop.id), searchParams]);
   const notice = typeof query.aviso === "string" ? NOTICES[query.aviso] : undefined;
 
   return (
@@ -33,11 +33,15 @@ async function ShopProfile({ params, searchParams }: PageProps<"/[domain]/painel
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
           <h1 className="text-title font-semibold">Dados da barbearia</h1>
-          <p className="max-w-prose text-muted">O que aparece no seu site: apresentação, endereço, WhatsApp e horário.</p>
+          {/* Team-only page (Jp, 17/12/2026): no link from the panel; our team sets the look the customer chose. */}
+          <p className="max-w-prose text-muted">Uso da equipe da plataforma: logo, apresentação, endereço, WhatsApp e horário.</p>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {session.role === "owner" ? (
-          <ShopProfileEditor profile={values.profile} hours={values.hours} />
+          <>
+            <LogoManager logo={logo} monogram={theme.monogram} />
+            <ShopProfileEditor profile={values.profile} hours={values.hours} />
+          </>
         ) : (
           <Notice>Só o dono altera os dados da barbearia.</Notice>
         )}

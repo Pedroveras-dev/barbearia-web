@@ -3,7 +3,7 @@ import type { ResolvedTheme } from "@/server/branding/theme";
 export const ICON_SIZES = [192, 512] as const;
 export type IconSize = (typeof ICON_SIZES)[number];
 
-/** Web app manifest of ONE shop: its name and colors; start page is its own home. Pure. */
+/** Web app manifest of ONE shop: its name and colors; the installed app opens on "cliente ou barbeiro?". Pure. */
 export function shopManifest(shop: { name: string }, theme: ResolvedTheme) {
   return {
     name: shop.name,
@@ -11,7 +11,7 @@ export function shopManifest(shop: { name: string }, theme: ResolvedTheme) {
     description: `Fila, cortes e reservas de ${shop.name}.`,
     lang: "pt-BR",
     dir: "ltr",
-    start_url: "/",
+    start_url: "/acesso",
     scope: "/",
     id: "/",
     display: "standalone",
