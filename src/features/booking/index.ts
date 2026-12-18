@@ -1,6 +1,7 @@
 export { CustomerGate } from "./components/customer-gate";
 export { bookingHref, parseBookingSearch, type BookingSearch } from "./contracts";
 export { BookingPicker } from "./components/booking-picker";
+export { BookingWizard } from "./components/booking-wizard";
 export { ManageBooking } from "./components/manage-booking";
 export { loadBookingPage, loadManagedBooking, loadServiceMenu, type BookingPage, type ManagedBooking } from "./server/public";
 export { ServiceMenu } from "./components/service-menu";
