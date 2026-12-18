@@ -86,7 +86,7 @@ export function ClientArea({ show = "both", emptyMine = false }: { show?: "both"
           {area?.line ? (
             <>
               {area.line.rows.length === 0 ? <p className="text-muted">Nenhum horário reservado para o resto de hoje.</p> : null}
-              <ol className="flex flex-col divide-y divide-border rounded-card border border-border">
+              <ol hidden={area.line.rows.length === 0} className="flex flex-col divide-y divide-border rounded-card border border-border">
                 {area.line.rows.map((row, i) => (
                   <li key={`${row.time}-${row.barber}-${i}`} className={`flex min-h-12 items-center justify-between gap-3 px-4 py-2 ${row.mine ? "bg-surface font-semibold" : ""}`}>
                     <span className="tabular-nums">{row.time}</span>
