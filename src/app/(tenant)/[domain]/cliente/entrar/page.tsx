@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
@@ -25,6 +26,7 @@ async function Panel({ params, searchParams }: Pick<Props, "params" | "searchPar
   const { domain } = await params;
   const shop = await getCurrentShop(domain);
   if (!shop) notFound();
+  await connection(); // the session check reads the clock (Vercel: "unstable value new Date()")
   const search = await searchParams;
   const back = returnTo(search.volta);
   // Already signed in: straight on.
