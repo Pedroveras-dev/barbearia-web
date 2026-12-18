@@ -25,5 +25,5 @@ export function robotsTagFor(pathname: string, indexable: boolean): string | nul
  */
 export function robotsTxt(indexable: boolean): string {
   if (!indexable) return "User-agent: *\nDisallow: /\n";
-  return ["User-agent: *", "Allow: /", "Disallow: /painel", "Disallow: /entrar", "Disallow: /definir-senha", "Disallow: /sair", "Disallow: /api/", ""].join("\n");
+  return ["User-agent: *", "Allow: /", "Disallow: /painel", "Disallow: /entrar", "Disallow: /acesso", "Disallow: /definir-senha", "Disallow: /sair", "Disallow: /api/", ""].join("\n");
 }

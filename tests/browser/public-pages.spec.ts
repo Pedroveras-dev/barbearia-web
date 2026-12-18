@@ -10,6 +10,7 @@ const PUBLIC_PAGES = [
   { name: "vitrine A filtrada", url: shopUrl("a", "/cortes?categoria=degrade") },
   { name: "detalhe do corte A", url: shopUrl("a", "/cortes/degrade-navalhado") },
   { name: "entrar A", url: shopUrl("a", "/entrar") },
+  { name: "cliente ou barbeiro A", url: shopUrl("a", "/acesso") },
 ];
 
 for (const { name, url } of PUBLIC_PAGES) {

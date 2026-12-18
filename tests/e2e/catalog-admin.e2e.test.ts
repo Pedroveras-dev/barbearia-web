@@ -221,14 +221,14 @@ describe("authorized photos over HTTP: only consented and published photos are p
 
   // Public pages pass no shopId to ShopHeader yet (integrator's files), so the header is checked on the panel.
   it("logo: upload shows it in A's header only; removing it brings back the monogram", async () => {
-    const upload = await postPanelForm({ host: A, page: "/painel/agenda", cookie: ownerA, match: has("Enviar logo"), file: { field: "arquivo", name: "logo.png", type: "image/png", bytes: await png() } });
+    const upload = await postPanelForm({ host: A, page: "/painel/barbearia", cookie: ownerA, match: has("Enviar logo"), file: { field: "arquivo", name: "logo.png", type: "image/png", bytes: await png() } });
     expect(upload.body).toContain("Logo atualizada.");
     const [logo] = mediaUrls((await get("/painel", { host: A, cookie: ownerA })).body);
     expect(logo).toBeDefined();
     expect(await getBytes(logo ?? "", { host: A })).toMatchObject({ status: 200, type: "image/webp" });
     expect((await getBytes(logo ?? "", { host: B })).status).toBe(404);
     expect(mediaUrls((await get("/painel", { host: B, cookie: ownerB })).body)).toEqual([]);
-    expect((await postPanelForm({ host: A, page: "/painel/agenda", cookie: ownerA, match: has("Remover logo") })).body).toContain("Logo removida.");
+    expect((await postPanelForm({ host: A, page: "/painel/barbearia", cookie: ownerA, match: has("Remover logo") })).body).toContain("Logo removida.");
     expect(mediaUrls((await get("/painel", { host: A, cookie: ownerA })).body)).toEqual([]);
   });
 });
