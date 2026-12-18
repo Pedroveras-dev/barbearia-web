@@ -83,9 +83,11 @@ describe("public booking (guide 2.2/2.3)", () => {
     expect((await cancelByCustomer(a.id, first.data.manageToken, later(7), null))).toEqual({ ok: false, error: "not_cancellable" });
   });
 
-  it("refuses missing consent, a malformed phone and a start that is not on the chosen date", async () => {
+  it("the public page needs a phone; refuses a malformed phone, a long note and a start that is not on the chosen date", async () => {
     const a = await agendaShop("a");
-    expect(await createBooking(a.id, { ...bookingInput(a, "10:00"), consent: false }, NOW, false)).toEqual({ ok: false, error: "consent_required" });
+    expect(await createBooking(a.id, { ...bookingInput(a, "10:00"), phone: null }, NOW, false)).toEqual({ ok: false, error: "invalid_input" });
+    expect(await createBooking(a.id, { ...bookingInput(a, "10:00"), phone: "  " }, NOW, false)).toEqual({ ok: false, error: "invalid_input" });
+    expect(await createBooking(a.id, { ...bookingInput(a, "10:00"), note: "x".repeat(301) }, NOW, false)).toEqual({ ok: false, error: "invalid_input" });
     expect(await createBooking(a.id, bookingInput(a, "10:00", "12345"), NOW, false)).toEqual({ ok: false, error: "invalid_input" });
     expect(await createBooking(a.id, { ...bookingInput(a, "10:00"), date: "2026-12-15" }, NOW, false)).toEqual({ ok: false, error: "invalid_input" });
   });

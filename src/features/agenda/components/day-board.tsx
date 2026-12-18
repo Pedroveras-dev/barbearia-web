@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { ActionForm, useActionForm } from "@/features/auth/components/action-form";
@@ -42,11 +43,14 @@ function BookingCard({ booking }: { booking: DayBooking }) {
         {booking.service} · {booking.barber}
         {booking.deposit ? ` · sinal ${booking.deposit}` : ""}
       </p>
+      {booking.note ? <p className="rounded-ui bg-surface px-3 py-2 text-sm">Observação: {booking.note}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {booking.state === "booked" ? <Operate id={booking.id} action="chegou" label="Cheguei" pendingLabel="Registrando…" /> : null}
         {booking.state === "arrived" ? <Operate id={booking.id} action="desfazer" label="Desfazer chegada" pendingLabel="Desfazendo…" variant="secondary" reason="Motivo para desfazer" /> : null}
-        {(booking.state === "booked" || booking.state === "arrived") && booking.noShowAllowed ? (
-          <Operate id={booking.id} action="falta" label="Marcar falta" pendingLabel="Registrando…" variant="secondary" />
+        {booking.state === "booked" || booking.state === "arrived" || booking.state === "pending_payment" ? (
+          <Link href={`/painel/reserva/${booking.id}/cancelar`} className={buttonClasses("secondary", "lg")}>
+            Cancelar corte
+          </Link>
         ) : null}
         {booking.forgivable ? (
           <details className="sm:col-span-2">
@@ -54,15 +58,6 @@ function BookingCard({ booking }: { booking: DayBooking }) {
             <div className="pt-3">
               <Operate id={booking.id} action="perdoar" label="Confirmar perdão" pendingLabel="Registrando…" variant="secondary" reason="Motivo do perdão" />
               <p className="pt-2 text-sm text-muted">Devolve o sinal inteiro e tira o sinal maior da próxima reserva deste cliente.</p>
-            </div>
-          </details>
-        ) : null}
-        {booking.state === "booked" || booking.state === "pending_payment" ? (
-          <details className="sm:col-span-2">
-            <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Cancelar esta reserva</summary>
-            <div className="pt-3">
-              <Operate id={booking.id} action="cancelar" label="Confirmar cancelamento" pendingLabel="Cancelando…" variant="secondary" reason="Motivo do cancelamento" />
-              {booking.deposit ? <p className="pt-2 text-sm text-muted">Cancelado pela barbearia, o sinal é devolvido inteiro ao cliente.</p> : null}
             </div>
           </details>
         ) : null}
@@ -96,7 +91,7 @@ function QueueCard({ queue }: { queue: BarberQueue }) {
               {item.durationMinutes} min · {item.source === "booking" ? "reserva" : "chegou sem reserva"}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {item.state === "waiting" ? <Operate id={item.id} action="iniciar" label="Iniciar atendimento" pendingLabel="Iniciando…" /> : <Operate id={item.id} action="finalizar" label="Finalizar atendimento" pendingLabel="Finalizando…" />}
+              {item.state === "waiting" ? <Operate id={item.id} action="iniciar" label="Iniciar atendimento" pendingLabel="Iniciando…" /> : <Operate id={item.id} action="finalizar" label="Finalizar corte" pendingLabel="Finalizando…" />}
               <details>
                 <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Ajustar tempo</summary>
                 <div className="pt-3">
@@ -136,7 +131,6 @@ function Durations() {
 function WalkIn() {
   const counted = useActionForm(walkInAction);
   const identified = useActionForm(walkInAction);
-  const consent = useId();
   return (
     <section aria-labelledby="sem-reserva" className="flex flex-col gap-4">
       <h2 id="sem-reserva" className="text-title font-semibold">
@@ -157,10 +151,7 @@ function WalkIn() {
           <TextField label="Nome" name="nome" autoComplete="off" required minLength={2} maxLength={80} />
           <TextField label="Telefone com DDD" name="telefone" type="tel" inputMode="tel" autoComplete="off" required />
           <Durations />
-          <div className="flex gap-3">
-            <input id={consent} type="checkbox" name="consentimento" value="sim" required className="mt-1 size-6 shrink-0" />
-            <label htmlFor={consent}>O cliente autorizou guardar nome e telefone para avisos e histórico de atendimento por até 12 meses.</label>
-          </div>
+          <p className="text-sm text-muted">Nome e telefone ficam guardados por até 12 meses, para avisos e histórico de atendimento.</p>
           <Button type="submit" size="lg" pending={identified.pending} pendingLabel="Registrando…">
             Identificar cliente
           </Button>

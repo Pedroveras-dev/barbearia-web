@@ -13,10 +13,15 @@ import { appendBookingAudit } from "./audit";
 import { loadBookingContext, loadSlots } from "./offer";
 import { ACTIVE_FOR_PHONE_LIMIT } from "./state-machine";
 
-/** Version of the consent text shown on the booking form (features/booking). Change it when the text changes. */
-export const CONSENT_VERSION = "reserva-v1";
-/** Consent asked by the staff (phone, counter, DM) and confirmed in the panel; text in features/agenda. */
-export const STAFF_CONSENT_VERSION = "reserva-equipe-v1";
+/**
+ * Version of the privacy notice shown next to the booking form (Jp, 17/12/2026:
+ * no consent checkbox; name and phone are used to carry out the booking the
+ * person asked for). Stored in consent_version/policy_snapshot as the notice
+ * shown, not as a ticked box. Change it when the text changes.
+ */
+export const CONSENT_VERSION = "aviso-reserva-v1";
+/** Notice for bookings made by the staff (phone, counter, DM); text in features/booking. */
+export const STAFF_CONSENT_VERSION = "aviso-reserva-equipe-v1";
 
 export type CreateBookingInput = {
   barberId: string;
@@ -24,10 +29,14 @@ export type CreateBookingInput = {
   date: string;
   startsAt: string;
   name: string;
-  phone: string;
-  consent: boolean;
+  /** Required on the public page; optional when the staff books (Jp, 17/12/2026: at least name and time). */
+  phone: string | null;
+  /** Optional note ("descrição opcional"), up to 300 characters; never public. */
+  note?: string | null;
+  /** Ignored: kept so older callers compile; there is no consent checkbox anymore. */
+  consent?: boolean;
 };
-export type CreateBookingError = "not_available" | "invalid_input" | "slot_taken" | "limit_reached" | "consent_required";
+export type CreateBookingError = "not_available" | "invalid_input" | "slot_taken" | "limit_reached";
 export type CreatedBooking = { booking: Booking; manageToken: string };
 type Outcome = { ok: true; data: CreatedBooking } | { ok: false; error: CreateBookingError };
 
@@ -50,13 +59,16 @@ export const hashManageToken = (token: string) => createHash("sha256").update(to
 export type StaffBooking = { userId: string };
 
 export async function createBooking(shopId: ShopId, input: CreateBookingInput, now: Date, paymentsReady: boolean, staff?: StaffBooking): Promise<Outcome> {
-  if (!input.consent) return { ok: false, error: "consent_required" };
-  const phone = normalizeBrPhone(input.phone);
+  const rawPhone = input.phone?.trim() ?? "";
+  const phone = rawPhone ? normalizeBrPhone(rawPhone) : null;
   const name = input.name.trim().replace(/\s+/g, " ");
+  const note = input.note?.trim().replace(/\s+/g, " ") || null;
   const startsAt = new Date(input.startsAt);
-  if (!phone || name.length < 2 || name.length > 80 || Number.isNaN(startsAt.getTime()) || localDateOf(startsAt) !== input.date) {
+  // A phone is required from the public page; the staff may leave it out, but never send a malformed one.
+  if ((rawPhone && !phone) || (!phone && !staff) || name.length < 2 || name.length > 80 || (note !== null && note.length > 300)) {
     return { ok: false, error: "invalid_input" };
   }
+  if (Number.isNaN(startsAt.getTime()) || localDateOf(startsAt) !== input.date) return { ok: false, error: "invalid_input" };
 
   const context = await loadBookingContext(shopId, paymentsReady);
   if (!context) return { ok: false, error: "not_available" };
@@ -68,7 +80,10 @@ export async function createBooking(shopId: ShopId, input: CreateBookingInput, n
   const manageToken = randomBytes(32).toString("base64url");
   const store = tenantDb(shopId).booking;
   return store.transaction(async (tx) => {
-    const customer = await store.upsertCustomerForBooking(tx, { name, phone, consentVersion: staff ? STAFF_CONSENT_VERSION : CONSENT_VERSION, at: now });
+    const consentVersion = staff ? STAFF_CONSENT_VERSION : CONSENT_VERSION;
+    const customer = phone
+      ? await store.upsertCustomerForBooking(tx, { name, phone, consentVersion, at: now })
+      : await store.insertNamedCustomer(tx, { name, consentVersion, at: now });
     if ((await store.activeCount(tx, customer.id, ACTIVE_FOR_PHONE_LIMIT, now)) >= context.config.maxActivePerPhone) {
       return { ok: false as const, error: "limit_reached" as const };
     }
@@ -86,6 +101,7 @@ export async function createBooking(shopId: ShopId, input: CreateBookingInput, n
       policySnapshot: { agenda: context.config, payment: context.deposit, reinforced: customer.reinforcedDeposit, consentVersion: staff ? STAFF_CONSENT_VERSION : CONSENT_VERSION },
       holdExpiresAt: deposit !== null && context.deposit ? addMinutes(now, context.deposit.pixHoldMinutes) : null,
       manageTokenHash: hashManageToken(manageToken),
+      note,
       createdAt: now,
     });
     if (!inserted.ok) return { ok: false as const, error: "slot_taken" as const };

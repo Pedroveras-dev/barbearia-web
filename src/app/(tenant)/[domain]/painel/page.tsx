@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
+import { CutDone } from "@/components/ui/cut-done";
 import { Notice } from "@/components/ui/notice";
 import { DayBoard, loadAgendaPanel } from "@/features/agenda";
 import { LogoutButton, requirePageSession } from "@/features/auth";
@@ -15,7 +16,13 @@ export const metadata: Metadata = buildMetadata({ page: { kind: "private", title
 const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", weekday: "long", day: "numeric", month: "long" });
 
 const NOTICES: Record<string, string> = {
-  feito: "Feito.",
+  feito: "Salvo.",
+  chegou: "Chegada registrada.",
+  iniciado: "Corte iniciado.",
+  encerrado: "Corte encerrado.",
+  ausente: "Registrado: cliente ausente.",
+  cancelado: "Reserva cancelada. O horário foi liberado.",
+  tolerancia: "Tolerância salva.",
   atendimento: "Atendimento contado na sua fila.",
   cliente: "Cliente identificado e incluído na sua fila.",
 };
@@ -55,6 +62,7 @@ async function Panel({ params, searchParams }: PageProps<"/[domain]/painel">) {
           </p>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
+        {query.aviso === "encerrado" ? <CutDone /> : null}
         <DayBoard bookings={panel.bookings} queues={panel.queues} today={panel.today} />
         {queue ? <QueuePanel initial={queue} /> : null}
       </main>

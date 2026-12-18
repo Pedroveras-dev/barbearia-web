@@ -9,7 +9,7 @@ import { users } from "./schema";
 import { isUuid, type ShopId } from "./shop-id";
 
 export type StoredAgendaSettings = { config: unknown; paymentPolicy: unknown };
-export type BarberRow = { userId: string; displayName: string; bookable: boolean; hours: unknown; position: number; active: boolean };
+export type BarberRow = { userId: string; displayName: string; bookable: boolean; hours: unknown; position: number; active: boolean; toleranceMinutes: number };
 export type ServiceRow = { id: string; name: string; bufferMinutes: number; active: boolean; position: number };
 export type OfferRow = {
   barberUserId: string;
@@ -27,6 +27,9 @@ export type TimeOffRow = { id: string; barberUserId: string; startsAt: Date; end
  * (tenantDb(shopId).agenda). The shop comes from the closure; ids of another
  * shop behave as missing. Every call runs under row level security.
  */
+/** "Cliente ausente" waits this long after the booked time unless the barber chose otherwise (Jp, 17/12/2026). */
+export const DEFAULT_TOLERANCE_MINUTES = 5;
+
 export function agendaStore(shopId: ShopId, db: Executor) {
   const rls = <T>(work: (tx: Executor) => Promise<T>) => withShopRls(db, shopId, work);
 
@@ -61,6 +64,7 @@ export function agendaStore(shopId: ShopId, db: Executor) {
             hours: barberProfiles.hours,
             position: barberProfiles.position,
             active: users.active,
+            toleranceMinutes: barberProfiles.toleranceMinutes,
           })
           .from(barberProfiles)
           .innerJoin(users, and(eq(users.id, barberProfiles.userId), eq(users.shopId, barberProfiles.shopId)))
@@ -101,6 +105,22 @@ export function agendaStore(shopId: ShopId, db: Executor) {
         await tx.insert(barberProfiles).values({ userId, shopId, displayName: displayName.slice(0, 60) || "Profissional" }).onConflictDoNothing();
         return true;
       });
+    },
+
+    /** Minutes of tolerance after the booked time (default 5 without a profile). */
+    async toleranceOf(userId: string): Promise<number> {
+      if (!isUuid(userId)) return DEFAULT_TOLERANCE_MINUTES;
+      const [row] = await rls((tx) => tx.select({ m: barberProfiles.toleranceMinutes }).from(barberProfiles).where(and(eq(barberProfiles.userId, userId), eq(barberProfiles.shopId, shopId))));
+      return row?.m ?? DEFAULT_TOLERANCE_MINUTES;
+    },
+
+    /** Each barber sets their own tolerance (0 to 60 min); false without a profile. */
+    async setTolerance(userId: string, minutes: number): Promise<boolean> {
+      if (!isUuid(userId) || !Number.isInteger(minutes) || minutes < 0 || minutes > 60) return false;
+      const rows = await rls((tx) =>
+        tx.update(barberProfiles).set({ toleranceMinutes: minutes, updatedAt: sql`now()` }).where(and(eq(barberProfiles.userId, userId), eq(barberProfiles.shopId, shopId))).returning({ id: barberProfiles.userId }),
+      );
+      return rows.length === 1;
     },
 
     listServices(): Promise<ServiceRow[]> {

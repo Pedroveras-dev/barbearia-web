@@ -98,3 +98,13 @@ export async function loadManagedBooking(shop: HostShop, token: string) {
   };
   return { booking, view };
 }
+
+/** Registered services with price and duration for the home page (Jp, 17/12/2026); empty when booking is off. */
+export async function loadServiceMenu(shop: HostShop): Promise<BarberChoice[]> {
+  try {
+    const context = await loadBookingContext(shop.id, false);
+    return context ? toChoices(context).filter((b) => b.services.length > 0) : [];
+  } catch {
+    return []; // the home page never fails because of the menu
+  }
+}

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { AgendaSetup, loadAgendaPanel } from "@/features/agenda";
+import { AgendaSetup, loadAgendaPanel, loadMyTolerance } from "@/features/agenda";
 import { loadStaff, LogoutButton, requirePageSession, StaffManager } from "@/features/auth";
 import { getShopBranding, getShopLogo, LogoManager, ShopHeader } from "@/features/branding";
 import { loadPixPanel, PixConnection } from "@/features/payments";
@@ -46,7 +46,15 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
   await connection(); // the request's own clock (Vercel: "unstable value new Date()")
   const { shop, session } = await requirePageSession(domain);
   const now = new Date();
-  const [branding, panel, pix, staff, logo, query] = await Promise.all([getShopBranding(shop), loadAgendaPanel(session, now), loadPixPanel(session), loadStaff(session), getShopLogo(shop.id), searchParams]);
+  const [branding, panel, pix, staff, logo, tolerance, query] = await Promise.all([
+    getShopBranding(shop),
+    loadAgendaPanel(session, now),
+    loadPixPanel(session),
+    loadStaff(session),
+    getShopLogo(shop.id),
+    loadMyTolerance(session),
+    searchParams,
+  ]);
   const notice = typeof query.aviso === "string" ? NOTICES[query.aviso] : undefined;
 
   return (
@@ -59,6 +67,13 @@ async function PanelAgenda({ params, searchParams }: PageProps<"/[domain]/painel
           <h1 className="text-title font-semibold">Configurações</h1>
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
+        <Link href="/painel/agenda/tolerancia" className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
+          <span className="flex flex-col">
+            <span className="font-semibold">Tolerância de atraso</span>
+            <span className="text-sm text-muted">Hoje: {tolerance === 0 ? "sem espera" : `${tolerance} min`}</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
         {query.pix === "conectado" ? <Notice tone="success">Conta do Mercado Pago conectada.</Notice> : null}
         {pix ? <PixConnection configured={pix.configured} mode={pix.mode} connectedAt={pix.connectedAt?.toISOString() ?? null} accountMode={pix.accountMode} /> : null}
         {panel.setup ? <AgendaSetup setup={panel.setup} today={panel.today} /> : <Notice>Só o dono altera as configurações.</Notice>}

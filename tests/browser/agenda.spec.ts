@@ -54,7 +54,12 @@ test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", 
 test("visitante reserva em /reservar e vê a reserva no link privado", async ({ page }) => {
   await page.goto(shopUrl("a", "/reservar"), { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1, name: "Reservar horário" })).toBeVisible();
+  // No login: a short sign-up first (name and phone, kept on this device), then the booking (Jp, 17/12/2026).
+  await expect(page.getByRole("heading", { name: "Primeiro, seus dados" })).toBeVisible();
   await expectNoAxeViolations(page);
+  await page.getByLabel("Seu nome").fill("Cliente de Teste");
+  await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
+  await page.getByRole("button", { name: "Continuar" }).click();
 
   await page.getByRole("link", { name: /Corte de teste/ }).click();
   await expect(page.getByRole("heading", { name: "3. Horário e seus dados" })).toBeVisible();
@@ -63,10 +68,11 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
     await page.locator("[aria-labelledby=passo-dia] li").nth(1).getByRole("link").click();
   }
   await page.waitForLoadState("networkidle");
-  await page.locator("fieldset label").first().click();
-  await page.getByLabel("Seu nome").fill("Cliente de Teste");
-  await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
-  await page.getByLabel(/^Concordo que a barbearia/).check();
+  // The time is a wheel: slide (or use the arrows); the first free time comes selected.
+  const wheel = page.getByRole("group", { name: "Horário" });
+  await expect(wheel.getByRole("radio").first()).toBeChecked();
+  await expect(page.getByText(/Reservando como/)).toContainText("Cliente de Teste");
+  await page.getByLabel("Observação (opcional)").fill("Corte e barba");
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);
   await expectTouchTargets(page, 44);
@@ -98,6 +104,8 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
   await expect(page.getByText("Cliente sem cadastro")).toBeVisible();
   await page.getByRole("button", { name: "Iniciar atendimento" }).first().click();
   await expect(page.getByText(/Em atendimento desde/)).toBeVisible();
-  await page.getByRole("button", { name: "Finalizar atendimento" }).click();
-  await expect(page.getByText("Feito.")).toBeVisible();
+  await page.getByRole("button", { name: "Finalizar corte" }).click();
+  await expect(page.getByText("Corte encerrado", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Corte encerrado.")).toBeVisible();
 });
