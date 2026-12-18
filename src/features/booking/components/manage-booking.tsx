@@ -33,7 +33,7 @@ export function ManageBooking({ token, view, cancelledNow, notifyShop = null }: 
           </>
         ) : null}
       </dl>
-      <Notice>Guarde o endereço desta página: é por ele que você consulta ou cancela a reserva. Não compartilhe.</Notice>
+      <Notice>Guarde o endereço desta página: é por ele que você consulta ou cancela a reserva. Neste aparelho, ela também fica em “Minhas reservas”. Não compartilhe.</Notice>
       {notifyShop && view.state === "booked" ? (
         <a href={notifyShop} target="_blank" rel="noopener noreferrer" className={`${buttonClasses("secondary", "lg")} self-start`}>
           Avisar a barbearia no WhatsApp

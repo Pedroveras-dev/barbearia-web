@@ -29,7 +29,7 @@ async function Cancel({ params }: Pick<PageProps<"/[domain]/painel/reserva/[id]/
   await connection();
   const { shop, session } = await requirePageSession(domain);
   const [branding, panel] = await Promise.all([getShopBranding(shop), loadAgendaPanel(session, new Date())]);
-  const booking = panel.bookings.find((b) => b.id === id);
+  const booking = [...panel.bookings, ...panel.upcoming.flatMap((d) => d.bookings)].find((b) => b.id === id);
   if (!booking) notFound();
 
   return (

@@ -39,6 +39,17 @@ export function AccessChoice() {
           </svg>
         }
       />
+      <Choice
+        href="/minhas-reservas"
+        title="Minhas reservas"
+        text="Ver, cancelar e acompanhar a agenda de hoje"
+        icon={
+          <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+        }
+      />
       <Choice href="/entrar" title="Sou barbeiro" text="Entrar no painel da barbearia" icon={<RazorMark className="size-10" />} />
     </nav>
   );
