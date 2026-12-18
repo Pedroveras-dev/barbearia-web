@@ -103,11 +103,11 @@ export async function operateAction(_state: Result, form: FormData): Promise<Res
   const reason = text(form, "motivo");
   switch (text(form, "acao")) {
     case "chegou":
-      return toResult(await markArrived(session, id, now));
+      return toResult(await markArrived(session, id, now), "chegou");
     case "desfazer":
       return toResult(await revertArrival(session, id, reason, now));
     case "falta":
-      return toResult(await markNoShow(session, id, now));
+      return toResult(await markNoShow(session, id, now), "ausente");
     case "cancelar": {
       const result = await cancelByShop(session, id, reason, now);
       if (result.ok) {
@@ -115,7 +115,7 @@ export async function operateAction(_state: Result, form: FormData): Promise<Res
         await refundBookingDeposit(session.shopId, id, "full", now);
         await processRefunds(session.shopId, now).catch(() => undefined);
       }
-      return toResult(result);
+      return toResult(result, "cancelado");
     }
     case "perdoar": {
       const result = await forgive(session, id, reason, now);
@@ -123,9 +123,9 @@ export async function operateAction(_state: Result, form: FormData): Promise<Res
       return toResult(result);
     }
     case "iniciar":
-      return toResult(await startItem(session, id, now));
+      return toResult(await startItem(session, id, now), "iniciado");
     case "finalizar":
-      return toResult(await finishItem(session, id, now));
+      return toResult(await finishItem(session, id, now), "encerrado");
     case "ajustar":
       return toResult(await adjustItem(session, id, int(form, "minutos"), now));
     default:
@@ -138,7 +138,7 @@ export async function walkInAction(_state: Result, form: FormData): Promise<Resu
   const session = await requireActionSession();
   if ("ok" in session) return session;
   const identify = text(form, "tipo") === "identificar";
-  const customer = identify ? { name: text(form, "nome"), phone: text(form, "telefone"), consent: text(form, "consentimento") === "sim" } : undefined;
+  const customer = identify ? { name: text(form, "nome"), phone: text(form, "telefone"), consent: true } : undefined;
   return toResult(await registerWalkIn(session, { durationMinutes: int(form, "minutos"), customer }, new Date()), identify ? "cliente" : "atendimento");
 }
 

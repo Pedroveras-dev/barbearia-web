@@ -15,7 +15,8 @@ const TONE: Record<Tone, { border: string; label: string; icon: ReactNode }> = {
 export function Notice({ tone = "info", children }: { tone?: Tone; children: ReactNode }) {
   const style = TONE[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`flex gap-3 rounded-ui border-l-4 bg-surface p-3 ${style.border}`}>
+    <div role={tone === "error" ? "alert" : "status"} data-saved={tone === "success" ? "" : undefined} className={`flex gap-3 rounded-ui border-l-4 bg-surface p-3 ${style.border}`}>
+      {/* Success draws its check (the "saved" animation, Jp 17/12/2026); globals.css, off with reduced motion. */}
       <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <circle cx="12" cy="12" r="9.5" />
         {style.icon}

@@ -1,3 +1,4 @@
+export { StaffEntry } from "./components/staff-entry";
 export { ShopFooter } from "./components/shop-footer";
 export { ShopHeader } from "./components/shop-header";
 export { ThemeScope } from "./components/theme-scope";

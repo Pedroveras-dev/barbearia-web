@@ -21,7 +21,7 @@ const MESSAGES: Record<StaffOpError, string> = {
   not_found: "Reserva ou atendimento não encontrado.",
   invalid_state: "A situação mudou em outra tela. Atualize e confira antes de repetir.",
   invalid_input: "Confira os dados informados.",
-  too_early: "Só é possível marcar falta 10 minutos depois do horário reservado.",
+  too_early: "Ainda dentro da tolerância. \"Cliente ausente\" fica disponível quando ela passar.",
   busy: "Finalize o atendimento em andamento antes de iniciar outro.",
 };
 class OpFailure extends Error {
@@ -91,11 +91,16 @@ export function revertArrival(actor: AuthSession, bookingId: string, reason: str
   });
 }
 
-/** No-show by the barber: only from T+10 (Fase 3 timeline). The customer's next deposit is reinforced. */
+/**
+ * "Cliente ausente" (no-show): only after the barber's tolerance, 5 min by
+ * default (Jp, 17/12/2026; it replaced the T+10 of the guide). Recorded for
+ * future fees; the customer's next deposit is reinforced.
+ */
 export function markNoShow(actor: AuthSession, bookingId: string, now: Date): Promise<StaffOpResult<Booking>> {
   return operate(actor, async (tx) => {
     const booking = await loadBooking(tx, actor, bookingId);
-    if (now.getTime() < booking.startsAt.getTime() + 10 * 60_000) throw new OpFailure("too_early");
+    const tolerance = await tenantDb(actor.shopId, tx).agenda.toleranceOf(booking.barberUserId);
+    if (now.getTime() < booking.startsAt.getTime() + tolerance * 60_000) throw new OpFailure("too_early");
     const row = await move(tx, actor, booking, "no_show", {}, now, "booking.no_show");
     await tenantDb(actor.shopId, tx).booking.markReinforcedDeposit(booking.customerId, true);
     return row;
@@ -104,7 +109,8 @@ export function markNoShow(actor: AuthSession, bookingId: string, now: Date): Pr
 
 /** The shop cancels: never penalizes the customer (any paid deposit is refunded in full). */
 export function cancelByShop(actor: AuthSession, bookingId: string, reason: string, now: Date): Promise<StaffOpResult<Booking>> {
-  const text = reason.trim();
+  // The reason is optional since 17/12/2026 (one tap on "Cancelamento"); the audit always has one.
+  const text = reason.trim() || "Cancelamento pela barbearia";
   if (text.length < 3 || text.length > 200) return Promise.resolve(fail("invalid_input"));
   return operate(actor, async (tx) => {
     const booking = await loadBooking(tx, actor, bookingId);
@@ -171,7 +177,7 @@ export function registerWalkIn(actor: AuthSession, input: WalkInInput, now: Date
   const c = input.customer;
   const phone = c ? normalizeBrPhone(c.phone) : null;
   const name = c?.name.trim().replace(/\s+/g, " ") ?? "";
-  if (c && (!c.consent || !phone || name.length < 2 || name.length > 80)) return Promise.resolve(fail("invalid_input"));
+  if (c && (!phone || name.length < 2 || name.length > 80)) return Promise.resolve(fail("invalid_input"));
   return operate(actor, async (tx) => {
     const store = tenantDb(actor.shopId, tx).booking;
     const customerId = c && phone ? await store.transaction(async (rls) => (await store.upsertCustomerForBooking(rls, { name, phone, consentVersion: CONSENT_VERSION, at: now })).id) : null;
@@ -202,5 +208,17 @@ export function forgive(actor: AuthSession, bookingId: string, reason: string, n
     await tenantDb(actor.shopId, tx).booking.markReinforcedDeposit(booking.customerId, false);
     await appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "booking.forgiven", targetRef: `reserva:${booking.id}`, reason: text, at: now });
     return booking;
+  });
+}
+
+/** "Minha tolerância": each person sets their own, 0 to 60 min (Jp, 17/12/2026). Creates the queue profile if missing. */
+export function setOwnTolerance(actor: AuthSession, minutes: number, now: Date): Promise<StaffOpResult<{ minutes: number }>> {
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 60) return Promise.resolve(fail("invalid_input"));
+  return operate(actor, async (tx) => {
+    const agenda = tenantDb(actor.shopId, tx).agenda;
+    await agenda.ensureBarber(actor.userId, actor.username);
+    if (!(await agenda.setTolerance(actor.userId, minutes))) throw new OpFailure("forbidden");
+    await appendBookingAudit(tx, { shopId: actor.shopId, actor: { type: "user", userId: actor.userId }, action: "agenda.tolerance_updated", targetRef: `tolerancia:${minutes}`, at: now });
+    return { minutes };
   });
 }

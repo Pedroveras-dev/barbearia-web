@@ -41,34 +41,34 @@ export const bookingFormSchema = z.object({
   data: localDate,
   horario: z.string().datetime({ offset: true }),
   nome: z.string().trim().min(2).max(80),
-  telefone: z.string().trim().min(10).max(20),
-  consentimento: z.literal("sim"),
+  // Required on the public page (checked in server/booking/create.ts); optional when the staff books.
+  telefone: z.string().trim().max(20).optional().default(""),
+  observacao: z.string().trim().max(300).optional().default(""),
 });
 
 export const manageFormSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export const BOOKING_MESSAGES: Record<string, string> = {
   invalid_input: "Confira o nome e o telefone com DDD.",
-  consent_required: "Para reservar, é preciso concordar com o uso do nome e do telefone para esta reserva.",
   slot_taken: "Esse horário acabou de ser ocupado ou não está mais disponível. Escolha outro.",
   limit_reached: "Este telefone já tem o número máximo de reservas ativas nesta barbearia.",
   not_available: "A reserva on-line não está disponível para esse serviço agora.",
   bad_request: "Não foi possível concluir. Recarregue a página e tente de novo.",
   unavailable: "Não foi possível reservar agora. Nada foi salvo; tente de novo.",
-  staff_consent_required: "Confirme que o cliente autorizou o uso do nome e do telefone para a reserva.",
   forbidden: "Você só pode marcar horários na sua própria agenda.",
 };
 
-/** Consent text (version "reserva-v1" in server/booking/create.ts). Change both together. */
+/** Notice texts (versions in server/booking/create.ts). Change both together. */
 /** Staff booking: the owner books for any barber; a barber only on their own agenda. */
 export const mayBookFor = (session: { role: string; userId: string }, barberId: string) => session.role === "owner" || barberId === session.userId;
 
-/** Staff booking (version "reserva-equipe-v1" in server/booking/create.ts): the staff confirms the customer agreed. */
+/** Staff booking notice (version "aviso-reserva-equipe-v1" in server/booking/create.ts). No checkbox (Jp, 17/12/2026). */
 export const STAFF_CONSENT_TEXT =
-  "O cliente autorizou o uso do nome e do telefone só para esta reserva e para avisos sobre ela (os dados são apagados 12 meses depois do último atendimento, ou antes se ele pedir).";
+  "Nome e telefone servem só para esta reserva e para avisos sobre ela. São apagados 12 meses depois do último atendimento, ou antes se o cliente pedir.";
 
+/** Public booking notice (version "aviso-reserva-v1"). No checkbox (Jp, 17/12/2026). */
 export const CONSENT_TEXT =
-  "Concordo que a barbearia use meu nome e telefone só para esta reserva e para avisos sobre ela. Os dados são apagados 12 meses depois do último atendimento, ou antes se eu pedir.";
+  "Seu nome e telefone servem só para esta reserva e para avisos sobre ela. São apagados 12 meses depois do último atendimento, ou antes se você pedir.";
 
 /** Reschedule from the private page: the token, the new start and whether it is the barber-delay compensation. */
 export const rescheduleFormSchema = z.object({

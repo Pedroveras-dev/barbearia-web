@@ -45,6 +45,19 @@ describe("login, session and logout over HTTP (next start, production cookies)",
     }
   });
 
+  it("shows 'Entrar' in the home header; someone signed in goes from /entrar straight to the panel", async () => {
+    const home = await get("/", { host: A });
+    expect(home.body).toMatch(/<header[\s\S]*href="\/entrar"[\s\S]*<\/header>/);
+    const { cookie } = await signIn(A, "dono", passwords.ownerA);
+    const again = await get("/entrar", { host: A, cookie: cookie ?? "" });
+    // Streamed page: a real redirect status, or Next's in-page redirect to the same path.
+    const target = again.status >= 300 && again.status < 400 ? again.headers.location : /NEXT_REDIRECT;[^;]*;\/painel;/.test(again.body) ? "/painel" : null;
+    expect(target).toBe("/painel");
+    // Without a session, or with A's session on B, the form is shown.
+    expect((await get("/entrar", { host: A })).body).toContain("Usuário");
+    expect((await get("/entrar", { host: B, cookie: cookie ?? "" })).body).toContain("Usuário");
+  });
+
   it("sends visitors without a session to the login page with a real 303", async () => {
     const res = await get("/painel", { host: A });
     expect(res.status).toBe(303);

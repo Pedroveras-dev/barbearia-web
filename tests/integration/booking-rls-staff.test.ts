@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/server/db/client";
 import { tenantDb } from "@/server/db/tenant";
 import { createBooking } from "@/server/booking/create";
-import { finishItem, forgive, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
+import { finishItem, forgive, markArrived, markNoShow, registerWalkIn, revertArrival, setOwnTolerance, startItem } from "@/server/booking/staff-ops";
 
 import { agendaShop, bookingInput, later, NOW } from "./booking-fixtures";
 
@@ -108,7 +108,7 @@ describe("barber panel operations (guide 2.4/2.5)", () => {
     expect((await tenantDb(a.id).booking.findById(booked.data.booking.id))?.state).toBe("booked");
   });
 
-  it("reverting a check-in needs a reason; no-show only from T+10 and reinforces the next deposit", async () => {
+  it("reverting a check-in needs a reason; 'Cliente ausente' only after the 5 min tolerance and reinforces the next deposit", async () => {
     const a = await agendaShop("a");
     const booked = await createBooking(a.id, bookingInput(a, "10:00"), NOW, false);
     if (!booked.ok) throw new Error(booked.error);
@@ -116,8 +116,9 @@ describe("barber panel operations (guide 2.4/2.5)", () => {
     expect((await markArrived(a.barber, id, later(110))).ok).toBe(true);
     expect(await revertArrival(a.barber, id, "", later(111))).toMatchObject({ ok: false, error: { code: "invalid_input" } });
     expect((await revertArrival(a.barber, id, "marcado por engano", later(111))).ok).toBe(true);
-    expect(await markNoShow(a.barber, id, later(129))).toMatchObject({ ok: false, error: { code: "too_early" } });
-    expect((await markNoShow(a.barber, id, later(130))).ok).toBe(true);
+    // 10:00 local is NOW + 120 min; the default tolerance is 5 min (Jp, 17/12/2026).
+    expect(await markNoShow(a.barber, id, later(124))).toMatchObject({ ok: false, error: { code: "too_early" } });
+    expect((await markNoShow(a.barber, id, later(125))).ok).toBe(true);
     const customer = await getDb().execute<{ reinforced_deposit: boolean }>(sql`select reinforced_deposit from customers where shop_id = ${a.id}`);
     expect(customer.rows[0]?.reinforced_deposit).toBe(true);
     const audit = await getDb().execute<{ action: string; reason: string | null }>(sql`select action, reason from audit_events where shop_id = ${a.id} order by created_at`);
@@ -125,11 +126,31 @@ describe("barber panel operations (guide 2.4/2.5)", () => {
     expect(audit.rows[2]?.reason).toBe("marcado por engano");
   });
 
-  it("'Contar atendimento' keeps no name nor phone; 'Identificar cliente' needs consent", async () => {
+  it("each barber's own tolerance decides 'Cliente ausente', audited, and never touches another shop", async () => {
+    const a = await agendaShop("a");
+    const b = await agendaShop("b");
+    expect(await setOwnTolerance(a.barber, 61, NOW)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await setOwnTolerance(a.barber, -1, NOW)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect((await setOwnTolerance(a.barber, 15, NOW)).ok).toBe(true);
+    expect(await tenantDb(a.id).agenda.toleranceOf(a.barber.userId)).toBe(15);
+    expect(await tenantDb(b.id).agenda.toleranceOf(b.barber.userId)).toBe(5);
+    // Shop B cannot read nor write A's barber through its own scope.
+    expect(await tenantDb(b.id).agenda.setTolerance(a.barber.userId, 0)).toBe(false);
+    expect(await tenantDb(a.id).agenda.toleranceOf(a.barber.userId)).toBe(15);
+
+    const booked = await createBooking(a.id, bookingInput(a, "10:00"), NOW, false);
+    if (!booked.ok) throw new Error(booked.error);
+    expect(await markNoShow(a.barber, booked.data.booking.id, later(134))).toMatchObject({ ok: false, error: { code: "too_early" } });
+    expect((await markNoShow(a.barber, booked.data.booking.id, later(135))).ok).toBe(true);
+    const audit = await getDb().execute<{ action: string; actor_user_id: string }>(sql`select action, actor_user_id from audit_events where shop_id = ${a.id} and action = 'agenda.tolerance_updated'`);
+    expect(audit.rows).toEqual([{ action: "agenda.tolerance_updated", actor_user_id: a.barber.userId }]);
+  });
+
+  it("'Contar atendimento' keeps no name nor phone; 'Identificar cliente' keeps them with the notice version (no checkbox)", async () => {
     const a = await agendaShop("a");
     expect((await registerWalkIn(a.barber, { durationMinutes: 30 }, NOW)).ok).toBe(true);
     expect((await getDb().execute(sql`select 1 from customers where shop_id = ${a.id}`)).rows).toHaveLength(0);
-    expect(await registerWalkIn(a.barber, { durationMinutes: 30, customer: { name: "Fulano", phone: "85988887777", consent: false } }, NOW)).toMatchObject({ ok: false });
+    expect(await registerWalkIn(a.barber, { durationMinutes: 30, customer: { name: "Fulano", phone: "123", consent: true } }, NOW)).toMatchObject({ ok: false });
     expect((await registerWalkIn(a.barber, { durationMinutes: 30, customer: { name: "Fulano", phone: "85988887777", consent: true } }, NOW)).ok).toBe(true);
     const rows = await getDb().execute<{ consent_at: Date | null }>(sql`select consent_at from customers where shop_id = ${a.id}`);
     expect(rows.rows).toHaveLength(1);

@@ -10,8 +10,8 @@ import { isUuid, type ShopId } from "./shop-id";
 
 export type BusyRow = { barberUserId: string; startsAt: Date; endsAt: Date };
 type RescheduleFields = "rescheduledFromId" | "creditPaymentId" | "creditCents" | "discountCents";
-export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | RescheduleFields> &
-  Partial<Pick<Booking, RescheduleFields>>;
+export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | "note" | RescheduleFields> &
+  Partial<Pick<Booking, RescheduleFields | "note">>;
 export type BookingInsertResult = { ok: true; booking: Booking } | { ok: false; reason: "slot_taken" };
 export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt" | "manageTokenHash">>;
 
@@ -62,6 +62,16 @@ export function bookingStore(shopId: ShopId, db: Executor) {
         .where(and(eq(customers.shopId, shopId), eq(customers.phone, values.phone)))
         .for("update");
       if (!row) throw new Error("customer upsert returned nothing");
+      return row;
+    },
+
+    /** A customer known only by name (staff booking without phone): a new row each time, never merged. */
+    async insertNamedCustomer(tx: Executor, values: { name: string; consentVersion: string; at: Date }) {
+      const [row] = await tx
+        .insert(customers)
+        .values({ shopId, name: values.name, phone: null, consentAt: values.at, consentVersion: values.consentVersion, lastActivityAt: values.at, createdAt: values.at })
+        .returning({ id: customers.id, reinforcedDeposit: customers.reinforcedDeposit });
+      if (!row) throw new Error("customer insert returned nothing");
       return row;
     },
 

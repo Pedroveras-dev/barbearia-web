@@ -10,9 +10,10 @@ import type { AuthSession } from "@/server/auth/types";
 import type { WeeklyHours } from "@/server/queue/opening-hours";
 import { BOOKING_STATE_LABEL, isBookingState } from "@/server/booking/state-machine";
 import { tenantDb } from "@/server/db/tenant";
+import { DEFAULT_TOLERANCE_MINUTES } from "@/server/db/tenant-agenda";
 import { parsePaymentPolicy } from "@/server/payments/policy";
 
-export type DayBooking = { id: string; time: string; customer: string; phone: string; service: string; barber: string; barberId: string; state: string; stateLabel: string; deposit: string | null; noShowAllowed: boolean; forgivable: boolean };
+export type DayBooking = { id: string; time: string; customer: string; phone: string; service: string; barber: string; barberId: string; state: string; stateLabel: string; deposit: string | null; noShowAllowed: boolean; forgivable: boolean; note: string | null; toleranceMinutes: number; absentFrom: string };
 export type QueueRow = { id: string; barberId: string; barber: string; customer: string; durationMinutes: number; state: "waiting" | "in_service"; source: string; startedAt: string | null };
 export type BarberQueue = { barberId: string; barber: string; waitMinutes: number; items: QueueRow[] };
 
@@ -26,7 +27,6 @@ export type OwnerSetup = {
 
 export type AgendaPanel = { role: "owner" | "barber"; today: string; bookings: DayBooking[]; queues: BarberQueue[]; setup: OwnerSetup | null };
 
-const NO_SHOW_AFTER_MIN = 10;
 
 /**
  * Today's work for the panel: the owner sees every barber, a barber sees only
@@ -44,6 +44,7 @@ export async function loadAgendaPanel(session: AuthSession, now: Date): Promise<
     db.booking.openQueue(owner ? undefined : session.userId),
   ]);
   const barberName = (id: string) => barbers.find((b) => b.userId === id)?.displayName ?? "—";
+  const tolerance = (id: string) => barbers.find((b) => b.userId === id)?.toleranceMinutes ?? DEFAULT_TOLERANCE_MINUTES;
   const serviceName = (id: string | null) => services.find((s) => s.id === id)?.name ?? "—";
 
   const bookings: DayBooking[] = dayRows
@@ -60,7 +61,10 @@ export async function loadAgendaPanel(session: AuthSession, now: Date): Promise<
       state: booking.state,
       stateLabel: isBookingState(booking.state) ? BOOKING_STATE_LABEL[booking.state] : booking.state,
       deposit: booking.depositCents !== null ? formatBrl(booking.depositCents) : null,
-      noShowAllowed: now.getTime() >= booking.startsAt.getTime() + NO_SHOW_AFTER_MIN * 60_000,
+      noShowAllowed: now.getTime() >= booking.startsAt.getTime() + tolerance(booking.barberUserId) * 60_000,
+      toleranceMinutes: tolerance(booking.barberUserId),
+      absentFrom: formatLocalTime(new Date(booking.startsAt.getTime() + tolerance(booking.barberUserId) * 60_000)),
+      note: booking.note,
       forgivable: booking.state === "no_show" || (booking.state === "cancelled" && booking.cancelledBy === "customer"),
     }));
 
