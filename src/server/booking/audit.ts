@@ -12,6 +12,7 @@ export type BookingAuditAction =
   | "agenda.offer_saved"
   | "agenda.time_off_added"
   | "agenda.time_off_removed"
+  | "agenda.tolerance_updated"
   | "booking.created"
   | "booking.cancelled"
   | "booking.expired"

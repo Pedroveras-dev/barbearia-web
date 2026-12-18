@@ -26,12 +26,15 @@ export const barberProfiles = pgTable(
     bookable: boolean("bookable").notNull().default(false),
     hours: jsonb("hours").notNull().default({}),
     position: integer("position").notNull().default(0),
+    /** Minutes after the booked time before "Cliente ausente" is allowed (Jp, 17/12/2026: 5 by default, set by each barber). */
+    toleranceMinutes: integer("tolerance_minutes").notNull().default(5),
     updatedAt: tstz("updated_at").notNull().defaultNow(),
   },
   (t) => [
     foreignKey({ columns: [t.userId, t.shopId], foreignColumns: [users.id, users.shopId] }).onDelete("cascade"),
     unique("barber_profiles_user_shop_key").on(t.userId, t.shopId),
     check("barber_profiles_name_length", sql`char_length(${t.displayName}) BETWEEN 1 AND 60`),
+    check("barber_profiles_tolerance_range", sql`${t.toleranceMinutes} BETWEEN 0 AND 60`),
   ],
 );
 
@@ -163,6 +166,8 @@ export const bookings = pgTable(
     createdAt: tstz("created_at").notNull(),
     updatedAt: tstz("updated_at").notNull(),
     revision: integer("revision").notNull().default(0),
+    /** Optional note from whoever booked ("descrição opcional", Jp 17/12/2026). Never shown publicly. */
+    note: text("note"),
   },
   (t) => [
     unique("bookings_id_shop_key").on(t.id, t.shopId),
@@ -176,6 +181,7 @@ export const bookings = pgTable(
       "bookings_state_check",
       sql`${t.state} IN ('pending_payment', 'booked', 'arrived', 'in_service', 'completed', 'cancelled', 'no_show', 'expired')`,
     ),
+    check("bookings_note_length", sql`${t.note} IS NULL OR char_length(${t.note}) BETWEEN 1 AND 300`),
     check("bookings_time_order", sql`${t.endsAt} > ${t.startsAt} AND ${t.occupiedUntil} >= ${t.endsAt}`),
     check("bookings_money", sql`${t.priceCents} >= 0 AND (${t.depositCents} IS NULL OR ${t.depositCents} BETWEEN 0 AND ${t.priceCents})`),
     check("bookings_pending_has_hold", sql`${t.state} <> 'pending_payment' OR (${t.holdExpiresAt} IS NOT NULL AND ${t.depositCents} IS NOT NULL)`),
