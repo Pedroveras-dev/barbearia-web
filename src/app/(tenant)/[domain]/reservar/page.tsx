@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
-import { BookingPicker, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
+import { Notice } from "@/components/ui/notice";
+import { BookingPicker, BookingWizard, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
@@ -41,9 +42,19 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
         <h1 className="text-title font-semibold">Reservar horário</h1>
         {/* The customer sees the queue before booking (Jp, 17/12/2026). */}
         {queue.status === "ok" ? <QueueThermometer initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
-        <CustomerGate>
-          <BookingPicker page={page} />
-        </CustomerGate>
+        {page.status === "choose" ? (
+          <>
+            <CustomerGate>
+              <BookingWizard page={page} />
+            </CustomerGate>
+            {/* Without JavaScript the steps are pages again (the same rules, one server round trip each). */}
+            <noscript>
+              <BookingPicker page={page} />
+            </noscript>
+          </>
+        ) : (
+          <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>
+        )}
       </main>
       <ShopFooter name={shop.name} />
     </>

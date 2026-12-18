@@ -11,7 +11,7 @@ import type { HostShop } from "@/server/tenant/resolve";
 
 import type { BookingSearch } from "../contracts";
 
-export type ServiceChoice = { serviceId: string; name: string; price: string; duration: string };
+export type ServiceChoice = { serviceId: string; name: string; price: string; priceCents: number; duration: string };
 export type BarberChoice = { barberId: string; name: string; services: ServiceChoice[] };
 export type SlotChoice = { value: string; label: string };
 export type BookingPage =
@@ -19,6 +19,8 @@ export type BookingPage =
   | {
       status: "choose";
       barbers: BarberChoice[];
+      /** Bookable days (up to 14), so the customer can pick a day before any slot is loaded. */
+      dates: { value: string; label: string }[];
       deposit: { percent: number; holdMinutes: number } | null;
       selected: null | { barber: BarberChoice; service: ServiceChoice; date: string; dates: { value: string; label: string }[]; slots: SlotChoice[] };
     };
@@ -30,7 +32,7 @@ function toChoices(context: BookingContext): BarberChoice[] {
   return context.offers.map((o) => ({
     barberId: o.barberId,
     name: o.barberName,
-    services: o.services.map((s) => ({ serviceId: s.serviceId, name: s.name, price: formatBrl(s.priceCents), duration: durationLabel(s.durationMinutes) })),
+    services: o.services.map((s) => ({ serviceId: s.serviceId, name: s.name, price: formatBrl(s.priceCents), priceCents: s.priceCents, duration: durationLabel(s.durationMinutes) })),
   }));
 }
 
@@ -44,22 +46,24 @@ export async function loadBookingPage(shop: HostShop, search: BookingSearch, now
   const barbers = toChoices(context).filter((b) => !staff || staff.role === "owner" || b.barberId === staff.userId);
   if (barbers.length === 0) return { status: "off" };
   const deposit = context.deposit ? { percent: context.deposit.depositPercent, holdMinutes: context.deposit.pixHoldMinutes } : null;
+  const dates = bookableDates(context.config, now);
+  const dateChoices = dates.slice(0, 14).map((d) => ({ value: d, label: shortDate.format(new Date(`${d}T12:00:00-03:00`)) }));
   const barber = barbers.find((b) => b.barberId === search.barbeiro);
   const service = barber?.services.find((s) => s.serviceId === search.servico);
-  if (!barber || !service) return { status: "choose", barbers, deposit, selected: null };
+  if (!barber || !service) return { status: "choose", barbers, dates: dateChoices, deposit, selected: null };
 
-  const dates = bookableDates(context.config, now);
   const date = search.data && dates.includes(search.data) ? search.data : localDateOf(now);
   const slots = (await loadSlots(shop.id, context, barber.barberId, service.serviceId, date, now, staff ? 0 : undefined)) ?? [];
   return {
     status: "choose",
     barbers,
+    dates: dateChoices,
     deposit,
     selected: {
       barber,
       service,
       date,
-      dates: dates.slice(0, 14).map((d) => ({ value: d, label: shortDate.format(new Date(`${d}T12:00:00-03:00`)) })),
+      dates: dateChoices,
       slots: slots.map((s) => ({ value: s.toISOString(), label: formatLocalTime(s) })),
     },
   };

@@ -61,23 +61,39 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
   await page.getByRole("button", { name: "Continuar" }).click();
 
-  await page.getByRole("link", { name: /Corte de teste/ }).click();
-  await expect(page.getByRole("heading", { name: "3. Horário e seus dados" })).toBeVisible();
+  // Steps on one screen (Jp, 17/12/2026, after Navalha & Co.): only one barber, so "Profissional" is skipped.
+  await expect(page.getByText("Etapa 1 de 3")).toBeVisible();
+  const apiCalls: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/horarios") && apiCalls.push(r.url()));
+  const before = page.url();
+  await page.getByRole("button", { name: /Corte de teste/ }).click();
+  await expect(page.getByRole("heading", { name: "Data e hora" })).toBeFocused();
+  await expect(page.getByText("Etapa 2 de 3")).toBeVisible();
   // Late in the day there may be no slot left today: take the next day.
-  if (await page.getByText("Não há horários livres neste dia").isVisible()) {
-    await page.locator("[aria-labelledby=passo-dia] li").nth(1).getByRole("link").click();
-  }
-  await page.waitForLoadState("networkidle");
-  // The time is a wheel: slide (or use the arrows); the first free time comes selected.
   const wheel = page.getByRole("group", { name: "Horário" });
+  await expect(wheel.or(page.getByText("Não há horários livres neste dia"))).toBeVisible();
+  if (await page.getByText("Não há horários livres neste dia").isVisible()) {
+    await page.getByRole("list", { name: "Dia" }).getByRole("button").nth(1).click();
+  }
+  // The first free time comes selected on the wheel.
   await expect(wheel.getByRole("radio").first()).toBeChecked();
-  await expect(page.getByText(/Reservando como/)).toContainText("Cliente de Teste");
-  await page.getByLabel("Observação (opcional)").fill("Corte e barba");
+  expect(apiCalls.length, "horários buscados pela rota leve").toBeGreaterThan(0);
+  expect(new URL(page.url()).pathname).toBe(new URL(before).pathname); // no page change, only the URL query
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);
   await expectTouchTargets(page, 44);
+  await page.getByRole("button", { name: "Continuar" }).click();
 
-  await page.getByRole("button", { name: "Reservar" }).click();
+  await expect(page.getByRole("heading", { name: "Confirmação" })).toBeFocused();
+  await expect(page.getByText("Etapa 3 de 3")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "Corte de teste" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "Cliente de Teste" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "R$ 35,00" })).toBeVisible();
+  await page.getByLabel("Observação (opcional)").fill("Corte e barba");
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
   await page.waitForURL(/\/reserva\/[A-Za-z0-9_-]{43}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sua reserva" })).toBeVisible();
   await expect(page.getByText("Corte de teste · R$ 35,00")).toBeVisible();
@@ -108,4 +124,28 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
   await expect(page.getByText("Corte encerrado", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("Corte encerrado.")).toBeVisible();
+});
+
+test("GET /api/horarios: horários do host; parâmetros inválidos e barbeiro de outra barbearia recusados", async ({ page, request }) => {
+  // The customer saved name and phone in the previous test only in that page's storage: sign up again.
+  await page.goto(shopUrl("a", "/reservar"), { waitUntil: "networkidle" });
+  await page.getByLabel("Seu nome").fill("Cliente de Teste");
+  await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: /Corte de teste/ }).click();
+  await expect(page).toHaveURL(/servico=/); // the steps keep the selection in the URL
+  const barber = /barbeiro=([0-9a-f-]{36})/.exec(page.url())?.[1];
+  const service = /servico=([0-9a-f-]{36})/.exec(page.url())?.[1];
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+  expect(barber && service).toBeTruthy();
+  const query = `barbeiro=${barber}&servico=${service}&data=${day}`;
+  const ok = await request.get(shopUrl("a", `/api/horarios?${query}`));
+  expect(ok.status()).toBe(200);
+  expect(ok.headers()["cache-control"]).toContain("no-store");
+  expect(Array.isArray((await ok.json()).slots)).toBe(true);
+  expect((await request.get(shopUrl("a", "/api/horarios?barbeiro=x&servico=y&data=hoje"))).status()).toBe(400);
+  // Shop B never answers with A's barber, whatever the query says.
+  const other = await request.get(shopUrl("b", `/api/horarios?${query}`));
+  expect(other.status()).toBe(404);
+  expect(await other.text()).not.toContain("slots");
 });
