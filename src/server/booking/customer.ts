@@ -32,7 +32,16 @@ export type CancelOutcome =
  * the refund itself is executed by the payments module (retries, status).
  */
 export async function cancelByCustomer(shopId: ShopId, token: string, now: Date, paidCents: number | null): Promise<CancelOutcome> {
-  const booking = await findBookingByToken(shopId, token);
+  return cancelOwnBooking(shopId, await findBookingByToken(shopId, token), now, paidCents);
+}
+
+/** The signed-in account's booking (Jp, 17/12/2026): only a booking of this customer, made since the account exists. */
+export async function findAccountBooking(shopId: ShopId, customerId: string, accountCreatedAt: Date, bookingId: string): Promise<Booking | null> {
+  const booking = await tenantDb(shopId).booking.findById(bookingId);
+  return booking && booking.customerId === customerId && booking.createdAt >= accountCreatedAt ? booking : null;
+}
+
+export async function cancelOwnBooking(shopId: ShopId, booking: Booking | null, now: Date, paidCents: number | null): Promise<CancelOutcome> {
   if (!booking) return { ok: false, error: "not_found" };
   // The customer cancels only before arriving; after that the shop handles it.
   if (!isBookingState(booking.state) || !canTransition(booking.state, "cancelled") || !CUSTOMER_CANCELLABLE.includes(booking.state)) {

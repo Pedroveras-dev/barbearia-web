@@ -92,6 +92,13 @@
       "when": 1797550703584,
       "tag": "0015_tolerancia_e_observacao",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797560238429,
+      "tag": "0016_conta_cliente",
+      "breakpoints": true
     }
   ]
 }

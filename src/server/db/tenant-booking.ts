@@ -104,6 +104,23 @@ export function bookingStore(shopId: ShopId, db: Executor) {
       return rls(async (tx) => (await tx.select().from(bookings).where(own(id)).limit(1))[0] ?? null);
     },
 
+    /**
+     * The bookings of a customer account: made since the account exists (an
+     * account made with someone else's phone never shows that person's older
+     * bookings), starting from `from`, soonest first.
+     */
+    listForCustomer(customerId: string, since: Date, from: Date): Promise<Booking[]> {
+      if (!isUuid(customerId)) return Promise.resolve([]);
+      return rls((tx) =>
+        tx
+          .select()
+          .from(bookings)
+          .where(and(eq(bookings.shopId, shopId), eq(bookings.customerId, customerId), sql`${bookings.createdAt} >= ${since}`, sql`${bookings.startsAt} >= ${from}`))
+          .orderBy(asc(bookings.startsAt))
+          .limit(20),
+      );
+    },
+
     /** The customer's private link: only the SHA-256 of the token is stored. */
     findByTokenHash(hash: string): Promise<Booking | null> {
       return rls(async (tx) => (await tx.select().from(bookings).where(and(eq(bookings.shopId, shopId), eq(bookings.manageTokenHash, hash))).limit(1))[0] ?? null);
