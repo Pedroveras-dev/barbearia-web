@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { BookingPicker, BookingWizard, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
+import { BookingPicker, BookingWizard, ClientArea, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
@@ -51,6 +51,8 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
             <noscript>
               <BookingPicker page={page} />
             </noscript>
+            {/* The same bookings the barber sees (times and state only), and the customer's own (Jp, 17/12/2026). */}
+            <ClientArea />
           </>
         ) : (
           <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>

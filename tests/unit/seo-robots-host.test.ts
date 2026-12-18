@@ -14,7 +14,7 @@ describe("robotsTxt", () => {
   it("allows public pages and disallows the private areas when indexable (no sitemap yet)", () => {
     const body = robotsTxt(true);
     expect(body).toBe(
-      "User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /entrar\nDisallow: /acesso\nDisallow: /definir-senha\nDisallow: /sair\nDisallow: /api/\n",
+      "User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /entrar\nDisallow: /acesso\nDisallow: /minhas-reservas\nDisallow: /definir-senha\nDisallow: /sair\nDisallow: /api/\n",
     );
     expect(body).not.toMatch(/sitemap/i);
   });

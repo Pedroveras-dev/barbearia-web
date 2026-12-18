@@ -20,6 +20,8 @@ async function openAgenda(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
 }
 
+let visitorToken = ""; // the private link of the visitor's booking, for the tests after it
+
 const ALL_DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 
 test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", async ({ page }) => {
@@ -99,6 +101,31 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   await expect(page.getByText("Corte de teste · R$ 35,00")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelar reserva" })).toBeVisible();
   await expectNoAxeViolations(page);
+  visitorToken = new URL(page.url()).pathname.split("/").pop() ?? "";
+
+  // Without login, the device keeps the link: "Minhas reservas" shows it, and today's agenda (no names).
+  await page.goto(shopUrl("a", "/minhas-reservas"), { waitUntil: "networkidle" });
+  const mine = page.getByRole("region", { name: "Minhas reservas" });
+  await expect(mine.getByText(/Corte de teste com/)).toBeVisible();
+  await expect(mine.getByRole("link", { name: "Ver ou cancelar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agenda de hoje" })).toBeVisible();
+  await expect(page.getByText("Cliente de Teste")).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+});
+
+test("POST /api/cliente: link de uma barbearia não aparece em outra", async ({ request }) => {
+  expect(visitorToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const own = await request.post(shopUrl("a", "/api/cliente"), { data: { reservas: [visitorToken] } });
+  expect(own.status()).toBe(200);
+  expect(own.headers()["cache-control"]).toContain("no-store");
+  const area = (await own.json()) as { mine: unknown[]; line: { rows: unknown[] } | null };
+  expect(area.mine).toHaveLength(1);
+  expect(JSON.stringify(area.line)).not.toContain("Cliente de Teste");
+  const other = (await (await request.post(shopUrl("b", "/api/cliente"), { data: { reservas: [visitorToken] } })).json()) as { mine: unknown[]; missing: string[] };
+  expect(other.mine).toHaveLength(0);
+  expect(other.missing).toEqual([visitorToken]);
+  expect((await request.post(shopUrl("a", "/api/cliente"), { data: { reservas: "x" } })).status()).toBe(400);
 });
 
 test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", async ({ page }) => {
@@ -106,6 +133,8 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
   // The queue and today's bookings are on the panel's first screen.
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regras da reserva" })).toHaveCount(0);
+  // The visitor's booking is on the barber's panel, today or under "Próximas reservas".
+  await expect(page.getByText("Cliente de Teste").first()).toBeVisible();
   await expectNoAxeViolations(page);
   await expectTouchTargets(page, 56 - 12); // inputs keep 44 px
   const small = await page.evaluate(() =>
@@ -148,4 +177,15 @@ test("GET /api/horarios: horários do host; parâmetros inválidos e barbeiro de
   const other = await request.get(shopUrl("b", `/api/horarios?${query}`));
   expect(other.status()).toBe(404);
   expect(await other.text()).not.toContain("slots");
+});
+
+test("cliente cancela pela lista de Minhas reservas", async ({ page }) => {
+  await page.goto(shopUrl("a", `/reserva/${visitorToken}`), { waitUntil: "networkidle" }); // the device keeps the link
+  await page.goto(shopUrl("a", "/minhas-reservas"), { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Ver ou cancelar" }).first().click();
+  await page.waitForURL(/\/reserva\//);
+  await page.getByRole("button", { name: "Cancelar reserva" }).click();
+  await expect(page.getByText(/Reserva cancelada/).first()).toBeVisible();
+  await page.goto(shopUrl("a", "/minhas-reservas"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("region", { name: "Minhas reservas" }).getByText("Cancelado", { exact: true })).toBeVisible();
 });
