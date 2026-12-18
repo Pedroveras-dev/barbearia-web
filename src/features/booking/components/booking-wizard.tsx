@@ -18,6 +18,27 @@ import { BarberStep, ServiceStep, uniqueServices } from "./wizard-choices";
 type Page = Extract<BookingPage, { status: "choose" }>;
 type Slots = { status: "loading" } | { status: "ok"; slots: SlotChoice[] } | { status: "error"; message: string };
 
+const FETCH_ERROR = "Não foi possível buscar os horários agora.";
+
+/** Free starts of one day, once per key (a second ask waits for the first); the booking re-checks the start anyway. */
+function requestSlots(cache: Map<string, SlotChoice[]>, inflight: Map<string, Promise<SlotChoice[]>>, barberId: string, serviceId: string, date: string): Promise<SlotChoice[]> {
+  const key = `${barberId}|${serviceId}|${date}`;
+  const known = cache.get(key);
+  if (known) return Promise.resolve(known);
+  const pending = inflight.get(key);
+  if (pending) return pending;
+  const request = fetch(`/api/horarios?${new URLSearchParams({ barbeiro: barberId, servico: serviceId, data: date })}`, { cache: "no-store" })
+    .then(async (res) => {
+      const body = (await res.json()) as { slots?: SlotChoice[]; error?: { message: string } };
+      if (!res.ok || !body.slots) throw new Error(body.error?.message ?? FETCH_ERROR);
+      cache.set(key, body.slots);
+      return body.slots;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, request);
+  return request;
+}
+
 /**
  * Customer booking in four steps on one screen (Jp, 17/12/2026, after the
  * Navalha & Co. reference): Serviço → Profissional → Data e hora →
@@ -34,6 +55,7 @@ export function BookingWizard({ page }: { page: Page }) {
   const [step, setStep] = useState<StepId>(pre ? "horario" : "servico");
   const cache = useRef(new Map<string, SlotChoice[]>(pre ? [[`${pre.barber.barberId}|${pre.service.serviceId}|${pre.date}`, pre.slots]] : []));
   const [slots, setSlots] = useState<Slots>({ status: "loading" });
+  const inflight = useRef(new Map<string, Promise<SlotChoice[]>>());
   const heading = useRef<HTMLHeadingElement>(null);
 
   const services = uniqueServices(page.barbers);
@@ -48,26 +70,25 @@ export function BookingWizard({ page }: { page: Page }) {
 
   useEffect(() => {
     if (!barber || !serviceId || !date) return;
-    const key = `${barber.barberId}|${serviceId}|${date}`;
-    const known = cache.current.get(key);
+    const known = cache.current.get(`${barber.barberId}|${serviceId}|${date}`);
     if (known) {
       setSlots({ status: "ok", slots: known });
       return;
     }
     let live = true;
     setSlots({ status: "loading" });
-    fetch(`/api/horarios?${new URLSearchParams({ barbeiro: barber.barberId, servico: serviceId, data: date })}`, { cache: "no-store" })
-      .then(async (res) => {
-        const body = (await res.json()) as { slots?: SlotChoice[]; error?: { message: string } };
-        if (!res.ok || !body.slots) throw new Error(body.error?.message ?? "Não foi possível buscar os horários agora.");
-        cache.current.set(key, body.slots);
-        if (live) setSlots({ status: "ok", slots: body.slots });
+    requestSlots(cache.current, inflight.current, barber.barberId, serviceId, date)
+      .then((list) => {
+        if (live) setSlots({ status: "ok", slots: list });
+        // The next day in the background, so switching days is instant too.
+        const next = page.dates[page.dates.findIndex((d) => d.value === date) + 1]?.value;
+        if (next) requestSlots(cache.current, inflight.current, barber.barberId, serviceId, next).catch(() => undefined);
       })
-      .catch((e: unknown) => live && setSlots({ status: "error", message: e instanceof Error ? e.message : "Não foi possível buscar os horários agora." }));
+      .catch((e: unknown) => live && setSlots({ status: "error", message: e instanceof Error ? e.message : FETCH_ERROR }));
     return () => {
       live = false;
     };
-  }, [barber, serviceId, date]);
+  }, [barber, serviceId, date, page.dates]);
 
   const go = (next: StepId) => {
     setStep(next);
