@@ -12,7 +12,7 @@ import { StaffBookingForm } from "./staff-booking-form";
  * Public booking steps, driven by the URL (/reservar?barbeiro&servico&data):
  * 1. choose barber and service; 2. choose the day; 3. choose the time and confirm.
  */
-export function BookingPicker({ page, staff = false }: { page: BookingPage; staff?: boolean }) {
+export function BookingPicker({ page, staff = false, customerName = "" }: { page: BookingPage; staff?: boolean; customerName?: string }) {
   const base = staff ? "/painel/agenda/nova-reserva" : "/reservar";
   if (page.status === "off") {
     return staff ? (
@@ -92,7 +92,7 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
               staff ? (
                 <StaffBookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} />
               ) : (
-                <BookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} depositNote={depositNote} />
+                <BookingForm key={selected.date} barberId={selected.barber.barberId} serviceId={selected.service.serviceId} date={selected.date} slots={selected.slots} depositNote={depositNote} customerName={customerName} />
               )
             )}
           </section>

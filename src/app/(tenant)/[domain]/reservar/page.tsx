@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { BookingPicker, BookingWizard, ClientArea, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
+import { BookingPicker, BookingWizard, ClientArea, loadBookingPage, parseBookingSearch } from "@/features/booking";
+import { getCustomer } from "@/features/customer-account";
 import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
@@ -30,6 +31,9 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
   // The request's own clock: connection() marks the render as request-time first (seen on Vercel:
   // "unstable value new Date() while prerendering" when the clock was read before the search params).
   await connection();
+  // An account is required to book (Jp, 17/12/2026).
+  const customer = await getCustomer(shop);
+  if (!customer) redirect("/cliente/entrar?volta=/reservar");
   const search = parseBookingSearch(await searchParams);
   const now = new Date();
   const [{ theme, content }, page, queue] = await Promise.all([getShopBranding(shop), loadBookingPage(shop, search, now), loadPublicQueue(shop.id, now)]);
@@ -44,12 +48,13 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
         {queue.status === "ok" ? <QueueThermometer initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
         {page.status === "choose" ? (
           <>
-            <CustomerGate>
-              <BookingWizard page={page} />
-            </CustomerGate>
+            <p className="text-muted">
+              Reservando como <strong className="text-foreground">{customer.name}</strong>
+            </p>
+            <BookingWizard page={page} customerName={customer.name} />
             {/* Without JavaScript the steps are pages again (the same rules, one server round trip each). */}
             <noscript>
-              <BookingPicker page={page} />
+              <BookingPicker page={page} customerName={customer.name} />
             </noscript>
             {/* The same bookings the barber sees (times and state only), and the customer's own (Jp, 17/12/2026). */}
             <ClientArea />

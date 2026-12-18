@@ -5,6 +5,7 @@ import { formatLocalDateLong, formatLocalTime, localDateOf } from "@/server/agen
 import { findBookingByToken } from "@/server/booking/customer";
 import { bookableDates, loadBookingContext, loadSlots, type BookingContext } from "@/server/booking/offer";
 import { BOOKING_STATE_LABEL, isBookingState } from "@/server/booking/state-machine";
+import type { Booking } from "@/server/db/schema-agenda";
 import { tenantDb } from "@/server/db/tenant";
 import { isPixReady } from "@/server/payments/connection";
 import type { HostShop } from "@/server/tenant/resolve";
@@ -82,15 +83,26 @@ export type ManagedBooking = {
   awaitingPayment: boolean;
 };
 
+type Names = { barbers: { userId: string; displayName: string }[]; services: { id: string; name: string }[] };
+
+export function loadNames(shop: HostShop): Promise<Names> {
+  const agenda = tenantDb(shop.id).agenda;
+  return Promise.all([agenda.listBarbers(), agenda.listServices()]).then(([barbers, services]) => ({ barbers, services }));
+}
+
 /** The customer's private page (/reserva/<token>): only what the customer needs, nothing about other bookings. */
 export async function loadManagedBooking(shop: HostShop, token: string) {
   const booking = await findBookingByToken(shop.id, token);
   if (!booking || !isBookingState(booking.state)) return null;
-  const agenda = tenantDb(shop.id).agenda;
-  const [barbers, services] = await Promise.all([agenda.listBarbers(), agenda.listServices()]);
-  const view: ManagedBooking = {
-    state: booking.state,
-    stateLabel: BOOKING_STATE_LABEL[booking.state],
+  return { booking, view: toManagedView(booking, await loadNames(shop)) };
+}
+
+/** What the customer sees of one of their bookings (private link or account). */
+export function toManagedView(booking: Booking, { barbers, services }: Names): ManagedBooking {
+  const state = isBookingState(booking.state) ? booking.state : "cancelled";
+  return {
+    state,
+    stateLabel: BOOKING_STATE_LABEL[state],
     when: `${formatLocalDateLong(localDateOf(booking.startsAt))}, às ${formatLocalTime(booking.startsAt)}`,
     barber: barbers.find((b) => b.userId === booking.barberUserId)?.displayName ?? "—",
     service: services.find((s) => s.id === booking.serviceId)?.name ?? "—",
@@ -100,7 +112,6 @@ export async function loadManagedBooking(shop: HostShop, token: string) {
     cancellable: booking.state === "booked" || booking.state === "pending_payment",
     awaitingPayment: booking.state === "pending_payment",
   };
-  return { booking, view };
 }
 
 /** Registered services with price and duration for the home page (Jp, 17/12/2026); empty when booking is off. */

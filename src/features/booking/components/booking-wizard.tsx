@@ -12,7 +12,6 @@ import { ActionForm, useActionForm } from "@/features/auth/components/action-for
 import { createBookingAction } from "../actions";
 import { bookingHref } from "../contracts";
 import type { BarberChoice, BookingPage, SlotChoice } from "../server/public";
-import { useGateCustomer } from "./customer-gate";
 import { Stepper, type StepId } from "./wizard-stepper";
 import { BarberStep, ServiceStep, uniqueServices } from "./wizard-choices";
 
@@ -47,7 +46,7 @@ function requestSlots(cache: Map<string, SlotChoice[]>, inflight: Map<string, Pr
  * day come from GET /api/horarios. The rules stay on the server: the slots are
  * computed there and the booking re-checks the chosen start.
  */
-export function BookingWizard({ page }: { page: Page }) {
+export function BookingWizard({ page, customerName }: { page: Page; customerName: string }) {
   const pre = page.selected;
   const [serviceId, setServiceId] = useState<string | null>(pre?.service.serviceId ?? null);
   const [barber, setBarber] = useState<BarberChoice | null>(pre?.barber ?? null);
@@ -127,6 +126,7 @@ export function BookingWizard({ page }: { page: Page }) {
         />
       ) : null}
       <ConfirmForm
+        customerName={customerName}
         page={page}
         step={step}
         heading={heading}
@@ -152,6 +152,7 @@ export function BookingWizard({ page }: { page: Page }) {
 }
 
 type ConfirmProps = {
+  customerName: string;
   page: Page;
   step: StepId;
   heading: React.RefObject<HTMLHeadingElement | null>;
@@ -166,9 +167,8 @@ type ConfirmProps = {
 };
 
 /** "Data e hora" and "Confirmação" share one form, so the chosen radio is posted with the summary. */
-function ConfirmForm({ page, step, heading, barber, service, date, slots, time, onDate, onTime, onNext }: ConfirmProps) {
+function ConfirmForm({ customerName, page, step, heading, barber, service, date, slots, time, onDate, onTime, onNext }: ConfirmProps) {
   const { state, pending, formProps } = useActionForm(createBookingAction);
-  const customer = useGateCustomer()?.customer ?? null;
   if (!barber || !service || (step !== "horario" && step !== "confirmar")) return null;
   const dayLabel = page.dates.find((d) => d.value === date)?.label ?? date;
   const slotList = slots.status === "ok" ? slots.slots : [];
@@ -178,12 +178,6 @@ function ConfirmForm({ page, step, heading, barber, service, date, slots, time, 
       <input type="hidden" name="barbeiro" value={barber.barberId} />
       <input type="hidden" name="servico" value={service.serviceId} />
       <input type="hidden" name="data" value={date} />
-      {customer ? (
-        <>
-          <input type="hidden" name="nome" value={customer.name} />
-          <input type="hidden" name="telefone" value={customer.phone} />
-        </>
-      ) : null}
 
       <section hidden={step !== "horario"} aria-labelledby="passo-horario" className="flex flex-col gap-5">
         <h2 id="passo-horario" ref={step === "horario" ? heading : undefined} tabIndex={-1} className="text-xl font-semibold outline-none">
@@ -244,7 +238,7 @@ function ConfirmForm({ page, step, heading, barber, service, date, slots, time, 
             <Row label="Serviço" value={service.name} />
             <Row label="Profissional" value={barber.name} />
             <Row label="Data e hora" value={`${dayLabel}, às ${(time ?? slotList[0])?.label ?? ""}`} />
-            {customer ? <Row label="Cliente" value={customer.name} /> : null}
+            <Row label="Cliente" value={customerName} />
             <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3 text-lg font-semibold">
               <dt>Total</dt>
               <dd className="tabular-nums">{service.price}</dd>

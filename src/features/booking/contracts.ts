@@ -46,6 +46,11 @@ export const bookingFormSchema = z.object({
   observacao: z.string().trim().max(300).optional().default(""),
 });
 
+/** Public booking with a customer account (Jp, 17/12/2026): name and phone come from the account, never from the form. */
+export const customerBookingFormSchema = bookingFormSchema.omit({ nome: true, telefone: true });
+
+export const accountCancelSchema = z.object({ reserva: uuid });
+
 export const manageFormSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export const BOOKING_MESSAGES: Record<string, string> = {
