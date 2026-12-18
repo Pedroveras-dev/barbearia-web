@@ -77,19 +77,21 @@ export function ClientArea({ show = "both", emptyMine = false }: { show?: "both"
       {show === "both" ? (
         <section aria-labelledby="fila-hoje" className="flex flex-col gap-4">
           <h2 id="fila-hoje" className="text-title font-semibold">
-            Agenda de hoje
+            Próximos horários
           </h2>
           <div aria-live="polite">
-            {load.status === "loading" ? <p className="text-muted">Carregando a agenda de hoje…</p> : null}
-            {load.status === "error" || (area && !area.line) ? <Notice tone="error">Não foi possível consultar a agenda agora. Tente de novo em instantes.</Notice> : null}
+            {load.status === "loading" ? <p className="text-muted">Carregando os horários…</p> : null}
+            {load.status === "error" || (area && !area.line) ? <Notice tone="error">Não foi possível consultar os horários agora. Tente de novo em instantes.</Notice> : null}
           </div>
           {area?.line ? (
             <>
-              {area.line.rows.length === 0 ? <p className="text-muted">Nenhum horário reservado para o resto de hoje.</p> : null}
+              {area.line.rows.length === 0 ? <p className="text-muted">Nenhum horário reservado nos próximos dias.</p> : null}
               <ol hidden={area.line.rows.length === 0} className="flex flex-col divide-y divide-border rounded-card border border-border">
                 {area.line.rows.map((row, i) => (
                   <li key={`${row.time}-${row.barber}-${i}`} className={`flex min-h-12 items-center justify-between gap-3 px-4 py-2 ${row.mine ? "bg-surface font-semibold" : ""}`}>
-                    <span className="tabular-nums">{row.time}</span>
+                    <span className="tabular-nums first-letter:uppercase">
+                      {row.day}, {row.time}
+                    </span>
                     <span className="flex-1 text-muted">{row.barber}</span>
                     <span>{row.mine ? `Você · ${STATE[row.state]}` : STATE[row.state]}</span>
                   </li>
