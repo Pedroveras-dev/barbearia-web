@@ -9,6 +9,7 @@ import { appendBookingAudit } from "@/server/booking/audit";
 import { findBookingByToken } from "@/server/booking/customer";
 import { getDb } from "@/server/db/client";
 import { shops } from "@/server/db/schema";
+import type { Booking } from "@/server/db/schema-agenda";
 import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
 import type { PaymentAccount } from "@/server/db/schema-payments";
@@ -38,6 +39,11 @@ export async function isPixReady(shopId: ShopId): Promise<boolean> {
 export async function paidDepositCents(shopId: ShopId, token: string): Promise<number | null> {
   const booking = await findBookingByToken(shopId, token);
   if (!booking) return null;
+  return (await depositHeld(shopId, booking))?.netCents ?? null;
+}
+
+/** Same, for a booking already loaded (customer account). */
+export async function paidDepositForBooking(shopId: ShopId, booking: Booking): Promise<number | null> {
   return (await depositHeld(shopId, booking))?.netCents ?? null;
 }
 

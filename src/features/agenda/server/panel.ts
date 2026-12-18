@@ -25,7 +25,13 @@ export type OwnerSetup = {
   timeOff: { id: string; barberId: string; barber: string; from: string; to: string }[];
 };
 
-export type AgendaPanel = { role: "owner" | "barber"; today: string; bookings: DayBooking[]; queues: BarberQueue[]; setup: OwnerSetup | null };
+/** Bookings of the next days (Jp, 17/12/2026: a booking for tomorrow must show in the panel too). */
+export type UpcomingDay = { date: string; label: string; bookings: DayBooking[] };
+export type AgendaPanel = { role: "owner" | "barber"; today: string; bookings: DayBooking[]; upcoming: UpcomingDay[]; queues: BarberQueue[]; setup: OwnerSetup | null };
+
+const UPCOMING_DAYS = 7;
+const ACTIVE_AHEAD = new Set(["booked", "pending_payment", "arrived"]);
+const DAY_LABEL = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", weekday: "long", day: "numeric", month: "long" });
 
 
 /**
@@ -40,17 +46,18 @@ export async function loadAgendaPanel(session: AuthSession, now: Date): Promise<
   const [barbers, services, dayRows, openRows] = await Promise.all([
     db.agenda.listBarbers(),
     db.agenda.listServices(),
-    db.booking.listBetween(zonedInstant(today, 0), zonedInstant(addDays(today, 1), 0)),
+    db.booking.listBetween(zonedInstant(today, 0), zonedInstant(addDays(today, 1 + UPCOMING_DAYS), 0)),
     db.booking.openQueue(owner ? undefined : session.userId),
   ]);
   const barberName = (id: string) => barbers.find((b) => b.userId === id)?.displayName ?? "—";
   const tolerance = (id: string) => barbers.find((b) => b.userId === id)?.toleranceMinutes ?? DEFAULT_TOLERANCE_MINUTES;
   const serviceName = (id: string | null) => services.find((s) => s.id === id)?.name ?? "—";
 
-  const bookings: DayBooking[] = dayRows
+  const all: (DayBooking & { date: string })[] = dayRows
     .filter((r) => owner || r.booking.barberUserId === session.userId)
     .filter((r) => isBookingState(r.booking.state))
     .map(({ booking, customerName, customerPhone }) => ({
+      date: localDateOf(booking.startsAt),
       id: booking.id,
       time: formatLocalTime(booking.startsAt),
       customer: customerName ?? "Cliente anônimo",
@@ -91,7 +98,15 @@ export async function loadAgendaPanel(session: AuthSession, now: Date): Promise<
     return { barberId: b.userId, barber: b.displayName, waitMinutes: waitForNewArrival(wait, now), items };
   });
 
-  return { role: owner ? "owner" : "barber", today, bookings, queues, setup: owner ? await loadOwnerSetup(session, now, barbers, services) : null };
+  const bookings: DayBooking[] = all.filter((b) => b.date === today);
+  const upcoming: UpcomingDay[] = [];
+  for (const b of all.filter((x) => x.date !== today && ACTIVE_AHEAD.has(x.state))) {
+    const day = upcoming.find((d) => d.date === b.date);
+    if (day) day.bookings.push(b);
+    else upcoming.push({ date: b.date, label: DAY_LABEL.format(new Date(`${b.date}T12:00:00-03:00`)), bookings: [b] });
+  }
+
+  return { role: owner ? "owner" : "barber", today, bookings, upcoming, queues, setup: owner ? await loadOwnerSetup(session, now, barbers, services) : null };
 }
 
 async function loadOwnerSetup(session: AuthSession, now: Date, barbers: Awaited<ReturnType<ReturnType<typeof tenantDb>["agenda"]["listBarbers"]>>, services: Awaited<ReturnType<ReturnType<typeof tenantDb>["agenda"]["listServices"]>>): Promise<OwnerSetup> {

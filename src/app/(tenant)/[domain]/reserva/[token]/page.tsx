@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel } from "@/features/booking";
+import { loadManagedBooking, loadRescheduleView, ManageBooking, RememberBooking, ReschedulePanel } from "@/features/booking";
 import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { bookingNoticeMessage, whatsappLink } from "@/lib/whatsapp";
 import { loadCheckout, PixCheckout } from "@/features/payments";
@@ -56,6 +56,7 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
               <Notice tone="error">Não foi possível gerar o Pix agora. O horário continua guardado até o fim do prazo; recarregue a página em instantes.</Notice>
             ) : null}
             {checkout?.kind === "expired" ? <Notice tone="error">O prazo para pagar o sinal terminou e o horário foi liberado.</Notice> : null}
+            <RememberBooking token={token} />
             {flag("remarcada") ? <Notice tone="success">Reserva remarcada. Os dados abaixo já são os do novo horário.</Notice> : null}
             <ManageBooking
               token={token}

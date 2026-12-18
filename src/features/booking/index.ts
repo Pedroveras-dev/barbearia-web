@@ -1,4 +1,7 @@
-export { CustomerGate } from "./components/customer-gate";
+export { ClientArea } from "./components/client-area";
+export { CancelMyBooking } from "./components/cancel-my-booking";
+export { loadClientArea } from "./server/client-area";
+export { RememberBooking } from "./components/remember-booking";
 export { bookingHref, parseBookingSearch, type BookingSearch } from "./contracts";
 export { BookingPicker } from "./components/booking-picker";
 export { BookingWizard } from "./components/booking-wizard";

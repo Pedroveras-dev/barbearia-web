@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
 import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, StaffEntry, ShopInfo } from "@/features/branding";
-import { HomeActions, loadServiceMenu, ServiceMenu } from "@/features/booking";
+import { ClientArea, HomeActions, loadServiceMenu, ServiceMenu } from "@/features/booking";
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
@@ -67,6 +67,9 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
         <Suspense fallback={null}>
           <HomeActions shopId={shop.id} shopName={shop.name} whatsapp={content.whatsapp ?? null} />
         </Suspense>
+
+        {/* Today's agenda and the customer's own bookings on the first screen (Jp, 17/12/2026). */}
+        {menu.length > 0 ? <ClientArea /> : null}
 
         {queue.status === "unavailable" ? <Notice tone="error">Não foi possível consultar a fila agora. Tente de novo em instantes.</Notice> : null}
 

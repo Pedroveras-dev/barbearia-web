@@ -63,7 +63,7 @@ async function Panel({ params, searchParams }: PageProps<"/[domain]/painel">) {
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
         {query.aviso === "encerrado" ? <CutDone /> : null}
-        <DayBoard bookings={panel.bookings} queues={panel.queues} today={panel.today} />
+        <DayBoard bookings={panel.bookings} upcoming={panel.upcoming} queues={panel.queues} today={panel.today} />
         {queue ? <QueuePanel initial={queue} /> : null}
       </main>
     </>

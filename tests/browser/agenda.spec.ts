@@ -20,6 +20,19 @@ async function openAgenda(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
 }
 
+let visitorToken = "";
+const CUSTOMER_PHONE = "(85) 98888-7777";
+const CUSTOMER_PASSWORD = "corte-de-sabado";
+
+/** Customer sign-in (Jp, 17/12/2026: an account is required to book); the account is created in the visitor test. */
+async function customerSignIn(page: Page, returnTo: "/reservar" | "/minhas-reservas"): Promise<void> {
+  await page.goto(shopUrl("a", `/cliente/entrar?volta=${returnTo}`), { waitUntil: "networkidle" });
+  await page.getByLabel("Telefone com DDD").fill(CUSTOMER_PHONE);
+  await page.getByLabel("Senha").fill(CUSTOMER_PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL((url) => url.pathname === returnTo);
+} // the private link of the visitor's booking, for the tests after it
+
 const ALL_DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 
 test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", async ({ page }) => {
@@ -53,13 +66,28 @@ test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", 
 
 test("visitante reserva em /reservar e vê a reserva no link privado", async ({ page }) => {
   await page.goto(shopUrl("a", "/reservar"), { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Reservar horário" })).toBeVisible();
-  // No login: a short sign-up first (name and phone, kept on this device), then the booking (Jp, 17/12/2026).
-  await expect(page.getByRole("heading", { name: "Primeiro, seus dados" })).toBeVisible();
+  // An account is required (Jp, 17/12/2026): booking without one leads to the sign-in, then to "Criar conta".
+  await page.waitForURL(/\/cliente\/entrar\?volta=/);
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar como cliente" })).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByLabel("Seu nome").fill("Cliente de Teste");
-  await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await expectTouchTargets(page, 44);
+  // Next keeps the previous page hidden in the DOM after a client navigation: only the visible form counts.
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await page.waitForURL((url) => url.pathname === "/cliente/criar-conta");
+  const form = page.locator("form").filter({ visible: true });
+  await form.getByLabel("Seu nome").fill("Cliente de Teste");
+  await form.getByLabel("Telefone com DDD").fill(CUSTOMER_PHONE);
+  await form.getByLabel("Crie uma senha").fill("12345678");
+  await form.getByLabel("Repita a senha").fill("12345678");
+  await form.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByText("Essa senha é fácil de adivinhar. Escolha outra.")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await form.getByLabel("Crie uma senha").fill(CUSTOMER_PASSWORD);
+  await form.getByLabel("Repita a senha").fill(CUSTOMER_PASSWORD);
+  await form.getByRole("button", { name: "Criar conta" }).click();
+  await page.waitForURL((url) => url.pathname === "/reservar");
+  await expect(page.getByRole("heading", { level: 1, name: "Reservar horário" })).toBeVisible();
+  await expect(page.getByText("Reservando como")).toContainText("Cliente de Teste");
 
   // Steps on one screen (Jp, 17/12/2026, after Navalha & Co.): only one barber, so "Profissional" is skipped.
   await expect(page.getByText("Etapa 1 de 3")).toBeVisible();
@@ -99,6 +127,37 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   await expect(page.getByText("Corte de teste · R$ 35,00")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelar reserva" })).toBeVisible();
   await expectNoAxeViolations(page);
+  visitorToken = new URL(page.url()).pathname.split("/").pop() ?? "";
+
+  // The account's bookings, on any device, and the booked times of the next days (no names).
+  await page.goto(shopUrl("a", "/minhas-reservas"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1, name: "Minhas reservas" })).toBeVisible();
+  await expect(page.getByText(/Corte de teste com/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancelar reserva" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Próximos horários" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Próximos horários" }).getByText("Cliente de Teste")).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+
+  // The home page shows the same: today's agenda and the customer's bookings.
+  await page.goto(shopUrl("a", "/"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("region", { name: "Minhas reservas" }).getByText(/Corte de teste com/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Próximos horários" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("POST /api/cliente: link de uma barbearia não aparece em outra", async ({ request }) => {
+  expect(visitorToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const own = await request.post(shopUrl("a", "/api/cliente"), { data: { reservas: [visitorToken] } });
+  expect(own.status()).toBe(200);
+  expect(own.headers()["cache-control"]).toContain("no-store");
+  const area = (await own.json()) as { mine: unknown[]; line: { rows: unknown[] } | null };
+  expect(area.mine).toHaveLength(1);
+  expect(JSON.stringify(area.line)).not.toContain("Cliente de Teste");
+  const other = (await (await request.post(shopUrl("b", "/api/cliente"), { data: { reservas: [visitorToken] } })).json()) as { mine: unknown[]; missing: string[] };
+  expect(other.mine).toHaveLength(0);
+  expect(other.missing).toEqual([visitorToken]);
+  expect((await request.post(shopUrl("a", "/api/cliente"), { data: { reservas: "x" } })).status()).toBe(400);
 });
 
 test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", async ({ page }) => {
@@ -106,6 +165,8 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
   // The queue and today's bookings are on the panel's first screen.
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regras da reserva" })).toHaveCount(0);
+  // The visitor's booking is on the barber's panel, today or under "Próximas reservas".
+  await expect(page.getByText("Cliente de Teste").first()).toBeVisible();
   await expectNoAxeViolations(page);
   await expectTouchTargets(page, 56 - 12); // inputs keep 44 px
   const small = await page.evaluate(() =>
@@ -127,11 +188,7 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
 });
 
 test("GET /api/horarios: horários do host; parâmetros inválidos e barbeiro de outra barbearia recusados", async ({ page, request }) => {
-  // The customer saved name and phone in the previous test only in that page's storage: sign up again.
-  await page.goto(shopUrl("a", "/reservar"), { waitUntil: "networkidle" });
-  await page.getByLabel("Seu nome").fill("Cliente de Teste");
-  await page.getByLabel("Telefone com DDD").fill("(85) 98888-7777");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await customerSignIn(page, "/reservar");
   await page.getByRole("button", { name: /Corte de teste/ }).click();
   await expect(page).toHaveURL(/servico=/); // the steps keep the selection in the URL
   const barber = /barbeiro=([0-9a-f-]{36})/.exec(page.url())?.[1];
@@ -148,4 +205,20 @@ test("GET /api/horarios: horários do host; parâmetros inválidos e barbeiro de
   const other = await request.get(shopUrl("b", `/api/horarios?${query}`));
   expect(other.status()).toBe(404);
   expect(await other.text()).not.toContain("slots");
+});
+
+test("cliente entra em outro aparelho, vê e cancela a reserva; sai da conta", async ({ page }) => {
+  // Without a session, "Minhas reservas" asks for the account.
+  await page.goto(shopUrl("a", "/minhas-reservas"), { waitUntil: "networkidle" });
+  await page.waitForURL(/\/cliente\/entrar\?volta=/);
+  await customerSignIn(page, "/minhas-reservas");
+  await expect(page.getByText(/Corte de teste com/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar reserva" }).click();
+  await expect(page.getByText("Reserva cancelada. O horário foi liberado.")).toBeVisible();
+  await expect(page.getByText("Cancelado", { exact: true })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await page.waitForURL(/\/cliente\/entrar\?saiu=1/);
+  await page.goto(shopUrl("a", "/reservar"), { waitUntil: "networkidle" });
+  await page.waitForURL(/\/cliente\/entrar/);
 });

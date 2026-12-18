@@ -24,6 +24,8 @@ export const CONSENT_VERSION = "aviso-reserva-v1";
 export const STAFF_CONSENT_VERSION = "aviso-reserva-equipe-v1";
 
 export type CreateBookingInput = {
+  /** Made by a signed-in customer account (shown in its "Minhas reservas"). */
+  byAccount?: boolean;
   barberId: string;
   serviceId: string;
   date: string;
@@ -102,6 +104,7 @@ export async function createBooking(shopId: ShopId, input: CreateBookingInput, n
       holdExpiresAt: deposit !== null && context.deposit ? addMinutes(now, context.deposit.pixHoldMinutes) : null,
       manageTokenHash: hashManageToken(manageToken),
       note,
+      byAccount: input.byAccount === true && !staff,
       createdAt: now,
     });
     if (!inserted.ok) return { ok: false as const, error: "slot_taken" as const };

@@ -22,6 +22,7 @@ export const metadata: Metadata = buildMetadata({ page: { kind: "private", title
 const TEAM_LINKS = [
   ["/painel/divulgar", "Links para divulgar"],
   ["/painel/seguranca", "Verificação em duas etapas"],
+  ["/painel/clientes", "Senha de cliente esquecida"],
 ] as const;
 
 const NOTICES: Record<string, string> = {

@@ -22,16 +22,16 @@ function Choice({ href, title, text, icon }: { href: string; title: string; text
 
 /**
  * "Cliente ou barbeiro?" (Jp, 17/12/2026): the first choice of the installed
- * app and of the "Entrar" button. The customer goes to the booking (no login);
- * the barber to the sign-in, which skips straight to the panel when signed in.
+ * app and of the "Entrar" button. Each goes to its own sign-in (customer
+ * account since 17/12/2026), which skips straight on when already signed in.
  */
 export function AccessChoice() {
   return (
     <nav aria-label="Como você quer entrar" className="flex flex-col gap-4">
       <Choice
-        href="/reservar"
+        href="/cliente/entrar"
         title="Sou cliente"
-        text="Ver a fila e reservar um horário"
+        text="Entrar ou criar conta para reservar e ver suas reservas"
         icon={
           <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />

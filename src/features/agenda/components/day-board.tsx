@@ -9,7 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { ActionForm, useActionForm } from "@/features/auth/components/action-form";
 
 import { operateAction, walkInAction } from "../actions";
-import type { BarberQueue, DayBooking } from "../server/panel";
+import type { BarberQueue, DayBooking, UpcomingDay } from "../server/panel";
 
 /** One operation = one small form (works without JavaScript); 56 px buttons (guide, barber panel). */
 function Operate({ id, action, label, pendingLabel, variant = "primary", reason, minutes }: { id: string; action: string; label: string; pendingLabel: string; variant?: "primary" | "secondary"; reason?: string; minutes?: number }) {
@@ -162,7 +162,7 @@ function WalkIn() {
   );
 }
 
-export function DayBoard({ bookings, queues, today }: { bookings: DayBooking[]; queues: BarberQueue[]; today: string }) {
+export function DayBoard({ bookings, upcoming, queues, today }: { bookings: DayBooking[]; upcoming: UpcomingDay[]; queues: BarberQueue[]; today: string }) {
   return (
     <div className="flex flex-col gap-10">
       <section aria-labelledby="fila-unificada" className="flex flex-col gap-6">
@@ -182,6 +182,24 @@ export function DayBoard({ bookings, queues, today }: { bookings: DayBooking[]; 
             <BookingCard key={b.id} booking={b} />
           ))}
         </ul>
+      </section>
+      <section aria-labelledby="proximas-reservas" className="flex flex-col gap-4">
+        <h2 id="proximas-reservas" className="text-title font-semibold">
+          Próximas reservas
+        </h2>
+        {upcoming.length === 0 ? <p className="text-muted">Nenhuma reserva nos próximos 7 dias.</p> : null}
+        {upcoming.map((day) => (
+          <div key={day.date} className="flex flex-col gap-3">
+            <h3 className="font-semibold first-letter:uppercase">
+              {day.label} <span className="font-normal text-muted">· {day.bookings.length === 1 ? "1 reserva" : `${day.bookings.length} reservas`}</span>
+            </h3>
+            <ul className="flex flex-col gap-3">
+              {day.bookings.map((b) => (
+                <BookingCard key={b.id} booking={b} />
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
     </div>
   );
