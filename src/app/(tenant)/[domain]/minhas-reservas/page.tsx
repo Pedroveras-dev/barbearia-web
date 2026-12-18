@@ -64,6 +64,8 @@ async function MyBookings({ params, searchParams }: Pick<Props, "params" | "sear
         </ButtonLink>
         <ClientArea show="line" />
         <form method="post" action="/cliente/sair">
+          {/* Vercel sends an empty POST without Content-Length, which the body limit refuses (411). */}
+          <input type="hidden" name="sair" value="1" />
           <Button type="submit" variant="secondary" size="lg">
             Sair da conta
           </Button>
