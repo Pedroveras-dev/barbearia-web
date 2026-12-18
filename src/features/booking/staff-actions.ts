@@ -11,7 +11,7 @@ import { tenantDb } from "@/server/db/tenant";
 import { BOOKING_MESSAGES, bookingFormSchema, mayBookFor, type BookingActionResult } from "./contracts";
 import { shopUrl } from "./server/share-url";
 
-export type StaffBooked = { when: string; link: string; whatsapp: string | null };
+export type StaffBooked = { when: string; link: string; whatsapp: string | null; toCustomer: boolean };
 type Result = BookingActionResult<StaffBooked>;
 const failure = (code: string): Result => ({ ok: false, error: { code, message: BOOKING_MESSAGES[code] ?? BOOKING_MESSAGES.unavailable! } });
 
@@ -27,7 +27,6 @@ export async function staffBookingAction(_prev: Result, formData: FormData): Pro
   const shop = await getRequestShop();
   const raw = Object.fromEntries(formData);
   if (!shop || !(await isSameOriginMutation())) return failure("bad_request");
-  if (raw.consentimento !== "sim") return failure("staff_consent_required");
   const parsed = bookingFormSchema.safeParse(raw);
   if (!parsed.success) return failure(parsed.error.issues.some((i) => i.path[0] === "horario") ? "slot_taken" : "invalid_input");
   const input = parsed.data;
@@ -39,7 +38,7 @@ export async function staffBookingAction(_prev: Result, formData: FormData): Pro
     const now = new Date();
     const result = await createBooking(
       shop.id,
-      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: input.nome, phone: input.telefone, consent: true },
+      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: input.nome, phone: input.telefone || null, note: input.observacao },
       now,
       false,
       { userId: session.userId },
@@ -51,7 +50,7 @@ export async function staffBookingAction(_prev: Result, formData: FormData): Pro
     const when = `${formatLocalDateLong(localDateOf(booking.startsAt))}, às ${formatLocalTime(booking.startsAt)}`;
     const link = (await shopUrl(shop, `/reserva/${manageToken}`)) ?? `/reserva/${manageToken}`;
     const phone = (await tenantDb(shop.id).booking.customerPhone(booking.customerId)) ?? null;
-    return { ok: true, data: { when, link, whatsapp: whatsappLink(phone, staffBookingMessage({ shopName: shop.name, when, service, link })) } };
+    return { ok: true, data: { when, link, toCustomer: phone !== null, whatsapp: whatsappLink(phone, staffBookingMessage({ shopName: shop.name, when, service, link })) } };
   } catch (error) {
     logger.error({ area: "reserva", acao: "criar_pela_equipe", erro: error instanceof Error ? error.name : "desconhecido" }, "falha ao criar reserva pela equipe");
     return failure("unavailable");

@@ -31,7 +31,6 @@ export async function createBookingAction(_prev: Navigate, formData: FormData): 
   const shop = await getRequestShop();
   if (!shop) return failure("bad_request");
   const raw = Object.fromEntries(formData);
-  if (raw.consentimento !== "sim") return failure("consent_required");
   const parsed = bookingFormSchema.safeParse(raw);
   if (!parsed.success) return failure(parsed.error.issues.some((i) => i.path[0] === "horario") ? "slot_taken" : "invalid_input");
   const input = parsed.data;
@@ -39,7 +38,7 @@ export async function createBookingAction(_prev: Navigate, formData: FormData): 
   try {
     const result = await createBooking(
       shop.id,
-      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: input.nome, phone: input.telefone, consent: true },
+      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: input.nome, phone: input.telefone, note: input.observacao },
       new Date(),
       await isPixReady(shop.id),
     );
