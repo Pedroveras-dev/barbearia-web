@@ -29,14 +29,15 @@ describe("customer accounts (Jp, 17/12/2026: phone and password)", () => {
     expect(login.ok).toBe(true);
   });
 
-  it("the account reuses the customer of earlier bookings, and a booking with the account counts on the same customer", async () => {
+  it("the account reuses the customer of earlier bookings without renaming it", async () => {
     const a = await agendaShop("a");
     const booked = await createBooking(a.id, bookingInput(a, "10:00"), NOW, false);
     expect(booked.ok).toBe(true);
-    const created = await registerCustomer(a.id, { name: "Cliente Teste", phone: "85988887777", password: PASSWORD }, NOW);
+    const created = await registerCustomer(a.id, { name: "Outro Nome", phone: "85988887777", password: PASSWORD }, NOW);
     if (!created.ok || !booked.ok) throw new Error("setup");
     const session = await findCustomerSession(a.id, created.data.token, NOW);
     expect(session?.customerId).toBe(booked.data.booking.customerId);
+    expect(session?.name).toBe("Cliente Teste"); // the staff's records keep the name they knew
   });
 
   it("one account per phone per shop; weak passwords and the phone itself are refused", async () => {
@@ -103,21 +104,25 @@ describe("customer accounts (Jp, 17/12/2026: phone and password)", () => {
     expect((await resetCustomerPassword(a.id, { phone: PHONE, code: again.data.code, password: "nova-senha-boa" }, later(16))).ok).toBe(false);
   });
 
-  it("an account sees and cancels only its own bookings made since it exists", async () => {
+  it("an account sees and cancels only the bookings it made itself (phones are not verified)", async () => {
     const a = await agendaShop("a", { maxActivePerPhone: 5 });
     // A booking of this phone made before the account (someone else may have registered the phone).
     const before = await createBooking(a.id, bookingInput(a, "10:00"), NOW, false);
     const ana = await registerCustomer(a.id, { name: "Cliente Teste", phone: "85988887777", password: PASSWORD }, later(1));
     const bia = await registerCustomer(a.id, { name: "Bia", phone: "85911112222", password: PASSWORD }, later(1));
     if (!before.ok || !ana.ok || !bia.ok) throw new Error("setup");
-    const after = await createBooking(a.id, bookingInput(a, "11:00"), later(2), false);
-    if (!after.ok) throw new Error("setup");
+    const after = await createBooking(a.id, { ...bookingInput(a, "11:00"), byAccount: true }, later(2), false);
+    // The staff books for the same phone after the account exists (security review of 17/12: account squatting).
+    const byStaff = await createBooking(a.id, { ...bookingInput(a, "12:00"), byAccount: true }, later(2), false, { userId: a.owner.userId });
+    if (!after.ok || !byStaff.ok) throw new Error("setup");
+    expect(byStaff.data.booking.byAccount).toBe(false);
     const anaSession = (await findCustomerSession(a.id, ana.data.token, later(2)))!;
     const biaSession = (await findCustomerSession(a.id, bia.data.token, later(2)))!;
 
     const listed = await tenantDb(a.id).booking.listForCustomer(anaSession.customerId, anaSession.accountCreatedAt, NOW);
     expect(listed.map((b) => b.id)).toEqual([after.data.booking.id]);
     expect(await findAccountBooking(a.id, anaSession.customerId, anaSession.accountCreatedAt, before.data.booking.id)).toBeNull();
+    expect(await findAccountBooking(a.id, anaSession.customerId, anaSession.accountCreatedAt, byStaff.data.booking.id)).toBeNull();
     expect(await findAccountBooking(a.id, biaSession.customerId, biaSession.accountCreatedAt, after.data.booking.id)).toBeNull();
     const own = await findAccountBooking(a.id, anaSession.customerId, anaSession.accountCreatedAt, after.data.booking.id);
     expect((await cancelOwnBooking(a.id, own, later(3), null)).ok).toBe(true);

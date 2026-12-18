@@ -62,7 +62,7 @@ export function registerCustomer(shopId: ShopId, input: { name: string; phone: s
     const passwordHash = await hashPassword(checked.password);
     const store = tenantDb(shopId).booking;
     return store.transaction(async (tx) => {
-      const customer = await store.upsertCustomerForBooking(tx, { name, phone, consentVersion: ACCOUNT_CONSENT_VERSION, at: now });
+      const customer = await store.ensureCustomerForAccount(tx, { name, phone, consentVersion: ACCOUNT_CONSENT_VERSION, at: now });
       const created = await tx.insert(customerAccounts).values({ customerId: customer.id, shopId, passwordHash, createdAt: now, passwordChangedAt: now }).onConflictDoNothing().returning({ id: customerAccounts.customerId });
       if (created.length === 0) return fail("phone_taken", "Este telefone já tem conta. Entre com a sua senha ou peça um código à barbearia.");
       await appendBookingAudit(tx, { shopId, actor: { type: "customer" }, action: "customer.account_created", targetRef: `cliente:${customer.id}`, at: now });

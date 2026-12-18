@@ -42,7 +42,7 @@ export async function createBookingAction(_prev: Navigate, formData: FormData): 
   try {
     const result = await createBooking(
       shop.id,
-      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: customer.name, phone: customer.phone, note: input.observacao },
+      { barberId: input.barbeiro, serviceId: input.servico, date: input.data, startsAt: input.horario, name: customer.name, phone: customer.phone, note: input.observacao, byAccount: true },
       new Date(),
       await isPixReady(shop.id),
     );

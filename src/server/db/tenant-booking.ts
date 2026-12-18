@@ -10,8 +10,8 @@ import { isUuid, type ShopId } from "./shop-id";
 
 export type BusyRow = { barberUserId: string; startsAt: Date; endsAt: Date };
 type RescheduleFields = "rescheduledFromId" | "creditPaymentId" | "creditCents" | "discountCents";
-export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | "note" | RescheduleFields> &
-  Partial<Pick<Booking, RescheduleFields | "note">>;
+export type NewBooking = Omit<Booking, "id" | "shopId" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "revision" | "updatedAt" | "note" | "byAccount" | RescheduleFields> &
+  Partial<Pick<Booking, RescheduleFields | "note" | "byAccount">>;
 export type BookingInsertResult = { ok: true; booking: Booking } | { ok: false; reason: "slot_taken" };
 export type BookingPatch = Partial<Pick<Booking, "state" | "arrivedAt" | "startedAt" | "finishedAt" | "cancelledAt" | "cancelledBy" | "holdExpiresAt" | "manageTokenHash">>;
 
@@ -105,9 +105,9 @@ export function bookingStore(shopId: ShopId, db: Executor) {
     },
 
     /**
-     * The bookings of a customer account: made since the account exists (an
-     * account made with someone else's phone never shows that person's older
-     * bookings), starting from `from`, soonest first.
+     * The bookings a customer account made itself, starting from `from`,
+     * soonest first. Phones are not verified: a booking the staff made for
+     * this phone, or one made before the account, never shows here.
      */
     listForCustomer(customerId: string, since: Date, from: Date): Promise<Booking[]> {
       if (!isUuid(customerId)) return Promise.resolve([]);
@@ -115,10 +115,21 @@ export function bookingStore(shopId: ShopId, db: Executor) {
         tx
           .select()
           .from(bookings)
-          .where(and(eq(bookings.shopId, shopId), eq(bookings.customerId, customerId), sql`${bookings.createdAt} >= ${since}`, sql`${bookings.startsAt} >= ${from}`))
+          .where(and(eq(bookings.shopId, shopId), eq(bookings.customerId, customerId), eq(bookings.byAccount, true), sql`${bookings.createdAt} >= ${since}`, sql`${bookings.startsAt} >= ${from}`))
           .orderBy(asc(bookings.startsAt))
           .limit(20),
       );
+    },
+
+    /** For a new account: the customer of this phone, created if missing; an existing row (name, consent) is left as it is. */
+    async ensureCustomerForAccount(tx: Executor, values: { name: string; phone: string; consentVersion: string; at: Date }) {
+      await tx
+        .insert(customers)
+        .values({ shopId, name: values.name, phone: values.phone, consentAt: values.at, consentVersion: values.consentVersion, lastActivityAt: values.at, createdAt: values.at })
+        .onConflictDoNothing();
+      const [row] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.shopId, shopId), eq(customers.phone, values.phone)));
+      if (!row) throw new Error("customer insert returned nothing");
+      return row;
     },
 
     /** The customer's private link: only the SHA-256 of the token is stored. */

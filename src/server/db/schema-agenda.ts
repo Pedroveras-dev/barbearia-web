@@ -168,6 +168,8 @@ export const bookings = pgTable(
     revision: integer("revision").notNull().default(0),
     /** Optional note from whoever booked ("descrição opcional", Jp 17/12/2026). Never shown publicly. */
     note: text("note"),
+    /** Made by a signed-in customer account (17/12/2026): only these show in "Minhas reservas" (phones are not verified). */
+    byAccount: boolean("by_account").notNull().default(false),
   },
   (t) => [
     unique("bookings_id_shop_key").on(t.id, t.shopId),

@@ -35,10 +35,10 @@ export async function cancelByCustomer(shopId: ShopId, token: string, now: Date,
   return cancelOwnBooking(shopId, await findBookingByToken(shopId, token), now, paidCents);
 }
 
-/** The signed-in account's booking (Jp, 17/12/2026): only a booking of this customer, made since the account exists. */
+/** The signed-in account's booking (Jp, 17/12/2026): only one this account made itself (phones are not verified). */
 export async function findAccountBooking(shopId: ShopId, customerId: string, accountCreatedAt: Date, bookingId: string): Promise<Booking | null> {
   const booking = await tenantDb(shopId).booking.findById(bookingId);
-  return booking && booking.customerId === customerId && booking.createdAt >= accountCreatedAt ? booking : null;
+  return booking && booking.customerId === customerId && booking.byAccount && booking.createdAt >= accountCreatedAt ? booking : null;
 }
 
 export async function cancelOwnBooking(shopId: ShopId, booking: Booking | null, now: Date, paidCents: number | null): Promise<CancelOutcome> {
