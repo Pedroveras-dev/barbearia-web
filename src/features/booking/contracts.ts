@@ -51,7 +51,7 @@ export const manageFormSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_
 export const BOOKING_MESSAGES: Record<string, string> = {
   invalid_input: "Confira o nome e o telefone com DDD.",
   slot_taken: "Esse horário acabou de ser ocupado ou não está mais disponível. Escolha outro.",
-  limit_reached: "Este telefone já tem o número máximo de reservas ativas nesta barbearia.",
+  limit_reached: "Este telefone já tem o número máximo de reservas ativas nesta barbearia. Para marcar outra, cancele uma delas pelo link da reserva.",
   not_available: "A reserva on-line não está disponível para esse serviço agora.",
   bad_request: "Não foi possível concluir. Recarregue a página e tente de novo.",
   unavailable: "Não foi possível reservar agora. Nada foi salvo; tente de novo.",

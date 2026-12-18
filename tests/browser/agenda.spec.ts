@@ -112,6 +112,12 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   await expect(page.getByText("Cliente de Teste")).toHaveCount(0);
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);
+
+  // The home page shows the same: today's agenda and the customer's bookings.
+  await page.goto(shopUrl("a", "/"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("region", { name: "Minhas reservas" }).getByText(/Corte de teste com/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agenda de hoje" })).toBeVisible();
+  await expectNoAxeViolations(page);
 });
 
 test("POST /api/cliente: link de uma barbearia não aparece em outra", async ({ request }) => {

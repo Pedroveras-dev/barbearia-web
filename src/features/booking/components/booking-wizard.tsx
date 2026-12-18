@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -251,7 +252,21 @@ function ConfirmForm({ page, step, heading, barber, service, date, slots, time, 
           </dl>
           {page.deposit ? <Notice>{`Para garantir o horário, pedimos um sinal de ${page.deposit.percent}% por Pix, pago em até ${page.deposit.holdMinutes} minutos. O sinal é descontado do preço no dia.`}</Notice> : null}
           <TextAreaField label="Observação (opcional)" name="observacao" maxLength={300} hint="Ex.: corte e barba, chego de moto. Só a barbearia vê." />
-          <div aria-live="polite">{state && !state.ok ? <Notice tone="error">{state.error.message}</Notice> : null}</div>
+          <div aria-live="polite">
+            {state && !state.ok ? (
+              <Notice tone="error">
+                {state.error.message}
+                {state.error.code === "limit_reached" ? (
+                  <>
+                    {" "}
+                    <Link href="/minhas-reservas" className="font-semibold underline underline-offset-4">
+                      Ver minhas reservas
+                    </Link>
+                  </>
+                ) : null}
+              </Notice>
+            ) : null}
+          </div>
           <Button type="submit" size="lg" pending={pending} pendingLabel="Reservando…">
             Confirmar reserva
           </Button>

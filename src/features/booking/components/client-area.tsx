@@ -72,7 +72,7 @@ export function ClientArea({ show = "both", emptyMine = false }: { show?: "both"
           </ul>
         </section>
       ) : null}
-      {emptyMine && area && area.mine.length === 0 ? <Notice>Nenhuma reserva feita neste aparelho. As reservas aparecem aqui depois de feitas, ou abrindo o link de confirmação.</Notice> : null}
+      {emptyMine && area && area.mine.length === 0 ? <Notice>Nenhuma reserva guardada neste aparelho. As reservas feitas daqui em diante aparecem aqui sozinhas; uma reserva feita em outro aparelho aparece depois que você abre o link dela.</Notice> : null}
 
       {show === "both" ? (
         <section aria-labelledby="fila-hoje" className="flex flex-col gap-4">
