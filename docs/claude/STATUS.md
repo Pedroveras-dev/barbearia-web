@@ -1,7 +1,7 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 09/12/2026 (America/Fortaleza): correções da auditoria de segurança de 04/12 integradas na `main` pelo PR 14 (Jp, 09/12; `6d69aa8`), com CI verde no PR e na `main`. O PR trouxe também o roteiro de testes de 02/12 (branch `docs/atualizacao-equipe`). A meta de 30/11 passou sem a Fase 1 vendável: falta a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
-Responsável pela próxima atualização: Jp, único desenvolvedor disponível por enquanto (D-J11).
+Atualizado em: 20/12/2026 (America/Fortaleza): registro do que entrou na `main` de 12 a 17/12 (PRs 16 a 24) e dos PRs 25 e 26, ainda abertos. Levantamento por leitura do código, dos PRs e da CI; nenhum teste foi executado localmente nesta atualização. A meta de 30/11 passou sem a Fase 1 vendável: faltam a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
+Responsável pela próxima atualização: Jp. Quem está desenvolvendo no momento: **a confirmar** (ver "Equipe" abaixo).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
 ## Estado confirmado
@@ -10,8 +10,8 @@ Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: 
 - **Continuam ausentes:** `navalha_barber-final.zip`, `PRODUCT.md`, `AGENTS.md` da equipe, `docs/business-rules.md`, `docs/architecture.md`, `docs/roadmap.md`, `docs/design.md`, `docs/design-reference.html`, `docs/planejamento-funcionalidades.md`.
 - `~/Downloads/Barbearia_Web_Claude_Code_30_11_2026.zip` foi conferido: é idêntico, byte a byte, ao pacote documental já commitado (8 arquivos).
 - Fundação local da Fase 1 a partir do scaffold oficial do Next 16.4.6, não do ZIP do guia.
-- Código no GitHub (repositório privado). Jp integrou T01–T06 na `main` pelos PRs 1–4 em 17/11/2026 e a documentação pelo PR 6 em 18/11. O PR 5 foi fechado sem merge. Em 21/11, Jp integrou a base clara, a T07 e a T08 pelos PRs 7–9, e a `main` está em `92dddd0`. **CI com sucesso na `main`** depois do merge (execução 44934014343). Nada foi implantado. Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
-- **Equipe (Jp, 18/11):** Jp é o único desenvolvedor disponível; os outros integrantes estão em outro país. As horas de Jp não foram informadas.
+- Código no GitHub (repositório privado). Jp integrou T01–T06 na `main` pelos PRs 1–4 em 17/11/2026 e a documentação pelo PR 6 em 18/11. O PR 5 foi fechado sem merge. Em 21/11, Jp integrou a base clara, a T07 e a T08 pelos PRs 7–9, e a `main` ficou em `92dddd0`. **CI com sucesso na `main`** depois do merge (execução 44934014343). Até 09/12 nada tinha sido implantado; em dezembro surgiu um site de teste na Vercel com Supabase (D-T55). Fase 0 (servidor, HTTPS, backup, contas de teste): **nada iniciado**.
+- **Equipe (Jp, 18/11):** Jp é o único desenvolvedor disponível; os outros integrantes estão em outro país. As horas de Jp não foram informadas. **Desde 12/12** os PRs vêm da conta `wallace-mht`, com commits assinados "Claude Code" e "OpenCode". Falta Jp confirmar quem é e se a D-J11 ainda vale.
 
 ## Recorte de entrega
 
@@ -25,10 +25,37 @@ Fases 0 a 5 concluídas: **não comprovado**.
 |---|---|---|
 | Capacidade: um desenvolvedor, horas desconhecidas, com tempo de aprendizado | Aberto | Não é possível confirmar 30/11. Sem trabalho em paralelo e sem revisão por pares. Ver `02_PROGRAMADO.md` §2.1 |
 | Design ausente (A01) | Aberto | Telas da Fase 1 com tokens provisórios; layout definitivo depende de fonte ou aprovação de Jp |
-| Infraestrutura/domínio (Fase 0, A07) | Não iniciado | Staging, HTTPS, backup e restore ficam sem prazo até haver acesso. **Bloqueia a publicação**, não o desenvolvimento local |
+| Infraestrutura/domínio (Fase 0, A07) | Não iniciado. O site de teste na Vercel/Supabase não substitui esta fase | Staging, HTTPS, backup e restore ficam sem prazo até haver acesso. **Bloqueia a publicação**, não o desenvolvimento local |
 | Comportamento do Next 16 (rewrite, Vary) | Mitigado localmente | Achado e corrigido por teste HTTP; restrição observada D-T14 (com reprodução) e pendências P-T01/P-T02 para staging |
+| Escopo avançou para as Fases 2 e 3 sem a Fase 0 e sem aceite da Fase 1 | Aberto (20/12) | Mais superfície para testar e revisar antes do piloto |
+| Integração sem revisão: PRs 16 a 24 sem nenhum review | Aberto (20/12) | Pagamento, OAuth e 2FA estão na `main` sem revisão de segurança formal (P-T22) |
 
 ## Trabalho atual
+
+**20/12 — o que entrou de 12 a 17/12 (registro):** `main` em `fcce3b5`, `develop` em `be103f9`, mesmo conteúdo. São 34 commits desde `976c065`, sem contar merges, em PRs abertos pela conta `wallace-mht` e **sem nenhum review**. CI verde na `main` (execução 50200212937).
+
+| PR | Conteúdo | Integração |
+|---|---|---|
+| 16 | Agenda, reservas, fila unificada, RLS nas tabelas novas, Pix do Mercado Pago em sandbox, PWA, Playwright + axe-core na CI | 14/12, `9273f22` |
+| 17 | Termômetro calculado, remarcação, atraso do barbeiro e 2FA do dono; reserva feita pela equipe, "Divulgar", WhatsApp por `wa.me`, edição dos dados da barbearia | 17/12, `936907a` |
+| 19 | Botão Entrar, cadastro do cliente, seletor deslizante, tolerância por profissional, cancelar e finalizar corte, logo de navalha | 17/12, `4196f99` |
+| 21 | Tela "Sou cliente / Sou barbeiro"; logo, dados e fotos saem do menu do painel | 17/12, `fb86e5a` |
+| 23 | Reserva em passos na mesma tela, `GET /api/horarios`, funções da Vercel em `pdx1` | 17/12, `be103f9` |
+| 18, 20, 22, 24 | `develop` → `main` | 17/12, último `fcce3b5` |
+
+- **Verificado por nós (20/12):** histórico, diffs, migrations, estado da CI e leitura de partes sensíveis (reserva, política de pagamento, RLS, 2FA, conta do cliente).
+- **Só relatado nos PRs:** testes locais, medições do site de teste e conferências no navegador.
+- **Abertos, com CI verde e sem conflito com a `main`:**
+  - **PR 26** (`cec1174`): conta do cliente com telefone e senha, obrigatória para reservar; migrations `0016` e `0017`. Inclui os commits do PR 25.
+  - **PR 25** (`cd98d54`): "Minhas reservas", agenda pública de horários e próximas reservas no painel. Fechar se o 26 entrar.
+- **Sem PR:** `feat/opencode-operacao-local` (7 commits de 12/12), instalação no computador da barbearia. Conflita com a `main` em `.env.example`, `package.json`, `platform-paths.ts`, `tests/e2e/global-setup.ts` e `tests/e2e/seo.e2e.test.ts` (P-T21).
+- **Decisões:** D-J18 a D-J28 estão implementadas e atribuídas a Jp, mas **a confirmar** (`DECISOES.md` §2.1). Técnicas: D-T49 a D-T57. Pendências novas: P-T13 a P-T24.
+- **Documentos ainda sem revisão:** `AUTENTICACAO.md` (2FA), `FILA.md` (espera calculada), `MIDIA.md` e `PLATAFORMA.md` (páginas fora do menu), `SEGURANCA.md` (limites na Vercel) e `ROTEIRO_TESTES.md` (agenda, reserva e Pix) descrevem o estado até 09/12.
+- **Para atualizar uma cópia local:** `git switch main`, `git pull`, `npm ci`, `npm run db:up`, `npm run db:migrate` (aplica `0011` a `0015`).
+
+**Próxima tarefa executável:** (1) Jp confirma ou corrige as decisões D-J18 a D-J28; (2) revisar o PR 26 antes do merge, incluindo a P-T16; (3) revisão de segurança dos PRs 16 a 23 (P-T22); (4) atualizar o roteiro de testes com a agenda e a reserva. Dado real de cliente só depois de resolver a P-T13 e a P-T23.
+
+### Histórico até 09/12
 
 `main` em `92dddd0`: PRs 7 (base clara), 8 (T07) e 9 (T08) integrados por Jp em 21/11/2026. O #9 entrou primeiro e já continha os commits dos outros dois, por isso os três aparecem integrados juntos. CI verde nos três PRs (execuções 44933045624, 44933063306 e 44933083235) e na `main` depois do merge (44934014343).
 **19/11:** pedido de T06 recebido de novo. A T06 já estava concluída e integrada (PR 4), então nada foi refeito. Conferido no navegador a 375 px:
@@ -66,7 +93,7 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 - `npm audit`: 0 nas dependências de produção; 5 nas de desenvolvimento, uma delas crítica (P-T12).
 - `npm run check` não foi repetido, porque o código não mudou desde a CI verde da `main`.
 
-**Próxima tarefa executável:** tratar o que os testes da equipe acharem, e a tarefa curta de qualidade pedida pelo plano de testes (D-J16): Playwright + axe-core e `npm audit` + gitleaks na CI. A T12 (staging, backup) depende da Fase 0: domínio, servidor e autorização de custo. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
+**Próxima tarefa na época (09/12), substituída pela de 20/12:** tratar o que os testes da equipe acharem, e a tarefa curta de qualidade pedida pelo plano de testes (D-J16): Playwright + axe-core e `npm audit` + gitleaks na CI. A T12 (staging, backup) depende da Fase 0: domínio, servidor e autorização de custo. A prova no R2 (P-T08) depende de um bucket de teste autorizado.
 
 **29/11 — T11, página da plataforma, dados locais e SEO essencial (bloco 1.6 do guia, parte da página; o deploy é da T12):** branch `feat/t11-plataforma-seo`, a partir da `main` `a89aa5e`. **Integrada na `main` pelo PR 13** (Jp, 29/11; `5ec9f88`), com CI verde no PR e na `main` (execução 46305890379).
 - **Decisões:**
@@ -294,8 +321,12 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | T09 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 11, CI verde) | Contrato, consultas por `tenantDb`, `/cortes`, detalhe, modal, seção na home; 397 + 68 testes; revisor 10/10; navegador a 360 px | Aprovação visual |
 | T10 | Backend/dados + interface | **Implementada localmente**; integrada na `main` (PR 12, CI verde); conferida por Jp no navegador local | Fotos autorizadas, gestão de cortes, logo; 503 + 79 testes; revisão focada e `/security-review`; detalhes em `MIDIA.md` | Prova no R2 (P-T08); staging; aceite |
 | T11 | Interface + metadados | **Implementada localmente**; integrada na `main` (PR 13, CI verde) | Página da plataforma, dados locais, SEO essencial; 637 + 103 testes; Playwright a 360 px | Aceite visual; staging (P-T10) |
-| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida e integrada na `main` (PR 14, CI verde; `SEGURANCA.md`) | Testes da equipe; staging |
+| T13 | Qualidade | Em andamento | Roteiro manual pronto (`ROTEIRO_TESTES.md`); auditoria de Jeiel (04/12) corrigida e integrada na `main` (PR 14, CI verde; `SEGURANCA.md`) | Incluir agenda e reserva no roteiro; testes da equipe; staging |
 | T02, T14 | — | A iniciar | — | Qualidade (plano de testes) e T12 |
+| F2-AGENDA | Agenda, reservas, fila unificada (Fase 2) | **Implementada localmente**; integrada na `main` (PRs 16, 17, 19, 21 e 23; CI verde) | Textos dos PRs; leitura parcial em 20/12 | Confirmar decisões; revisão; testes da equipe |
+| F3-PIX | Pix, sinal, reembolso, remarcação (Fase 3) | **Implementada localmente**; integrada na `main`, só sandbox | Sem prova no provedor | P-T14, P-T20, P-T22, P-T24 |
+| F3-2FA | Verificação em duas etapas do dono (Fase 3) | **Implementada localmente**; integrada na `main` (PR 17) | Textos dos PRs; leitura em 20/12 | P-T15 |
+| F2-CONTA | Conta do cliente | Em andamento: PR 26 aberto | CI verde; não integrado | Revisão; P-T16 |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 
