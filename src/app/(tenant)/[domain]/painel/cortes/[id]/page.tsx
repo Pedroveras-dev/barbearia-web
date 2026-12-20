@@ -28,7 +28,7 @@ async function EditHaircut({ params, searchParams }: PageProps<"/[domain]/painel
 
   return (
     <>
-      <ShopHeader back={{ href: "/painel/cortes", label: "Voltar para os cortes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader panel back={{ href: "/painel/cortes", label: "Voltar para os cortes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">

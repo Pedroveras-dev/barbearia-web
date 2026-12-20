@@ -28,7 +28,7 @@ async function Tolerance({ params, searchParams }: PageProps<"/[domain]/painel/a
 
   return (
     <>
-      <ShopHeader back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader panel back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 py-8 sm:py-12">

@@ -8,7 +8,7 @@ type Tab = { href: string; label: string; icon: TabIcon; match: (path: string) =
 
 const SETTINGS = ["/painel/agenda", "/painel/barbearia", "/painel/cortes", "/painel/divulgar", "/painel/seguranca"];
 const PANEL_TABS: Tab[] = [
-  { href: "/painel", label: "Hoje", icon: "today", match: (p) => p === "/painel" },
+  { href: "/painel", label: "Hoje", icon: "today", match: (p) => p === "/painel" || p.startsWith("/painel/reserva/") },
   { href: "/painel/agenda/nova-reserva", label: "Marcar", icon: "add", match: (p) => p.startsWith("/painel/agenda/nova-reserva") },
   { href: "/", label: "Site", icon: "site", match: () => false },
   { href: "/painel/agenda", label: "Ajustes", icon: "settings", match: (p) => !p.startsWith("/painel/agenda/nova-reserva") && SETTINGS.some((r) => p.startsWith(r)) },
@@ -17,7 +17,7 @@ const PANEL_TABS: Tab[] = [
 const PATHS: Record<TabIcon, string[]> = {
   today: ["M8 2v4", "M16 2v4", "M3 10h18", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"],
   add: ["M12 8v8", "M8 12h8", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"],
-  site: ["M3 11l9-8 9 8", "M5 10v10h14V10", "M10 20v-6h4v6"],
+  site: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M3 12h18", "M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"],
   settings: ["M4 6h10", "M18 6h2", "M4 12h4", "M12 12h8", "M4 18h12", "M20 18h0", "M16 4v4", "M10 10v4", "M18 16v4"],
 };
 

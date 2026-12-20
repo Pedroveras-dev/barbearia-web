@@ -24,15 +24,12 @@ async function Security({ params }: Pick<PageProps<"/[domain]/painel/seguranca">
   const [branding, state] = await Promise.all([getShopBranding(shop), session.role === "owner" ? secondFactorState(session) : Promise.resolve(null)]);
   return (
     <>
-      <ShopHeader back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id} />
+      <ShopHeader panel back={{ href: "/painel/agenda", label: "Voltar para os ajustes" }} name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+        <LogoutButton />
+      </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10">
-        <p>
-        </p>
         <h1 className="text-title font-semibold">Verificação em duas etapas</h1>
         {state ? <SecondFactorManager initial={state} /> : <Notice>Só o dono da barbearia usa esta tela.</Notice>}
-        <div>
-          <LogoutButton />
-        </div>
       </main>
     </>
   );
