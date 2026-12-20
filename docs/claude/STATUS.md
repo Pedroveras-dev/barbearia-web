@@ -32,6 +32,27 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
+**20/12 — auditoria e melhoria de UX/UI:** pedido de Jp. Branch `feat/ux-revisao`, a partir de `docs/registro-dezembro`. **Só local:** sem push e sem PR. Nenhuma migration, regra de negócio ou permissão mudou.
+
+- **Método:** 34 telas capturadas a 360 px como visitante, barbeiro e dono, com dados fictícios em banco local separado; problemas priorizados antes de alterar código.
+- **Corrigido, por impacto:**
+  1. painel e site mostravam esperas diferentes com a agenda em uso (D-T58);
+  2. "Cancelar reserva" cancelava num toque; agora pergunta antes, com "Manter reserva" em foco, e fica depois de "Remarcar";
+  3. `/reservar`: fila numa linha só, para a escolha aparecer antes;
+  4. Ajustes do dono: de 6,1 para 1,5 telas, com índice que diz o que falta configurar (D-T59); preços editados na própria linha;
+  5. painel do barbeiro: "Cheguei" virou "Cliente chegou", e o motivo para desfazer fica recolhido;
+  6. navegação: "Painel" no site para quem tem sessão; nomes iguais na aba e no título; aba marcada na tela de cancelamento; link "Links para divulgar" também para o barbeiro;
+  7. página não encontrada com caminho de volta (D-T60); botão de reserva no detalhe do corte; orientação de senha esquecida; dias de remarcação numa faixa; link da reserva com botão copiar.
+- **Verificação:**
+  - `npm run check` exit 0: lint, tipos, **798** testes de unidade e integração, build e **119** HTTP. Depois dele mudaram só um texto para leitor de tela e um seletor de teste; lint, tipos e build foram repetidos;
+  - `npm run test:browser`: **22** de 22 (um teste novo, de cancelamento pelo teclado);
+  - teste do item 1 escrito antes da correção e visto falhar;
+  - axe sem violações em 19 telas (A e AA), com os blocos recolhidos abertos;
+  - 360 e 1280 px sem rolagem lateral; pausar e retomar com painel e site iguais nos três momentos.
+- **Não verificado:** leitor de tela real, aparelho físico, Pix conectado (sem credenciais), staging. `/security-review` não foi executado (o proxy só ganhou HTML fixo; entra na P-T22).
+- **Capturas antes/depois:** `docs/design-capturas/2026-12-20-ux/`.
+- **Oportunidades que ficaram:** P-T25. **Aceite visual do Matheus:** pendente.
+
 **20/12 — o que entrou de 12 a 17/12 (registro):** `main` em `fcce3b5`, `develop` em `be103f9`, mesmo conteúdo. São 34 commits desde `976c065`, sem contar merges, em PRs abertos pela conta `wallace-mht` e **sem nenhum review**. CI verde na `main` (execução 50200212937).
 
 | PR | Conteúdo | Integração |
@@ -53,7 +74,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 - **Documentos ainda sem revisão:** `AUTENTICACAO.md` (2FA), `FILA.md` (espera calculada), `MIDIA.md` e `PLATAFORMA.md` (páginas fora do menu), `SEGURANCA.md` (limites na Vercel) e `ROTEIRO_TESTES.md` (agenda, reserva e Pix) descrevem o estado até 09/12.
 - **Para atualizar uma cópia local:** `git switch main`, `git pull`, `npm ci`, `npm run db:up`, `npm run db:migrate` (aplica `0011` a `0015`).
 
-**Próxima tarefa executável:** (1) Jp confirma ou corrige as decisões D-J18 a D-J28; (2) revisar o PR 26 antes do merge, incluindo a P-T16; (3) revisão de segurança dos PRs 16 a 23 (P-T22); (4) atualizar o roteiro de testes com a agenda e a reserva. Dado real de cliente só depois de resolver a P-T13 e a P-T23.
+**Próxima tarefa executável:** (0) decidir o envio da `feat/ux-revisao` para revisão; (1) Jp confirma ou corrige as decisões D-J18 a D-J28; (2) revisar o PR 26 antes do merge, incluindo a P-T16; (3) revisão de segurança dos PRs 16 a 23 (P-T22); (4) atualizar o roteiro de testes com a agenda e a reserva. Dado real de cliente só depois de resolver a P-T13 e a P-T23.
 
 ### Histórico até 09/12
 
