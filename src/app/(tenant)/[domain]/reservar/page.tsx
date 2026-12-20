@@ -41,7 +41,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
         {content.demo ? <DemoShopLabel /> : null}
         <h1 className="text-title font-semibold">Reservar horário</h1>
         {/* The customer sees the queue before booking (Jp, 17/12/2026). */}
-        {queue.status === "ok" ? <QueueThermometer initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
+        {queue.status === "ok" ? <QueueThermometer compact initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
         {page.status === "choose" ? (
           <>
             <CustomerGate>
