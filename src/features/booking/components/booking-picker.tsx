@@ -16,7 +16,7 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
   const base = staff ? "/painel/agenda/nova-reserva" : "/reservar";
   if (page.status === "off") {
     return staff ? (
-      <Notice>Para reservar, ligue a agenda: cadastre os profissionais, os serviços e os preços em Agenda.</Notice>
+      <Notice>Para reservar, ligue a agenda: cadastre os profissionais, os serviços e os preços em Ajustes.</Notice>
     ) : (
       <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>
     );
@@ -65,7 +65,7 @@ export function BookingPicker({ page, staff = false }: { page: BookingPage; staf
             <h2 id="passo-dia" className="scroll-mt-4 text-xl font-semibold">
               2. Dia
             </h2>
-            <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
+            <ul className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2">
               {selected.dates.map((d) => (
                 <li key={d.value} className="shrink-0 snap-start">
                   <Link
