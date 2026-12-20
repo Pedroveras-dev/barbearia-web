@@ -5,8 +5,7 @@ import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel } from "@/features/booking";
-import { shopUrl } from "@/features/booking";
+import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel, shopUrl } from "@/features/booking";
 import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { bookingNoticeMessage, whatsappLink } from "@/lib/whatsapp";
 import { loadCheckout, PixCheckout } from "@/features/payments";

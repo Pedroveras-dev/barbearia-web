@@ -51,6 +51,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
   - 360 e 1280 px sem rolagem lateral; pausar e retomar com painel e site iguais nos três momentos.
 - **Não verificado:** leitor de tela real, aparelho físico, Pix conectado (sem credenciais), staging. `/security-review` não foi executado (o proxy só ganhou HTML fixo; entra na P-T22).
 - **Capturas antes/depois:** `docs/design-capturas/2026-12-20-ux/`.
+- **Junção com o PR 26** (simulada com `git merge-tree`): conflito em 2 arquivos, ambos simples: a linha de importação de `reserva/[token]/page.tsx` e trechos de `tests/browser/agenda.spec.ts`. O cancelamento em "Minhas reservas", que só existe no PR 26, continua num toque e deve seguir o mesmo padrão. O conjunto não foi testado.
 - **Oportunidades que ficaram:** P-T25. **Aceite visual do Matheus:** pendente.
 
 **20/12 — o que entrou de 12 a 17/12 (registro):** `main` em `fcce3b5`, `develop` em `be103f9`, mesmo conteúdo. São 34 commits desde `976c065`, sem contar merges, em PRs abertos pela conta `wallace-mht` e **sem nenhum review**. CI verde na `main` (execução 50200212937).
