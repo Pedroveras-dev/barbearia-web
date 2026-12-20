@@ -17,7 +17,7 @@ export function StaffManager({ members, currentUserId }: { members: StaffRow[]; 
   return (
     <section aria-labelledby="equipe" className="flex flex-col gap-4">
       <h2 id="equipe" className="text-title font-semibold">
-        Equipe
+        Quem entra no painel
       </h2>
       <ul className="flex flex-col gap-3">
         {members.map((member) => (

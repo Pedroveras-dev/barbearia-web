@@ -15,20 +15,40 @@ async function signIn(page: Page, username: string, password: string | undefined
   await page.waitForURL(/\/painel/);
 }
 
-async function openAgenda(page: Page): Promise<void> {
-  await page.goto(shopUrl("a", "/painel/agenda"), { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
+/** The settings index (Ajustes), always reached by a person's path: the tab bar. */
+async function openSettings(page: Page): Promise<void> {
+  await page.getByRole("navigation", { name: "Navegação do painel" }).getByRole("link", { name: "Ajustes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ajustes" })).toBeVisible();
 }
+
+/** Opens one section from the index; each section has its own title. */
+async function openSection(page: Page, name: string): Promise<void> {
+  await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+let bookingUrl = "";
 
 const ALL_DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 
 test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", async ({ page }) => {
   await signIn(page, "dono", process.env.BROWSER_OWNER_A_PASSWORD);
-  await openAgenda(page);
+  await openSettings(page);
+  // The index says what is missing for customers to book, and is itself accessible.
+  await expect(page.getByText("Para receber reservas pelo site, falta completar")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+  await expectTouchTargets(page, 44);
+
+  await openSection(page, "Regras da reserva");
   await expect(page.getByText("A reserva on-line está desligada")).toBeVisible();
 
   await page.getByRole("button", { name: "Salvar regras" }).click();
   await expect(page.getByText("Regras da reserva salvas.")).toBeVisible();
+  await expect(page).toHaveURL(/secao=regras/); // saving keeps the person in the same section
+
+  await openSettings(page);
+  await openSection(page, "Profissionais e horários");
 
   await page.locator("summary", { hasText: "barbeiro" }).click();
   const profile = page.locator("details[open]");
@@ -37,13 +57,24 @@ test("dono liga a agenda pelo painel: regras, profissional, serviço e preço", 
   await profile.getByRole("button", { name: "Salvar profissional" }).click();
   await expect(page.getByText("Profissional salvo.")).toBeVisible();
 
+  await openSettings(page);
+  await openSection(page, "Serviços");
   await page.getByLabel("Novo serviço").fill("Corte de teste");
   await page.getByRole("button", { name: "Incluir serviço" }).click();
   await expect(page.getByText("Serviço salvo.")).toBeVisible();
 
-  await page.getByLabel("Preço (R$)").fill("35,00");
+  await openSettings(page);
+  await openSection(page, "Preço e duração");
+  await page.getByLabel("Preço (R$)").fill("30,00");
   await page.getByRole("button", { name: "Salvar preço" }).click();
   await expect(page.getByText("Preço salvo.")).toBeVisible();
+  // An existing price is edited in place, already filled in.
+  await page.locator("summary", { hasText: "Barbeiro A · Corte de teste: R$ 30,00, 30 min" }).click();
+  const offer = page.locator("details[open]");
+  await expect(offer.getByLabel("Preço (R$)")).toHaveValue("30,00");
+  await expect(offer.getByLabel("Duração (minutos)")).toHaveValue("30");
+  await offer.getByLabel("Preço (R$)").fill("35,00");
+  await offer.getByRole("button", { name: "Salvar alteração" }).click();
   await expect(page.getByText("Barbeiro A · Corte de teste: R$ 35,00, 30 min")).toBeVisible();
 
   await expectNoAxeViolations(page);
@@ -98,14 +129,44 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "Sua reserva" })).toBeVisible();
   await expect(page.getByText("Corte de teste · R$ 35,00")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelar reserva" })).toBeVisible();
+  await expect(page.getByLabel("Link desta reserva")).toHaveValue(page.url());
   await expectNoAxeViolations(page);
+  bookingUrl = page.url();
+});
+
+test("cliente só cancela depois de confirmar (pelo teclado)", async ({ page }) => {
+  await page.goto(bookingUrl, { waitUntil: "networkidle" });
+  const cancel = page.getByRole("button", { name: "Cancelar reserva" });
+  await cancel.focus();
+  await page.keyboard.press("Enter");
+  // One tap only asks; the safe answer has the focus.
+  const keep = page.getByRole("button", { name: "Manter reserva" });
+  await expect(keep).toBeFocused();
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+  await page.keyboard.press("Enter");
+  await expect(cancel).toBeFocused();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(cancel).toBeVisible(); // nothing was cancelled
+
+  await cancel.click();
+  await page.getByRole("button", { name: "Sim, cancelar" }).click();
+  await page.waitForURL(/cancelada=1/);
+  await expect(cancel).toHaveCount(0);
 });
 
 test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", async ({ page }) => {
   await signIn(page, "barbeiro", process.env.BROWSER_BARBER_A_PASSWORD);
   // The queue and today's bookings are on the panel's first screen.
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Regras da reserva" })).toHaveCount(0);
+  // The barber's settings: own tolerance and the links to share, none of the owner's sections.
+  await openSettings(page);
+  await expect(page.getByRole("link", { name: /^Tolerância de atraso/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Links para divulgar/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Regras da reserva/ })).toHaveCount(0);
+  await page.goto(shopUrl("a", "/painel/agenda?secao=regras"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: "Salvar regras" })).toHaveCount(0);
+  await page.goto(shopUrl("a", "/painel"), { waitUntil: "networkidle" });
   await expectNoAxeViolations(page);
   await expectTouchTargets(page, 56 - 12); // inputs keep 44 px
   const small = await page.evaluate(() =>
@@ -117,7 +178,7 @@ test("barbeiro conta um atendimento, inicia e finaliza (botões de 56 px)", asyn
 
   await page.getByRole("button", { name: "Contar atendimento" }).click();
   await expect(page.getByText("Atendimento contado na sua fila.")).toBeVisible();
-  await expect(page.getByText("Cliente sem cadastro")).toBeVisible();
+  await expect(page.getByText("Cliente sem cadastro", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Iniciar atendimento" }).first().click();
   await expect(page.getByText(/Em atendimento desde/)).toBeVisible();
   await page.getByRole("button", { name: "Finalizar corte" }).click();
