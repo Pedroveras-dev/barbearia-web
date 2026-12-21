@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { withCalculatedWait } from "@/features/queue/server/public-queue";
 import { publicWaitEstimate, type WaitItem } from "@/server/agenda/wait-estimate";
+import { withCalculatedWait } from "@/server/queue/effective-report";
 
 const NOW = new Date("2026-12-14T12:00:00.000Z");
 const item = (id: string, minutes: number, position: number, startedAt: Date | null = null): WaitItem => ({ id, state: startedAt ? "in_service" : "waiting", durationMinutes: minutes, startedAt, position });

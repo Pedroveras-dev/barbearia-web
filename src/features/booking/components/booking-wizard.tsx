@@ -191,7 +191,7 @@ function ConfirmForm({ page, step, heading, barber, service, date, slots, time, 
         <p className="text-muted">
           {service.name} com {barber.name} · {service.duration} · {service.price}
         </p>
-        <ul aria-label="Dia" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
+        <ul aria-label="Dia" className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2">
           {page.dates.map((d) => (
             <li key={d.value} className="shrink-0 snap-start">
               <button

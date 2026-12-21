@@ -7,17 +7,20 @@ import { addDaysOff, parseDayIntervals, removeDaysOff, saveAgendaSettings, saveB
 import { adjustItem, cancelByShop, finishItem, forgive, markArrived, markNoShow, registerWalkIn, revertArrival, startItem } from "@/server/booking/staff-ops";
 import { processRefunds, refundBookingDeposit } from "@/server/payments/refunds";
 
+import { settingsHref, type SettingsSection } from "./settings-sections";
+
 type Result = ActionResult<{ redirectTo: string }>;
 const text = (form: FormData, key: string) => {
   const value = form.get(key);
   return typeof value === "string" ? value.trim() : "";
 };
 const int = (form: FormData, key: string) => (/^\d{1,6}$/.test(text(form, key)) ? Number(text(form, key)) : Number.NaN);
-const done = (aviso: string): Result => ({ ok: true, data: { redirectTo: `/painel/agenda?aviso=${aviso}` } });
+/** Back to the same settings section, with the notice of what was saved. */
+const done = (section: SettingsSection, aviso: string): Result => ({ ok: true, data: { redirectTo: `${settingsHref(section)}&aviso=${aviso}` } });
 /** The queue and today's bookings live on the panel's first screen (Jp, 17/12). */
 const doneOnPanel = (aviso: string): Result => ({ ok: true, data: { redirectTo: `/painel?aviso=${aviso}` } });
 const invalid = (message: string): Result => ({ ok: false, error: { code: "invalid_input", message } });
-const fromSetup = (result: SetupResult, aviso: string): Result => (result.ok ? done(aviso) : { ok: false, error: result.error });
+const fromSetup = (result: SetupResult, section: SettingsSection, aviso: string): Result => (result.ok ? done(section, aviso) : { ok: false, error: result.error });
 
 const WEEK = [
   ["sun", "dom"],
@@ -41,6 +44,7 @@ export async function saveSettingsAction(_state: Result, form: FormData): Promis
       maxActivePerPhone: int(form, "limite"),
       depositPercent: deposit === "" ? null : int(form, "sinal"),
     }),
+    "regras",
     "configuracao",
   );
 }
@@ -56,6 +60,7 @@ export async function saveBarberAction(_state: Result, form: FormData): Promise<
   }
   return fromSetup(
     await saveBarber(session, { userId: text(form, "usuario"), displayName: text(form, "nome"), bookable: text(form, "reservavel") === "sim", hours, position: int(form, "posicao") || 0 }),
+    "profissionais",
     "profissional",
   );
 }
@@ -66,6 +71,7 @@ export async function saveServiceAction(_state: Result, form: FormData): Promise
   const id = text(form, "id");
   return fromSetup(
     await saveService(session, { id: id || undefined, name: text(form, "nome"), bufferMinutes: int(form, "margem") || 0, active: text(form, "ativo") !== "nao", position: int(form, "posicao") || 0 }),
+    "servicos",
     "servico",
   );
 }
@@ -77,6 +83,7 @@ export async function saveOfferAction(_state: Result, form: FormData): Promise<R
   if (price === null) return invalid("Preço inválido: use, por exemplo, 35,00.");
   return fromSetup(
     await saveOffer(session, { barberUserId: text(form, "barbeiro"), serviceId: text(form, "servico"), priceCents: price, durationMinutes: int(form, "duracao"), active: text(form, "ativo") !== "nao" }),
+    "precos",
     "preco",
   );
 }
@@ -85,13 +92,13 @@ export async function addDaysOffAction(_state: Result, form: FormData): Promise<
   const session = await requireActionSession();
   if ("ok" in session) return session;
   const from = text(form, "de");
-  return fromSetup(await addDaysOff(session, { barberUserId: text(form, "barbeiro"), from, to: text(form, "ate") || from }, new Date()), "folga");
+  return fromSetup(await addDaysOff(session, { barberUserId: text(form, "barbeiro"), from, to: text(form, "ate") || from }, new Date()), "folgas", "folga");
 }
 
 export async function removeDaysOffAction(_state: Result, form: FormData): Promise<Result> {
   const session = await requireActionSession();
   if ("ok" in session) return session;
-  return fromSetup(await removeDaysOff(session, text(form, "id")), "folga-removida");
+  return fromSetup(await removeDaysOff(session, text(form, "id")), "folgas", "folga-removida");
 }
 
 /** Queue and booking operations of the day (owner or barber; a barber acts only on their own items). */

@@ -22,6 +22,8 @@ Fonte recebida: `docs/referencias/guia-desenvolvimento-original.md`. O código, 
 
 **Atualização (Jp, 18/11/2026):** Jp é, por enquanto, o **único desenvolvedor disponível**. Os demais integrantes estão em outro país, sem data de retorno registrada. A carga horária de Jp não foi informada e não deve ser presumida.
 
+**A confirmar (20/12/2026):** de 12 a 17/12, os PRs 16 a 26 foram abertos pela conta `wallace-mht`. Falta Jp dizer quem está desenvolvendo e se a decisão acima ainda vale.
+
 Os responsáveis do cronograma continuam sendo papéis, não pessoas. Enquanto Jp estiver sozinho, ele acumula todos os papéis, sem capacidade paralela.
 
 ## Decisões confirmadas no guia
@@ -55,6 +57,8 @@ As versões exatas não estão no guia: observar o repositório e fixar um conju
 | 3 | OAuth/Pix/sinal, webhooks, política de faltas, remarcação/reembolso, tarefas, conciliação, 2FA | Roadmap preservado, sem compromisso de data |
 | 4 | Planos/feature flags, avaliações, estatísticas/índice de saúde, finanças estimadas e recorrência | Roadmap preservado, sem compromisso de data |
 | 5 | Contratação guiada, domínio próprio, operador/custos, número dedicado, encerramento e operação avançada | Roadmap preservado, sem compromisso de data |
+
+**Atualização (20/12/2026):** partes das Fases 2 e 3 já estão na `main` (agenda, reservas, fila unificada, RLS parcial, Pix só em sandbox, remarcação e 2FA). Isso não conclui essas fases nem a Fase 1. Situação e pendências em `STATUS.md` e `DECISOES.md` §2.1 e §10.
 
 Não colocar botões de recursos futuros aparentando funcionar. Contato manual pode ser proposto para a Fase 1; abrir uma conversa não confirma uma reserva nem equivale à automação oficial de WhatsApp.
 

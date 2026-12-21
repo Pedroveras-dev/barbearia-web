@@ -50,7 +50,7 @@ export async function oauthFinishResponse(shop: HostShop, request: Request): Pro
   if (check.status !== "valid") return new Response(null, { status: 303, headers: { location: "/entrar", ...NO_STORE } });
   const url = new URL(request.url);
   const result = await finishConnection(check.session, { state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", now: new Date() });
-  if (result.ok) return new Response(null, { status: 303, headers: { location: "/painel/agenda?pix=conectado", "referrer-policy": "no-referrer", ...NO_STORE } });
+  if (result.ok) return new Response(null, { status: 303, headers: { location: "/painel/agenda?secao=regras&pix=conectado", "referrer-policy": "no-referrer", ...NO_STORE } });
   const message =
     result.error === "wrong_mode"
       ? "A conta conectada não corresponde ao modo configurado (teste ou produção). Nada foi salvo."

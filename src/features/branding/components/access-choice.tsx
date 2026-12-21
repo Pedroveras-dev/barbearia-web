@@ -39,7 +39,7 @@ export function AccessChoice() {
           </svg>
         }
       />
-      <Choice href="/entrar" title="Sou barbeiro" text="Entrar no painel da barbearia" icon={<RazorMark className="size-10" />} />
+      <Choice href="/entrar" title="Sou barbeiro" text="Entrar no painel: barbeiros e dono" icon={<RazorMark className="size-10" />} />
     </nav>
   );
 }

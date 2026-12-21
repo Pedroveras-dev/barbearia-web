@@ -21,8 +21,9 @@ const MAX_TIMEOUT_MS = 2_147_000_000;
  * honest over time: at `changesAt` the minutes disappear at once and the page
  * asks the server again. Returning to the tab, coming back online or restoring
  * the page also re-checks. Nothing here can renew the shop's report.
+ * `compact` is one line for screens whose task is another (the booking).
  */
-export function QueueThermometer({ initial }: { initial: Snapshot }) {
+export function QueueThermometer({ initial, compact = false }: { initial: Snapshot; compact?: boolean }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [phase, setPhase] = useState<Phase>("live");
   const [nowMs, setNowMs] = useState(() => Date.parse(initial.serverNow));
@@ -119,6 +120,19 @@ export function QueueThermometer({ initial }: { initial: Snapshot }) {
       : "A informação anterior expirou e não foi possível consultar a atualização agora. Tente de novo em instantes.";
   const updated = live && view.updatedAt && view.state !== "closed" ? describeUpdate(view.updatedAt, nowMs) : null;
 
+  if (compact) {
+    return (
+      <div role="status" className={`flex items-center gap-3 rounded-ui border border-l-4 border-border bg-surface px-4 py-3 ${live ? EDGE[view.state] : "border-l-muted"}`}>
+        <QueueStateIcon state={live ? view.state : phase === "checking" ? "checking" : "stale"} />
+        <p>
+          <span className="text-muted">Fila agora: </span>
+          <strong className="font-semibold">{label}</strong>
+          {minutes !== undefined ? ` · cerca de ${minutes} min` : ""}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <section aria-labelledby="fila-agora" className="flex flex-col gap-4">
       <h2 id="fila-agora" className="text-title font-semibold">
@@ -132,13 +146,13 @@ export function QueueThermometer({ initial }: { initial: Snapshot }) {
           {minutes !== undefined ? <p className="text-3xl font-semibold tracking-tight">cerca de {minutes} min</p> : null}
           {updated ? (
             <p className="text-sm text-muted">
-              {view.state === "stale" ? "Última atualização" : "Informado"} {updated}
+              {view.state === "stale" ? "Última atualização" : view.calculated ? "Calculado" : "Informado"} {updated}
             </p>
           ) : null}
         </div>
       </div>
       <p className="max-w-prose text-sm text-muted">
-        Informação atualizada pela própria barbearia. Ela vale por até 2 horas e não diminui sozinha.
+        {view.calculated ? "Estimativa pela fila da barbearia neste momento. Ela pode mudar até você chegar." : "Informação atualizada pela própria barbearia. Ela vale por até 2 horas e não diminui sozinha."}
       </p>
     </section>
   );

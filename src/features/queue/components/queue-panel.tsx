@@ -64,6 +64,7 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
   const [baseRevision, setBaseRevision] = useState(initial.revision);
   const [draft, setDraft] = useState(() => draftOf(initial));
   const [invalid, setInvalid] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [pending, setPending] = useState<Acao | null>(null);
   const [noJsState, formAction] = useActionState<QueueActionResult, FormData>(reportQueueAction, null);
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -73,6 +74,7 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
     if (restored === null) return;
     // Restoring a draft saved before the session ended (sessionStorage, this tab only).
     setDraft(restored); // eslint-disable-line react-hooks/set-state-in-effect
+    setManualOpen(true);
     setFeedback({ tone: "info", text: `Recuperamos o valor que você digitou antes de a sessão terminar (${restored} min). Ele ainda não foi salvo: confira e salve.` });
   }, []);
 
@@ -152,9 +154,43 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
   const view = data.view;
   const saved = data.saved;
   const shown = feedback ?? (noJsState && !noJsState.ok ? { tone: "error" as const, text: noJsState.error.message } : null);
-  const savedLine = !saved
+  // With the agenda working, the site calculates the wait by itself: typing becomes the exception.
+  const automatic = data.calculatedNow && !paused;
+  const savedLine = automatic
+    ? "Calculado pela fila de agora: vale a menor espera entre os profissionais. Muda sozinho a cada atendimento iniciado ou finalizado."
+    : !saved
     ? "Nenhuma informação salva ainda."
     : `Última informação: ${saved.paused ? "pausa" : `${saved.waitMinutes} min`}, salva ${describeUpdate(saved.updatedAt, nowMs)}.`;
+
+  const hint = automatic
+    ? "O site só usa este valor quando nenhum profissional estiver no horário de trabalho. Ele vale por até 2 horas."
+    : paused && data.calculatedNow
+      ? "Atendimento pausado. Ao retomar, o site volta a calcular a espera pela fila. Este valor só aparece quando nenhum profissional estiver no horário de trabalho."
+      : paused
+        ? "Atendimento pausado. Para retomar, informe a espera de agora."
+        : "Quanto tempo quem chega agora deve esperar. O site mostra este valor como foi informado, sem diminuir sozinho, por até 2 horas.";
+  // "Salvar" stays the first submit button of the form: Enter in the field saves, never pauses.
+  const typedWait = (
+    <>
+      <TextField
+        ref={fieldRef}
+        label={paused ? "Espera ao retomar (minutos)" : "Espera estimada agora (minutos)"}
+        name="espera"
+        inputMode="numeric"
+        autoComplete="off"
+        value={draft}
+        onChange={(event) => { setDraft(event.target.value); setInvalid(false); }}
+        aria-invalid={invalid || undefined}
+        hint={hint}
+      />
+      <Button type="submit" name="acao" value="salvar" size="lg" pending={pending === "salvar"} pendingLabel="Salvando…" disabled={pending !== null}>
+        {paused ? "Retomar com esta espera" : "Salvar espera"}
+      </Button>
+      <Button type="submit" name="acao" value="sem-fila" variant="secondary" size="lg" pending={pending === "sem-fila"} pendingLabel="Salvando…" disabled={pending !== null}>
+        Sem fila agora
+      </Button>
+    </>
+  );
 
   return (
     <section aria-labelledby="fila-painel" className="flex flex-col gap-5">
@@ -174,7 +210,7 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
           {STATE_LABEL[view.state]}
           {view.waitMinutes !== undefined ? ` · cerca de ${view.waitMinutes} min` : ""}
         </p>
-        {view.state !== "normal" && view.state !== "full" ? <p className="text-muted">{stateDetail(view)}</p> : null}
+        {view.state !== "normal" && view.state !== "full" && !view.calculated ? <p className="text-muted">{stateDetail(view)}</p> : null}
         <p className="text-sm text-muted">{savedLine}</p>
       </div>
 
@@ -189,30 +225,19 @@ export function QueuePanel({ initial }: { initial: PanelQueueDto }) {
 
       <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="revisao" value={baseRevision} />
-        <TextField
-          ref={fieldRef}
-          label={paused ? "Espera ao retomar (minutos)" : "Espera estimada agora (minutos)"}
-          name="espera"
-          inputMode="numeric"
-          autoComplete="off"
-          value={draft}
-          onChange={(event) => { setDraft(event.target.value); setInvalid(false); }}
-          aria-invalid={invalid || undefined}
-          hint={paused ? "Atendimento pausado. Para retomar, informe a espera de agora." : "Quanto tempo quem chega agora deve esperar. O site mostra este valor como foi informado, sem diminuir sozinho, por até 2 horas."}
-        />
-        <Button type="submit" name="acao" value="salvar" size="lg" pending={pending === "salvar"} pendingLabel="Salvando…" disabled={pending !== null}>
-          {paused ? "Retomar com esta espera" : "Salvar espera"}
-        </Button>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Button type="submit" name="acao" value="sem-fila" variant="secondary" size="lg" pending={pending === "sem-fila"} pendingLabel="Salvando…" disabled={pending !== null}>
-            Sem fila agora
+        {automatic ? (
+          <details open={manualOpen} onToggle={(event) => setManualOpen(event.currentTarget.open)}>
+            <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Informar a espera à mão</summary>
+            <div className="flex flex-col gap-4 pt-2">{typedWait}</div>
+          </details>
+        ) : (
+          typedWait
+        )}
+        {!paused ? (
+          <Button type="submit" name="acao" value="pausar" variant="secondary" size="lg" pending={pending === "pausar"} pendingLabel="Salvando…" disabled={pending !== null}>
+            Pausar atendimento
           </Button>
-          {!paused ? (
-            <Button type="submit" name="acao" value="pausar" variant="secondary" size="lg" pending={pending === "pausar"} pendingLabel="Salvando…" disabled={pending !== null}>
-              Pausar atendimento
-            </Button>
-          ) : null}
-        </div>
+        ) : null}
       </form>
 
       <div aria-live="polite" className="flex flex-col gap-3">

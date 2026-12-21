@@ -50,7 +50,7 @@ async function Panel({ params, searchParams }: PageProps<"/[domain]/painel">) {
 
   return (
     <>
-      <ShopHeader name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
+      <ShopHeader panel name={shop.name} monogram={branding.theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">

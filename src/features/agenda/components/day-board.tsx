@@ -12,7 +12,7 @@ import { operateAction, walkInAction } from "../actions";
 import type { BarberQueue, DayBooking } from "../server/panel";
 
 /** One operation = one small form (works without JavaScript); 56 px buttons (guide, barber panel). */
-function Operate({ id, action, label, pendingLabel, variant = "primary", reason, minutes }: { id: string; action: string; label: string; pendingLabel: string; variant?: "primary" | "secondary"; reason?: string; minutes?: number }) {
+function Operate({ id, action, label, pendingLabel, variant = "primary", reason, minutes, about }: { id: string; action: string; label: string; /** Read after the label by screen readers, when the button repeats in a list. */ about?: string; pendingLabel: string; variant?: "primary" | "secondary"; reason?: string; minutes?: number }) {
   const { state, pending, formProps } = useActionForm(operateAction);
   return (
     <ActionForm formProps={formProps} className="flex flex-col gap-2">
@@ -22,6 +22,7 @@ function Operate({ id, action, label, pendingLabel, variant = "primary", reason,
       {minutes !== undefined ? <TextField label="Minutos do atendimento" name="minutos" type="number" inputMode="numeric" min={5} max={480} defaultValue={minutes} required /> : null}
       <Button type="submit" size="lg" variant={variant} pending={pending} pendingLabel={pendingLabel}>
         {label}
+        {about ? <span className="sr-only">({about})</span> : null}
       </Button>
       <div aria-live="polite">{state && !state.ok ? <Notice tone="error">{state.error.message}</Notice> : null}</div>
     </ActionForm>
@@ -44,16 +45,24 @@ function BookingCard({ booking }: { booking: DayBooking }) {
         {booking.deposit ? ` · sinal ${booking.deposit}` : ""}
       </p>
       {booking.note ? <p className="rounded-ui bg-surface px-3 py-2 text-sm">Observação: {booking.note}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {booking.state === "booked" ? <Operate id={booking.id} action="chegou" label="Cheguei" pendingLabel="Registrando…" /> : null}
-        {booking.state === "arrived" ? <Operate id={booking.id} action="desfazer" label="Desfazer chegada" pendingLabel="Desfazendo…" variant="secondary" reason="Motivo para desfazer" /> : null}
+      <div className="grid grid-cols-[1fr_auto] items-start gap-2 [&>a]:px-4 [&>form>button]:px-2 [&>form>button]:whitespace-nowrap">
+        {booking.state === "booked" ? <Operate id={booking.id} action="chegou" label="Cliente chegou" pendingLabel="Registrando…" about={booking.customer} /> : null}
+        {booking.state === "arrived" ? (
+          <details>
+            <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Desfazer chegada</summary>
+            <div className="pt-3">
+              <Operate id={booking.id} action="desfazer" label="Confirmar" pendingLabel="Desfazendo…" variant="secondary" reason="Motivo para desfazer" />
+            </div>
+          </details>
+        ) : null}
         {booking.state === "booked" || booking.state === "arrived" || booking.state === "pending_payment" ? (
-          <Link href={`/painel/reserva/${booking.id}/cancelar`} className={buttonClasses("secondary", "lg")}>
-            Cancelar corte
+          <Link href={`/painel/reserva/${booking.id}/cancelar`} className={buttonClasses("secondary", "lg", "col-start-2 px-4")}>
+            Cancelar
+            <span className="sr-only"> o corte de {booking.customer}</span>
           </Link>
         ) : null}
         {booking.forgivable ? (
-          <details className="sm:col-span-2">
+          <details className="col-span-2">
             <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Perdoar (devolver o sinal)</summary>
             <div className="pt-3">
               <Operate id={booking.id} action="perdoar" label="Confirmar perdão" pendingLabel="Registrando…" variant="secondary" reason="Motivo do perdão" />
@@ -91,7 +100,7 @@ function QueueCard({ queue }: { queue: BarberQueue }) {
               {item.durationMinutes} min · {item.source === "booking" ? "reserva" : "chegou sem reserva"}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {item.state === "waiting" ? <Operate id={item.id} action="iniciar" label="Iniciar atendimento" pendingLabel="Iniciando…" /> : <Operate id={item.id} action="finalizar" label="Finalizar corte" pendingLabel="Finalizando…" />}
+              {item.state === "waiting" ? <Operate id={item.id} action="iniciar" label="Iniciar atendimento" pendingLabel="Iniciando…" about={item.customer} /> : <Operate id={item.id} action="finalizar" label="Finalizar corte" pendingLabel="Finalizando…" about={item.customer} />}
               <details>
                 <summary className="flex min-h-14 cursor-pointer items-center font-semibold underline underline-offset-4">Ajustar tempo</summary>
                 <div className="pt-3">
@@ -169,7 +178,7 @@ export function DayBoard({ bookings, queues, today }: { bookings: DayBooking[]; 
         <h2 id="fila-unificada" className="text-title font-semibold">
           Fila de agora
         </h2>
-        {queues.length === 0 ? <Notice>Nenhum profissional com agenda ativa. O dono cadastra os profissionais abaixo.</Notice> : queues.map((q) => <QueueCard key={q.barberId} queue={q} />)}
+        {queues.length === 0 ? <Notice>Ainda não há profissionais na agenda. O dono cadastra em Ajustes, na parte de baixo da tela.</Notice> : queues.map((q) => <QueueCard key={q.barberId} queue={q} />)}
       </section>
       <WalkIn />
       <section aria-labelledby="reservas-hoje" className="flex flex-col gap-4">
