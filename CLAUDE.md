@@ -78,6 +78,30 @@ Antes da primeira implementação, leia também `docs/claude/02_PROGRAMADO.md`, 
 ## Equipe, Git e autorizações
 
 - Use branches por tarefa e Conventional Commits. Faça commits locais pequenos e lógicos, apenas dos arquivos próprios revisados; nunca `git add .` indiscriminadamente.
+### Fluxo de branches (gitflow)
+
+| Branch | Papel | Quem escreve |
+|---|---|---|
+| `main` | Estado estável. Só recebe a `develop` por PR, quando Jp decidir | Ninguém direto |
+| `develop` | Integração. Sempre contém a `main` | Ninguém direto; recebe PRs |
+| `feat/<tarefa>` | Funcionalidade nova, criada a partir da `develop` | Agente e equipe |
+| `fix/<problema>` | Correção, criada a partir da `develop` | Agente e equipe |
+| `docs/<assunto>` | Só documentação, criada a partir da `develop` | Agente e equipe |
+| `fix/hotfix-<problema>` | Correção urgente de produção, criada a partir da `main`; volta para a `main` **e** para a `develop` | Só com pedido de Jp. Ainda não há produção |
+
+Os prefixos `feat/` e `fix/` são os mesmos que a CI observa (`.github/workflows/ci.yml`). Não existe `release/*` enquanto não houver produção.
+
+Regras para o agente:
+
+1. Antes de começar: `git fetch`, atualizar a `develop` com `git merge --ff-only origin/develop` e criar a branch com `git switch -c feat/<tarefa> develop`. Uma branch por tarefa.
+2. Commits locais pequenos, em Conventional Commits. O PR da branch tem a `develop` como destino, nunca a `main`.
+3. Push só da própria branch de tarefa, e só quando Jp autorizar. Nunca push direto na `main` nem na `develop`, nunca force-push, nunca reescrever histórico publicado.
+4. O PR para a `develop` só vai para revisão com `npm run check` verde (e `npm run test:browser` quando mexer em tela). Sem revisão humana, registrar isso no PR em vez de omitir.
+5. Quem leva a `develop` para a `main` é Jp, por PR. Depois do merge, a `develop` avança por fast-forward até a `main`, para continuar contendo a `main`.
+6. Migrations: conferir o último número em `drizzle/` e nos PRs abertos antes de gerar uma nova. A sequência tem lacuna (`0008` a `0010`) e os PRs abertos podem ter reservado números. Duas branches com o mesmo número só aparecem na junção.
+7. Antes de integrar, simular a junção com a `develop` (`git merge-tree --write-tree --name-only develop <branch>`) e avisar dos conflitos.
+8. Atualizar `STATUS.md` na própria branch da tarefa, não em branch separada, para o registro entrar junto com o código.
+
 - Não reverta alterações de colegas, não reescreva histórico compartilhado e não faça force-push. Negocie mudanças em contratos compartilhados antes da integração.
 - Trabalho local reversível pode avançar dentro da solicitação. Deploy, custos, mensagens a terceiros, acesso ao servidor e migrations fora do ambiente local precisam de autorização específica, conforme o guia. Reutilize a autorização já concedida no mesmo escopo.
 - Antes de pedir uma autorização externa, deixe a mudança e o procedimento concretos para revisão. Nunca trate a data-alvo como permissão para cobrar, enviar mensagens ou publicar.
