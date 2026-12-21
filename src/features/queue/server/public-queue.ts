@@ -5,6 +5,7 @@ import type { ShopId } from "@/server/db/shop-id";
 import { tenantDb } from "@/server/db/tenant";
 import { cachedQueueData, logPublicReadFailure, publicRead } from "@/server/protection/public-reads";
 import { evaluateQueue, type QueueReport } from "@/server/queue/display-state";
+import { usesCalculatedWait, withCalculatedWait } from "@/server/queue/effective-report";
 import { resolveQueueSettings } from "@/server/queue/opening-hours";
 
 import { toPublicView } from "../format";
@@ -34,17 +35,11 @@ export async function loadPublicQueue(shopId: ShopId, now: Date, reader?: QueueR
     const stored = data.status;
     const manual: QueueReport = isRecord(stored) ? { waitMinutes: stored.waitMinutes, paused: stored.paused, updatedAt: stored.updatedAt } : null;
     const view = evaluateQueue({ settings, report: withCalculatedWait(manual, data.calculated, now), now });
-    return { status: "ok", view: toPublicView(view), serverNow: now.toISOString() };
+    return { status: "ok", view: toPublicView(view, usesCalculatedWait(manual, data.calculated)), serverNow: now.toISOString() };
   } catch (error) {
     logPublicReadFailure("fila", shopId, error);
     return { status: "unavailable" };
   }
-}
-
-/** A valid pause in the panel keeps deciding; otherwise the calculated wait is a report made now. */
-export function withCalculatedWait(manual: QueueReport, calculated: number | null, now: Date): QueueReport {
-  if (calculated === null || manual?.paused === true) return manual;
-  return { waitMinutes: calculated, paused: false, updatedAt: now };
 }
 
 /**

@@ -90,3 +90,11 @@ Reavaliar só quando surgir uma necessidade concreta, não a cada tarefa.
 | frontend-design | Anthropic | **Usada** (subagente de conteúdo) | Composição da página da plataforma na base clara, sem tokens novos |
 | `/security-review` | Anthropic, embutida | **Usada** sobre `a89aa5e..HEAD` | O proxy e a leitura do host mudaram (isolamento). Resultado em `DECISOES.md` §9 |
 | Subagentes nativos | Claude Code | **Usados**: conteúdo/layout e metadados/indexação | Pedido de Jp. Um dono por arquivo de rota; testes de integração do conteúdo no `barbearia_editorial_test`; build e testes HTTP só com o subagente de metadados |
+
+## Avaliação de ferramentas na revisão de UX (20/12/2026)
+
+| Ferramenta | Fonte | Decisão | Motivo |
+|---|---|---|---|
+| `design:design-critique` | Plugin de design já habilitado | **Usada** | Roteiro da análise: primeira impressão, usabilidade, hierarquia, consistência e acessibilidade |
+| Playwright e axe-core | Já no projeto (`devDependencies`) | **Usados** | Capturas dos três perfis e verificação AA das telas fora da suíte |
+| Subagentes | Claude Code | **Não usados** | Não foram pedidos |

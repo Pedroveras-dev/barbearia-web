@@ -32,7 +32,10 @@ export type PanelQueueDto = {
   configured: boolean;
   saved: { waitMinutes: number | null; paused: boolean; updatedAt: string; revision: number } | null;
   revision: number;
+  /** What the site shows now (the same rule as the public thermometer). */
   view: PublicQueueView | null;
+  /** The agenda gives an estimate now: the site uses it instead of the typed wait, unless paused. */
+  calculatedNow: boolean;
   reminderDue: boolean;
   /** When the 60 min reminder becomes due for the saved report (ISO), if any. */
   reminderAt: string | null;

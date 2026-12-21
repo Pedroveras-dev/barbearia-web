@@ -112,6 +112,16 @@ O formulário vai para a validação e a autorização, depois para a gravação
 | Leitura privada | `GET /api/painel/fila` (`src/app/(tenant)/[domain]/api/painel/fila/route.ts`) | Dado salvo, `revision` e lembrete para o dono ou barbeiro da barbearia. Fica **fora** do portão `/painel` do proxy e lê a sessão sem registrar atividade, então a consulta automática não mantém a sessão viva |
 | Leitura pública | `GET /api/fila` e a home | Sem mudança: o termômetro consulta a cada 60 s com a aba visível, e também ao voltar para a aba e ao reconectar. **Uma página pública aberta pode levar até cerca de 60 s** para mostrar a atualização; ao recarregar, aparece na hora |
 
+### Espera calculada pela agenda (D-J18, ajuste de 20/12/2026)
+
+- **Uma regra só para o site e o painel:** `src/server/queue/effective-report.ts`. Pausa salva no painel vence; senão vale a espera calculada pela fila unificada (a menor entre os profissionais que trabalham agora); sem cálculo, vale a espera digitada.
+- **Corrigido em 20/12:** até então o painel mostrava como "No site agora" só o valor digitado. Com a agenda em uso, podia dizer "Fila normal, cerca de 25 min" enquanto o site dizia "Sem fila".
+- Com o cálculo em uso:
+  - o painel recolhe a espera digitada em "Informar a espera à mão" e deixa à vista só "Pausar atendimento";
+  - o lembrete de 60 min não aparece, porque renovar o valor digitado não mudaria o site. Ele volta durante uma pausa.
+- `GET /api/fila` ganhou o campo público `view.calculated` (só quando verdadeiro). Com ele, o termômetro diz "Calculado" e não "Informado pela barbearia".
+- Em `/reservar`, o termômetro aparece numa linha só (`compact`).
+
 ### Regras do painel (D-T29 a D-T32)
 
 - **Só uma gravação explícita, autorizada e persistida renova a informação.** Abrir o painel, digitar, a consulta automática, o lembrete ou dispensar um aviso não renovam nada (testado).

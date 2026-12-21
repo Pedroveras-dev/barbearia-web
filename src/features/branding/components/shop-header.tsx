@@ -20,15 +20,17 @@ type Back = { href: string; label: string };
 /**
  * With `back`, an arrow pointing left opens the header's top-left corner
  * (Jp, 17/12/2026), like an app bar: one row, no extra line above the title.
+ * With `panel`, the shop's name leads to the panel's first screen instead of
+ * the public site, which has its own tab ("Site").
  */
-export async function ShopHeader({ name, monogram, shopId, back, children }: { name: string; monogram: string; shopId?: ShopId; back?: Back; children?: ReactNode }) {
+export async function ShopHeader({ name, monogram, shopId, back, panel = false, children }: { name: string; monogram: string; shopId?: ShopId; back?: Back; panel?: boolean; children?: ReactNode }) {
   const logo = shopId ? await getShopLogo(shopId) : null;
   return (
     <header className="border-b border-border bg-background">
       <BrandLine />
       <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
         {back ? <BackLink href={back.href} label={back.label} /> : null}
-        <Link href="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-ui font-semibold">
+        <Link href={panel ? "/painel" : "/"} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-ui font-semibold">
           {logo ? (
             <Image src={logo.url} alt="" aria-hidden="true" width={logo.width} height={logo.height} unoptimized className="size-11 shrink-0 rounded-card object-contain" />
           ) : (

@@ -24,7 +24,7 @@ export function stateDetail(view: PublicQueueView): string {
       return "Sem espera no momento.";
     case "normal":
     case "full":
-      return "Espera informada pela barbearia:";
+      return view.calculated ? "Espera calculada pela fila de agora:" : "Espera informada pela barbearia:";
   }
 }
 

@@ -16,8 +16,12 @@ export function describeUpdate(updatedAtIso: string, nowMs: number): string {
   return `às ${clock} (${minutes < 1 ? "agora há pouco" : `há ${minutes} min`})`;
 }
 
-/** Picks the public fields explicitly (no spreading), so nothing private can leak by accident. */
-export function toPublicView(view: QueueView): PublicQueueView {
+/**
+ * Picks the public fields explicitly (no spreading), so nothing private can
+ * leak by accident. `calculated` marks a wait that came from the unified queue
+ * instead of a typed report, so the texts never claim the shop informed it.
+ */
+export function toPublicView(view: QueueView, calculated = false): PublicQueueView {
   const changesAt = view.changesAt ? view.changesAt.toISOString() : null;
   switch (view.state) {
     case "closed":
@@ -25,10 +29,11 @@ export function toPublicView(view: QueueView): PublicQueueView {
     case "stale":
       return { state: "stale", reason: view.reason, updatedAt: view.updatedAt ? view.updatedAt.toISOString() : null, changesAt };
     case "paused":
+      return { state: "paused", updatedAt: view.updatedAt.toISOString(), changesAt };
     case "empty":
-      return { state: view.state, updatedAt: view.updatedAt.toISOString(), changesAt };
+      return { state: "empty", updatedAt: view.updatedAt.toISOString(), changesAt, ...(calculated ? { calculated } : {}) };
     case "normal":
     case "full":
-      return { state: view.state, waitMinutes: view.waitMinutes, updatedAt: view.updatedAt.toISOString(), changesAt };
+      return { state: view.state, waitMinutes: view.waitMinutes, updatedAt: view.updatedAt.toISOString(), changesAt, ...(calculated ? { calculated } : {}) };
   }
 }

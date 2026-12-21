@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/ui/notice";
+import { checkRequestSession } from "@/features/auth";
 import { DemoShopLabel, getShopBranding, loadShopInfo, ShopFooter, ShopHeader, StaffEntry, ShopInfo } from "@/features/branding";
 import { HomeActions, loadServiceMenu, ServiceMenu } from "@/features/booking";
 import { CatalogPreviewSection, loadCatalogPreview } from "@/features/haircuts";
@@ -11,6 +12,7 @@ import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { buildMetadata, NOINDEX, shopHost } from "@/server/seo";
+import type { HostShop } from "@/server/tenant/resolve";
 
 export async function generateMetadata({ params }: PageProps<"/[domain]">): Promise<Metadata> {
   const { domain } = await params;
@@ -51,7 +53,9 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
   return (
     <>
       <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
-        <StaffEntry />
+        <Suspense fallback={<StaffEntry />}>
+          <StaffEntryFor shop={shop} />
+        </Suspense>
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-4 py-8 sm:gap-16 sm:py-16">
         <section aria-labelledby="nome-barbearia" className="flex flex-col gap-4">
@@ -90,6 +94,12 @@ async function TenantHome({ params }: Pick<PageProps<"/[domain]">, "params">) {
       <ShopFooter name={shop.name} />
     </>
   );
+}
+
+/** Only the header button depends on the session; a failed check shows the visitor's button, never an error. */
+async function StaffEntryFor({ shop }: { shop: HostShop }) {
+  const signedIn = await checkRequestSession(shop, { touch: false }).then((check) => check.status === "valid", () => false);
+  return <StaffEntry signedIn={signedIn} />;
 }
 
 function pendingNotice(queuePending: boolean, vitrinePending: boolean): string | null {

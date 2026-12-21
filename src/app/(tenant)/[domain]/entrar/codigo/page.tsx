@@ -46,8 +46,6 @@ async function CodePanel({ params }: Pick<PageProps<"/[domain]/entrar/codigo">, 
         </div>
         <p className="max-w-prose text-muted">Senha conferida. Falta o código do aplicativo autenticador do seu celular.</p>
         <LoginCodeForm />
-        <p className="text-sm text-muted">
-        </p>
       </div>
     </div>
   );

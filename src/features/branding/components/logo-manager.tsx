@@ -62,7 +62,7 @@ export function LogoManager({ logo, monogram }: { logo: Logo; monogram: string }
         ) : (
           <Monogram text={monogram} />
         )}
-        <p className="text-muted">{logo ? "Esta logo aparece no cabeçalho do site e do painel." : "Sem logo: o cabeçalho mostra as iniciais da barbearia."}</p>
+        <p className="text-muted">{logo ? "Esta logo aparece no cabeçalho do site e do painel." : "Sem logo: o cabeçalho mostra uma navalha."}</p>
       </div>
       <div aria-live="polite">{shown ? <Notice tone={shown.ok ? "success" : "error"}>{shown.message}</Notice> : null}</div>
       <form ref={uploadForm} action={uploadAction} onSubmit={onUpload} noValidate className="flex flex-col gap-4">
@@ -93,7 +93,7 @@ export function LogoManager({ logo, monogram }: { logo: Logo; monogram: string }
         <details>
           <summary className="min-h-11 cursor-pointer content-center rounded-ui font-medium underline underline-offset-4">Remover a logo</summary>
           <form action={removeAction} onSubmit={onRemove} noValidate className="mt-3 flex flex-col gap-3">
-            <p className="text-muted">O cabeçalho volta a mostrar as iniciais da barbearia.</p>
+            <p className="text-muted">O cabeçalho volta a mostrar a navalha.</p>
             <div>
               <Button type="submit" size="lg" variant="secondary" pending={removing} pendingLabel="Removendo…">
                 Remover logo

@@ -24,7 +24,7 @@ export function ReschedulePanel({ token, view, hasDeposit }: { token: string; vi
 
   return (
     <section aria-labelledby="remarcar" className="flex flex-col gap-4">
-      <h2 id="remarcar" className="text-title font-semibold">
+      <h2 id="remarcar" className="scroll-mt-4 text-title font-semibold">
         {delayed ? "Atendimento atrasado" : "Remarcar"}
       </h2>
       <p className="max-w-prose text-muted">{view.note}</p>
@@ -43,17 +43,17 @@ export function ReschedulePanel({ token, view, hasDeposit }: { token: string; vi
 
       {view.date === null ? (
         <div>
-          <Link href={base} className={buttonClasses("secondary", "lg")}>
+          <Link href={`${base}#remarcar`} className={buttonClasses("secondary", "lg")}>
             {delayed ? "Remarcar com desconto" : "Escolher novo horário"}
           </Link>
         </div>
       ) : (
         <>
-          <ul className="flex flex-wrap gap-2" aria-label="Dia">
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2" aria-label="Dia">
             {view.dates.map((d) => (
-              <li key={d.value}>
+              <li key={d.value} className="shrink-0 snap-start">
                 <Link
-                  href={`${base}&data=${d.value}`}
+                  href={`${base}&data=${d.value}#remarcar`}
                   aria-current={d.value === view.date ? "date" : undefined}
                   className={buttonClasses(d.value === view.date ? "primary" : "secondary", "md", "capitalize")}
                 >
@@ -70,7 +70,7 @@ export function ReschedulePanel({ token, view, hasDeposit }: { token: string; vi
               <input type="hidden" name="data" value={view.date} />
               <input type="hidden" name="atraso" value={delayed ? "sim" : "nao"} />
               <fieldset className="flex flex-col gap-3" aria-describedby={legend}>
-                <legend id={legend} className="font-medium">
+                <legend id={legend} className="pb-3 font-medium">
                   Novo horário
                 </legend>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

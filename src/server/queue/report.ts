@@ -1,5 +1,6 @@
 import "server-only";
 
+import { calculatedWaitNow } from "@/server/agenda/public-wait";
 import { appendAudit } from "@/server/auth/audit";
 import { withStaffLock } from "@/server/auth/staff";
 import { fail, type AuthSession, type Result } from "@/server/auth/types";
@@ -8,6 +9,7 @@ import { tenantDb, type StoredQueueStatus } from "@/server/db/tenant";
 import { invalidateQueueData } from "@/server/protection/public-reads";
 
 import { evaluateQueue, isReminderDue, MAX_WAIT_MINUTES, type QueueView } from "./display-state";
+import { usesCalculatedWait, withCalculatedWait } from "./effective-report";
 import { resolveQueueSettings } from "./opening-hours";
 
 /** What a person may report from the panel. Derived states (normal/full, stale, closed) are never chosen directly. */
@@ -20,6 +22,9 @@ export type PanelQueue = {
   saved: StoredQueueStatus | null;
   revision: number;
   view: QueueView | null;
+  /** The agenda gives an estimate now, and whether the public view uses it (a pause wins, D-J18). */
+  calculatedNow: boolean;
+  calculatedInUse: boolean;
   reminderDue: boolean;
 };
 
@@ -34,9 +39,19 @@ export async function loadPanelQueue(shopId: ShopId, now: Date): Promise<PanelQu
   const queue = tenantDb(shopId).queue;
   const settings = resolveQueueSettings(await queue.getSettings());
   const saved = await queue.getStatus();
-  if (!settings) return { configured: false, saved, revision: saved?.revision ?? 0, view: null, reminderDue: false };
-  const input = { settings, report: saved, now };
-  return { configured: true, saved, revision: saved?.revision ?? 0, view: evaluateQueue(input), reminderDue: isReminderDue(input) };
+  if (!settings) return { configured: false, saved, revision: saved?.revision ?? 0, view: null, calculatedNow: false, calculatedInUse: false, reminderDue: false };
+  // The same rule as the public thermometer: the panel must show what the site shows.
+  const calculated = await calculatedWaitNow(shopId, now);
+  const input = { settings, report: withCalculatedWait(saved, calculated, now), now };
+  return {
+    configured: true,
+    saved,
+    revision: saved?.revision ?? 0,
+    view: evaluateQueue(input),
+    calculatedNow: calculated !== null,
+    calculatedInUse: usesCalculatedWait(saved, calculated),
+    reminderDue: isReminderDue(input),
+  };
 }
 
 /**

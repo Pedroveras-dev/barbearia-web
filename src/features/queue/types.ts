@@ -9,6 +9,8 @@ export type PublicQueueView = {
   waitMinutes?: number;
   /** Instant of the shop's report (ISO, UTC), when known. */
   updatedAt?: string | null;
+  /** Only when true: the wait was calculated from the queue of the moment, not typed by the shop. */
+  calculated?: boolean;
   /** Instant from which this view is no longer guaranteed (ISO, UTC); the page must revalidate. */
   changesAt: string | null;
 };

@@ -18,9 +18,10 @@ export function toPanelDto(panel: PanelQueue, now: Date): PanelQueueDto {
       ? { waitMinutes: saved.waitMinutes, paused: saved.paused, updatedAt: saved.updatedAt.toISOString(), revision: saved.revision }
       : null,
     revision: panel.revision,
-    view: panel.view ? toPublicView(panel.view) : null,
+    view: panel.view ? toPublicView(panel.view, panel.calculatedInUse) : null,
+    calculatedNow: panel.calculatedNow,
     reminderDue: panel.reminderDue,
-    reminderAt: saved ? new Date(saved.updatedAt.getTime() + REMINDER_AFTER_MS).toISOString() : null,
+    reminderAt: saved && !panel.calculatedInUse ? new Date(saved.updatedAt.getTime() + REMINDER_AFTER_MS).toISOString() : null,
     serverNow: now.toISOString(),
   };
 }

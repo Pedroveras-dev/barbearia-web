@@ -50,5 +50,5 @@ export async function removeLogoAction(_prev: Result, formData: FormData): Promi
     return failed("remover", error);
   }
   refresh();
-  return { ok: true, data: { message: "Logo removida. O site volta a mostrar as iniciais da barbearia." } };
+  return { ok: true, data: { message: "Logo removida. O site volta a mostrar a navalha." } };
 }

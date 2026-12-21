@@ -10,7 +10,7 @@ export function BackLink({ href, label, panel = false }: { href: string; label: 
       href={href}
       aria-label={label}
       title={label}
-      className={`inline-flex ${panel ? "size-14" : "size-11"} shrink-0 items-center justify-center self-start rounded-ui border border-muted text-foreground hover:bg-surface`}
+      className={`inline-flex ${panel ? "size-14" : "size-11"} shrink-0 items-center justify-center rounded-ui border border-muted text-foreground hover:bg-surface`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 12H5" />

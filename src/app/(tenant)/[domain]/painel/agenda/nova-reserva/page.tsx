@@ -30,12 +30,12 @@ async function StaffBooking({ params, searchParams }: PageProps<"/[domain]/paine
 
   return (
     <>
-      <ShopHeader back={{ href: "/painel", label: "Voltar para o painel" }} name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+      <ShopHeader panel back={{ href: "/painel", label: "Voltar para o painel" }} name={shop.name} monogram={theme.monogram} shopId={shop.id}>
         <LogoutButton />
       </ShopHeader>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-2">
-          <h1 className="text-title font-semibold">Nova reserva</h1>
+          <h1 className="text-title font-semibold">Marcar horário</h1>
           <p className="max-w-prose text-muted">Para o cliente que pediu por telefone, no balcão ou pelo Instagram. Sem sinal: o pagamento é feito no dia.</p>
         </div>
         <BookingPicker page={page} staff />

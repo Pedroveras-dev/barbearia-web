@@ -35,7 +35,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (decision.action === "platform") {
     if (pathname === "/robots.txt") return robots();
     // P-T07: unknown platform paths get a real 404 instead of an empty 200 page.
-    if (!isPlatformPath(pathname)) return reject(404);
+    if (!isPlatformPath(pathname)) return reject(404, { home: wantsHtml(request) });
     return withVaryHost(NextResponse.next());
   }
 
@@ -46,7 +46,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
 
   // P-T05: same reason for a haircut that is malformed, a draft or of another shop.
   const haircutSlug = /^\/cortes\/([^/]+)$/.exec(pathname)?.[1];
-  if (haircutSlug !== undefined && !(await isPublishedHaircut(shop.id, haircutSlug))) return reject(404);
+  if (haircutSlug !== undefined && !(await isPublishedHaircut(shop.id, haircutSlug))) return reject(404, { home: wantsHtml(request) });
 
   if (isProtectedPath(pathname)) {
     const gate = await gateProtected(request, shop.id);
@@ -150,15 +150,45 @@ function internalUrl(request: NextRequest, pathname: string): URL {
 
 const REJECT_BODY = { 400: "Requisição inválida", 403: "Acesso negado", 404: "Página não encontrada" } as const;
 
-function reject(status: keyof typeof REJECT_BODY): NextResponse {
-  const body = REJECT_BODY[status];
+/**
+ * `home`: the host exists, so a person in a browser gets a small page with a
+ * way back instead of bare text. Constant HTML: nothing from the request or
+ * from a shop is written in it.
+ */
+function reject(status: keyof typeof REJECT_BODY, options: { home?: boolean } = {}): NextResponse {
+  const body = options.home ? notFoundHtml() : REJECT_BODY[status];
   return withVaryHost(
     new NextResponse(body, {
       status,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      headers: { "content-type": `text/${options.home ? "html" : "plain"}; charset=utf-8`, "cache-control": "no-store" },
     }),
   );
 }
+
+const notFoundHtml = () => `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Página não encontrada</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;padding:1rem;box-sizing:border-box;font:1rem/1.5 system-ui,sans-serif;background:#fff;color:#1c1f23}
+main{max-width:32rem}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0 0 1.5rem}
+a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border-radius:.5rem;background:#262a2f;color:#fff;text-decoration:none;font-weight:600}
+a:focus-visible{outline:3px solid #262a2f;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Página não encontrada</h1>
+<p>O endereço acessado não existe ou não está mais disponível.</p>
+<a href="/">Ir para o início</a>
+</main>
+</body>
+</html>`;
+
+const wantsHtml = (request: NextRequest) => request.method === "GET" && (request.headers.get("accept") ?? "").includes("text/html");
 
 function withVaryHost(response: NextResponse): NextResponse {
   response.headers.set("vary", "Host");

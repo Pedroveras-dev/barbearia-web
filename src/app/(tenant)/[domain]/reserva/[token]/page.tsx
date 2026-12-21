@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
-import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel } from "@/features/booking";
+import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel, shopUrl } from "@/features/booking";
 import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
 import { bookingNoticeMessage, whatsappLink } from "@/lib/whatsapp";
 import { loadCheckout, PixCheckout } from "@/features/payments";
@@ -38,6 +38,7 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
   const now = new Date();
   const wanted = typeof search.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.data) ? search.data : null;
   const reschedule = loaded ? await loadRescheduleView(shop, loaded.booking, flag("remarcar"), wanted, now) : null;
+  const link = loaded ? await shopUrl(shop, `/reserva/${token}`) : null;
   const checkout = loaded?.view.awaitingPayment ? await loadCheckout(shop, loaded.booking, now) : null;
 
   return (
@@ -62,8 +63,10 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
               view={loaded.view}
               cancelledNow={cancelled}
               notifyShop={content.whatsapp ? whatsappLink(content.whatsapp, bookingNoticeMessage({ shopName: shop.name, when: loaded.view.when, service: loaded.view.service, barber: loaded.view.barber, customerName: null })) : null}
-            />
-            {reschedule ? <ReschedulePanel token={token} view={reschedule} hasDeposit={loaded.booking.depositCents !== null} /> : null}
+              link={link}
+            >
+              {reschedule ? <ReschedulePanel token={token} view={reschedule} hasDeposit={loaded.booking.depositCents !== null} /> : null}
+            </ManageBooking>
           </>
         )}
       </main>

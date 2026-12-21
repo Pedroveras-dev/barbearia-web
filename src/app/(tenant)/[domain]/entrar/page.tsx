@@ -65,6 +65,7 @@ async function LoginPanel({ params, searchParams }: Pick<PageProps<"/[domain]/en
             Definir senha
           </Link>
         </p>
+        <p className="text-sm text-muted">Esqueceu a senha? O dono gera um código novo para o barbeiro em Ajustes. Se você é o dono, fale com a equipe da plataforma.</p>
       </div>
     </div>
   );
