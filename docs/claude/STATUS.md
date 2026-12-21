@@ -32,7 +32,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 
 ## Trabalho atual
 
-**20/12 — auditoria e melhoria de UX/UI:** pedido de Jp. Branch `feat/ux-revisao`, a partir de `docs/registro-dezembro`. **Enviada e com PR 27 aberto para a `develop`** (Jp autorizou em 21/12); leva junto o registro de dezembro. Ainda sem merge. Nenhuma migration, regra de negócio ou permissão mudou.
+**20/12 — auditoria e melhoria de UX/UI:** pedido de Jp. Branch `feat/ux-revisao`, a partir de `docs/registro-dezembro`. **Integrada na `develop` pelo PR 27** (Jp, 21/12; `27a2376`), com CI verde no PR; levou junto o registro de dezembro. **Ainda não está na `main`.** Nenhuma migration, regra de negócio ou permissão mudou.
 
 - **Método:** 34 telas capturadas a 360 px como visitante, barbeiro e dono, com dados fictícios em banco local separado; problemas priorizados antes de alterar código.
 - **Corrigido, por impacto:**
@@ -75,7 +75,7 @@ Fases 0 a 5 concluídas: **não comprovado**.
 - **Documentos ainda sem revisão:** `AUTENTICACAO.md` (2FA), `FILA.md` (espera calculada), `MIDIA.md` e `PLATAFORMA.md` (páginas fora do menu), `SEGURANCA.md` (limites na Vercel) e `ROTEIRO_TESTES.md` (agenda, reserva e Pix) descrevem o estado até 09/12.
 - **Para atualizar uma cópia local:** `git switch main`, `git pull`, `npm ci`, `npm run db:up`, `npm run db:migrate` (aplica `0011` a `0015`).
 
-**Próxima tarefa executável:** (0) revisar e integrar o PR 27 (revisão de UX); (1) Jp confirma ou corrige as decisões D-J18 a D-J28; (2) revisar o PR 26 antes do merge, incluindo a P-T16; (3) revisão de segurança dos PRs 16 a 23 (P-T22); (4) atualizar o roteiro de testes com a agenda e a reserva. Dado real de cliente só depois de resolver a P-T13 e a P-T23.
+**Próxima tarefa executável:** (0) levar a `develop` para a `main` quando Jp decidir; o PR 26 agora conflita com a `develop` nos 2 arquivos previstos (conferido em 21/12 com `git merge-tree`); (1) Jp confirma ou corrige as decisões D-J18 a D-J28; (2) revisar o PR 26 antes do merge, incluindo a P-T16; (3) revisão de segurança dos PRs 16 a 23 (P-T22); (4) atualizar o roteiro de testes com a agenda e a reserva. Dado real de cliente só depois de resolver a P-T13 e a P-T23.
 
 ### Histórico até 09/12
 
@@ -348,7 +348,8 @@ As branches de tarefa `feat/t01…t06` já foram integradas na `main` e continua
 | F2-AGENDA | Agenda, reservas, fila unificada (Fase 2) | **Implementada localmente**; integrada na `main` (PRs 16, 17, 19, 21 e 23; CI verde) | Textos dos PRs; leitura parcial em 20/12 | Confirmar decisões; revisão; testes da equipe |
 | F3-PIX | Pix, sinal, reembolso, remarcação (Fase 3) | **Implementada localmente**; integrada na `main`, só sandbox | Sem prova no provedor | P-T14, P-T20, P-T22, P-T24 |
 | F3-2FA | Verificação em duas etapas do dono (Fase 3) | **Implementada localmente**; integrada na `main` (PR 17) | Textos dos PRs; leitura em 20/12 | P-T15 |
-| F2-CONTA | Conta do cliente | Em andamento: PR 26 aberto | CI verde; não integrado | Revisão; P-T16 |
+| F2-CONTA | Conta do cliente | Em andamento: PR 26 aberto | CI verde; não integrado; conflita com a `develop` em 2 arquivos desde o PR 27 | Resolver conflito; revisão; P-T16 |
+| UX-REV | Revisão de UX/UI | **Implementada localmente**; integrada na `develop` (PR 27, CI verde) | 798 + 119 testes, 22 no navegador, axe em 19 telas; capturas em `docs/design-capturas/2026-12-20-ux/` | Aceite visual; P-T25; `main` |
 
 Estados permitidos: a iniciar, em andamento, bloqueada, implementada localmente, validada em staging, aceita.
 
