@@ -49,10 +49,10 @@ export function PixCheckout({ qrCode, amountLabel, expiresAt, serverNow }: Props
 
   return (
     <section aria-labelledby="pix-pagar" className="flex flex-col gap-4">
-      <h2 id="pix-pagar" className="text-title font-semibold">
+      <h2 id="pix-pagar" className="text-[1.375rem] leading-7 font-semibold">
         Pague o sinal de {amountLabel} por Pix
       </h2>
-      <p className="max-w-prose">
+      <p className="text-base">
         O horário fica guardado por mais{" "}
         <strong>
           {minutes} min {String(seconds).padStart(2, "0")} s
@@ -62,12 +62,10 @@ export function PixCheckout({ qrCode, amountLabel, expiresAt, serverNow }: Props
       <label htmlFor="pix-code" className="font-medium">
         Código Pix copia e cola
       </label>
-      <textarea id="pix-code" readOnly value={qrCode} rows={4} className="w-full break-all rounded-ui border border-muted bg-background p-3 font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
-      <div>
-        <Button type="button" size="lg" onClick={copy}>
-          Copiar código Pix
-        </Button>
-      </div>
+      <textarea id="pix-code" readOnly value={qrCode} rows={4} className="w-full resize-none break-all rounded-ui border border-muted bg-background p-3 font-mono text-sm leading-5" onFocus={(e) => e.currentTarget.select()} />
+      <Button type="button" size="lg" className="w-full" onClick={copy}>
+        Copiar código Pix
+      </Button>
       <div aria-live="polite">
         {copied === "ok" ? <Notice tone="success">Código copiado. Cole no aplicativo do banco.</Notice> : null}
         {copied === "fail" ? <Notice tone="error">Não foi possível copiar automaticamente. Selecione o código e copie.</Notice> : null}

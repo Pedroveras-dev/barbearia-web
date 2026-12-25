@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { loadManagedBooking, loadRescheduleView, ManageBooking, ReschedulePanel, shopUrl } from "@/features/booking";
-import { getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { addressLine, getShopBranding, ShopFooter, ShopHeader, StaffEntry } from "@/features/branding";
+import { TextBackLink } from "@/components/ui/text-back-link";
 import { bookingNoticeMessage, whatsappLink } from "@/lib/whatsapp";
 import { loadCheckout, PixCheckout } from "@/features/payments";
 import { getCurrentShop } from "@/features/shops";
@@ -43,9 +44,13 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
-        <h1 className="text-title font-semibold">Sua reserva</h1>
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+        <StaffEntry />
+      </ShopHeader>
+      {/* Figma C9–C11: main pt 16, pb 48, gap 32. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-4 pb-12">
+        <TextBackLink href="/" label="Voltar para o início" />
+        <h1 className="font-urbano text-urbano-title font-bold">Sua reserva</h1>
         {!loaded ? (
           <Notice tone="error">Reserva não encontrada. Confira se o endereço foi copiado inteiro.</Notice>
         ) : (
@@ -70,7 +75,7 @@ async function Managed({ params, searchParams }: Pick<Props, "params" | "searchP
           </>
         )}
       </main>
-      <ShopFooter name={shop.name} />
+      <ShopFooter name={shop.name} line={addressLine(content.address)} />
     </>
   );
 }

@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { LoadingFallback } from "@/components/ui/loading-fallback";
 import { Notice } from "@/components/ui/notice";
 import { BookingPicker, BookingWizard, CustomerGate, loadBookingPage, parseBookingSearch } from "@/features/booking";
-import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { addressLine, getShopBranding, ShopFooter, ShopHeader, StaffEntry } from "@/features/branding";
+import { TextBackLink } from "@/components/ui/text-back-link";
 import { loadPublicQueue, QueueThermometer } from "@/features/queue";
 import { getCurrentShop } from "@/features/shops";
 import { buildMetadata } from "@/server/seo";
@@ -36,12 +37,17 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:py-12">
-        {content.demo ? <DemoShopLabel /> : null}
-        <h1 className="text-title font-semibold">Reservar horário</h1>
-        {/* The customer sees the queue before booking (Jp, 17/12/2026). */}
-        {queue.status === "ok" ? <QueueThermometer compact initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+        <StaffEntry />
+      </ShopHeader>
+      {/* Figma C5–C8: main pt 16, pb 48, gap 24; title and the queue in one line ("fila-linha"). */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-4 pb-12">
+        <TextBackLink href="/" label="Voltar para o início" />
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-urbano text-urbano-title font-bold">Reservar horário</h1>
+          {/* The customer sees the queue before booking (Jp, 17/12/2026). */}
+          {queue.status === "ok" ? <QueueThermometer compact initial={{ view: queue.view, serverNow: queue.serverNow }} /> : null}
+        </div>
         {page.status === "choose" ? (
           <>
             <CustomerGate>
@@ -56,7 +62,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
           <Notice>A reserva on-line ainda não está disponível nesta barbearia. Fale com a barbearia pelos contatos da página inicial.</Notice>
         )}
       </main>
-      <ShopFooter name={shop.name} />
+      <ShopFooter name={shop.name} line={addressLine(content.address)} />
     </>
   );
 }
