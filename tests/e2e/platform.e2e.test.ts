@@ -58,13 +58,12 @@ describe("platform page", () => {
 });
 
 describe("shop public info", () => {
-  it("A shows its own demo label, address and hours, never B's", async () => {
+  // Figma rodada 1 (Jp, 25/12/2026): the screens carry no "fictícia" label; see DECISOES D-J18.
+  it("A shows its own address and hours, never B's", async () => {
     const res = await get("/", { host: A });
     expect(res.status).toBe(200);
-    expect(res.body).toContain("Barbearia fictícia — dados de demonstração");
     expect(res.body).toContain("Bairro fictício A, Fortaleza – CE");
     expect(res.body).not.toContain("Bairro fictício B, Fortaleza – CE");
-    expect(res.body).toContain("Endereço e horário"); // no contact for demo shops, so the heading does not promise one
     expect(res.body).toContain("Horário de funcionamento");
     expect(res.body).toContain("Aberto 24 horas");
     expect(res.body).toContain("Feriados podem alterar o horário.");
@@ -77,12 +76,6 @@ describe("shop public info", () => {
     const res = await get("/", { host: B });
     expect(res.body).toContain("Bairro fictício B, Fortaleza – CE");
     expect(res.body).not.toContain("Bairro fictício A, Fortaleza – CE");
-  });
-
-  it("the demo label is also on the catalog and on a haircut page", async () => {
-    for (const path of ["/cortes", "/cortes?categoria=degrade", "/cortes/degrade-navalhado"]) {
-      expect((await get(path, { host: A })).body, path).toContain("Barbearia fictícia — dados de demonstração");
-    }
   });
 
   it("a shop that is not marked as demo and has no info shows neither", async () => {

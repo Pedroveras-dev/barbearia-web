@@ -15,8 +15,8 @@ export function HaircutCatalog({ result, requested }: { result: CatalogResult; r
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <h1 className="text-display font-semibold sm:text-6xl">Cortes</h1>
-        <p className="max-w-prose text-lead text-muted">Veja os cortes que a barbearia faz e filtre por categoria.</p>
+        <h1 className="font-urbano text-urbano-display font-bold tracking-[-0.01em]">Cortes</h1>
+        <p className="text-base text-muted">Veja os cortes que a barbearia faz e filtre por categoria.</p>
       </div>
       {result.status === "unavailable" ? <Unavailable requested={requested} /> : <Loaded result={result} />}
     </div>
@@ -31,7 +31,7 @@ function Loaded({ result }: { result: Extract<CatalogResult, { status: "ok" }> }
       {result.total > 0 && result.categories.length > 0 ? <CategoryFilter categories={result.categories} total={result.total} active={active} /> : null}
       <div className="flex flex-col gap-4">
         {/* Same element in every state, so screen readers announce each change of the list. */}
-        <p role="status" className="font-semibold">
+        <p role="status" className="text-base font-medium">
           {catalogSummary(result)}
         </p>
         {view === "invalid" || view === "no-results" ? (

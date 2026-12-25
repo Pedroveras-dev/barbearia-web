@@ -33,11 +33,9 @@ export function BeforeAfterDialog({ name, before, after }: { name: string; befor
 
   return (
     <>
-      <div>
-        <button ref={opener} type="button" aria-haspopup="dialog" onClick={open} className={buttonClasses("secondary")}>
-          Ver antes e depois
-        </button>
-      </div>
+      <button ref={opener} type="button" aria-haspopup="dialog" onClick={open} data-press="" className={buttonClasses("secondary", "lg", "w-full")}>
+        Ver antes e depois
+      </button>
       <dialog
         ref={dialog}
         aria-labelledby={titleId}

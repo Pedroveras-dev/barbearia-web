@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { PublicPhoto } from "../contracts";
-import { DEMO_ASSET_SIZE, findDemoAsset } from "../demo-assets/registry";
+import { findDemoAsset } from "../demo-assets/registry";
 
 type Variant = "thumb" | "cover" | "pair";
 
@@ -49,5 +49,20 @@ function imageOf(photo: PublicPhoto, variant: Variant): ReactNode {
   }
   const asset = findDemoAsset(photo.asset);
   if (!asset) return null;
-  return <Image src={asset} alt={photo.alt} width={DEMO_ASSET_SIZE.width} height={DEMO_ASSET_SIZE.height} sizes={SIZES[variant]} className={classes} />;
+  return <Image src={asset} alt={photo.alt} width={asset.width} height={asset.height} sizes={SIZES[variant]} className={classes} />;
+}
+
+/**
+ * A photo cropped to its box (Figma: vitrine thumbnails, home strip, detail
+ * cover): the caller sizes the box; the image covers it. Same sources and
+ * rules as HaircutImage, without a caption.
+ */
+export function HaircutPhoto({ photo, sizes, className = "", priority = false }: { photo: PublicPhoto; sizes: string; className?: string; priority?: boolean }) {
+  const classes = `object-cover ${className}`;
+  if (photo.type === "media") {
+    return <Image src={photo.url} alt={photo.alt} width={photo.width} height={photo.height} sizes={sizes} unoptimized className={classes} />;
+  }
+  const asset = findDemoAsset(photo.asset);
+  if (!asset) return null;
+  return <Image src={asset} alt={photo.alt} width={asset.width} height={asset.height} sizes={sizes} priority={priority} className={classes} />;
 }

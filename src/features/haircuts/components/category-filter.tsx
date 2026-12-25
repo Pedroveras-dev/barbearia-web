@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { catalogHref, type PublicCategory } from "../contracts";
 
-const PILL = "inline-flex min-h-11 items-center gap-1.5 rounded-ui border px-4 font-medium";
-const IDLE = `${PILL} border-muted bg-background text-foreground hover:bg-surface`;
+// Figma "chip": 44 px, radius 8, Label 16 Medium; active in the shop's color, inactive on the surface with a secondary-text border.
+const PILL = "inline-flex min-h-11 items-center gap-1 rounded-ui border px-4 text-base font-medium";
+const IDLE = `${PILL} border-muted bg-surface text-foreground`;
 const ACTIVE = `${PILL} border-primary bg-primary text-on-primary`;
 
 /**

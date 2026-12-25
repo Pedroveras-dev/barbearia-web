@@ -85,6 +85,12 @@ describe("public haircut catalog (real PostgreSQL)", () => {
     ]);
   });
 
+  it("categories follow the shop's list order (first haircut's position), not the alphabet (Figma C2)", async () => {
+    await save(a.id, cut("acabamento", { category: "Acabamento", position: 30 }));
+    const result = await loadCatalog(a.id, all);
+    expect(result.status === "ok" && result.categories.map((c) => c.label)).toEqual(["Clássicos", "Degradê", "Acabamento"]);
+  });
+
   it("unknown and invalid selections return no cuts and say why", async () => {
     // Category of B, well formed: unknown in A (never leaks B's cuts).
     expect(await loadCatalog(a.id, { categoria: "barba", problem: null })).toMatchObject({ status: "ok", haircuts: [], problem: "unknown", total: 3 });

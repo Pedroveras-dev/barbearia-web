@@ -78,7 +78,7 @@ export type CatalogResult =
   | {
       status: "ok";
       haircuts: PublicHaircut[];
-      /** Categories with at least one published haircut (for the filter), ordered by label. */
+      /** Categories with at least one published haircut (for the filter), in the order of the shop's list. */
       categories: PublicCategory[];
       /** Total published haircuts of the shop, regardless of the filter. */
       total: number;
