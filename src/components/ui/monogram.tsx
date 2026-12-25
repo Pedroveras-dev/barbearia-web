@@ -1,16 +1,14 @@
-import { RazorMark } from "./razor-mark";
+import Image, { type StaticImageData } from "next/image";
 
 /**
- * The shop's mark when it has no uploaded logo: the stylized razor on the
- * shop's own color (Jp, 17/12/2026; it replaced the initials). `text` stays
- * as the accessible-free hook for callers; the mark is decorative.
+ * The shop's mark when it has no uploaded logo (Figma "monogram"): a 40 px
+ * circle in the shop's color with the initials, or with the demonstration
+ * shop's white symbol. Decorative: the link around it carries the name.
  */
-export function Monogram({ text, size = "md" }: { text: string; size?: "md" | "xl" }) {
-  const box = size === "xl" ? "size-20" : "size-11";
-  const mark = size === "xl" ? "size-14" : "size-8";
+export function Monogram({ text, symbol }: { text: string; symbol?: StaticImageData | null }) {
   return (
-    <span aria-hidden="true" data-monogram={text} className={`inline-flex shrink-0 items-center justify-center rounded-card bg-primary text-on-primary ${box}`}>
-      <RazorMark className={mark} />
+    <span aria-hidden="true" data-monogram={text} className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-on-primary">
+      {symbol ? <Image src={symbol} alt="" width={24.8} height={24.8} className="size-[24.8px]" unoptimized /> : text}
     </span>
   );
 }

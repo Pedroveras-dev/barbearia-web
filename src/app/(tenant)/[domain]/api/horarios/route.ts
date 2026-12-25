@@ -22,7 +22,7 @@ export async function GET(request: Request, context: RouteContext<"/[domain]/api
     const page = await loadBookingPage(shop, search, new Date());
     if (page.status !== "choose" || !page.selected) return error(404, "not_available", "Esse serviço não está disponível para reserva.");
     if (page.selected.date !== search.data) return error(404, "not_available", "Esse dia não está aberto para reserva.");
-    return Response.json({ date: page.selected.date, slots: page.selected.slots }, { headers: NO_STORE });
+    return Response.json({ date: page.selected.date, slots: page.selected.slots, grid: page.selected.grid }, { headers: NO_STORE });
   } catch {
     return error(503, "unavailable", "Não foi possível buscar os horários agora. Tente de novo.");
   }

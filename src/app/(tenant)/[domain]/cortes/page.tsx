@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 
-import { DemoShopLabel, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { addressLine, getShopBranding, ShopFooter, ShopHeader, StaffEntry } from "@/features/branding";
+import { isBookingOpen, ReserveButton } from "@/features/booking";
 import { catalogHref, HaircutCatalog, loadCatalog, parseCatalogSearch } from "@/features/haircuts";
 import { getCurrentShop } from "@/features/shops";
 import type { ShopId } from "@/server/db/shop-id";
@@ -51,12 +52,22 @@ async function Catalog({ params, searchParams }: Pick<Props, "params" | "searchP
 
   return (
     <>
-      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12 sm:py-20">
-        {content.demo ? <DemoShopLabel /> : null}
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+        <StaffEntry />
+      </ShopHeader>
+      {/* Figma C2: main pt 32, pb 48, px 16, gap 32; "Reservar horário" at the end. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 pb-12">
         <HaircutCatalog result={result} requested={requested} />
+        <Suspense fallback={null}>
+          <CatalogBooking shopId={shop.id} />
+        </Suspense>
       </main>
-      <ShopFooter name={shop.name} />
+      <ShopFooter name={shop.name} line={addressLine(content.address)} />
     </>
   );
+}
+
+/** "Reservar horário" below the list, only while the shop takes bookings on-line. */
+async function CatalogBooking({ shopId }: { shopId: ShopId }) {
+  return (await isBookingOpen(shopId)) ? <ReserveButton /> : null;
 }

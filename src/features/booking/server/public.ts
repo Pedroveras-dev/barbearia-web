@@ -1,9 +1,9 @@
 import "server-only";
 
 import { formatBrl } from "@/lib/money";
-import { formatLocalDateLong, formatLocalTime, localDateOf } from "@/server/agenda/time";
+import { formatLocalDateLong, formatLocalTime, localDateOf, weekdayIndex } from "@/server/agenda/time";
 import { findBookingByToken } from "@/server/booking/customer";
-import { bookableDates, loadBookingContext, loadSlots, type BookingContext } from "@/server/booking/offer";
+import { bookableDates, loadBookingContext, loadSlotGrid, type BookingContext } from "@/server/booking/offer";
 import { BOOKING_STATE_LABEL, isBookingState } from "@/server/booking/state-machine";
 import { tenantDb } from "@/server/db/tenant";
 import { isPixReady } from "@/server/payments/connection";
@@ -14,6 +14,8 @@ import type { BookingSearch } from "../contracts";
 export type ServiceChoice = { serviceId: string; name: string; price: string; priceCents: number; duration: string };
 export type BarberChoice = { barberId: string; name: string; services: ServiceChoice[] };
 export type SlotChoice = { value: string; label: string };
+/** A start of the day's grid; taken ones are shown crossed out (Figma C7), with nothing about whose booking it is. */
+export type GridSlot = SlotChoice & { free: boolean };
 export type BookingPage =
   | { status: "off" }
   | {
@@ -22,7 +24,7 @@ export type BookingPage =
       /** Bookable days (up to 14), so the customer can pick a day before any slot is loaded. */
       dates: { value: string; label: string }[];
       deposit: { percent: number; holdMinutes: number } | null;
-      selected: null | { barber: BarberChoice; service: ServiceChoice; date: string; dates: { value: string; label: string }[]; slots: SlotChoice[] };
+      selected: null | { barber: BarberChoice; service: ServiceChoice; date: string; dates: { value: string; label: string }[]; slots: SlotChoice[]; grid: GridSlot[] };
     };
 
 const shortDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", weekday: "short", day: "2-digit", month: "2-digit" });
@@ -47,13 +49,15 @@ export async function loadBookingPage(shop: HostShop, search: BookingSearch, now
   if (barbers.length === 0) return { status: "off" };
   const deposit = context.deposit ? { percent: context.deposit.depositPercent, holdMinutes: context.deposit.pixHoldMinutes } : null;
   const dates = bookableDates(context.config, now);
-  const dateChoices = dates.slice(0, 14).map((d) => ({ value: d, label: shortDate.format(new Date(`${d}T12:00:00-03:00`)) }));
+  // Figma C7: only days the shop works (a closed day would only say "no free time").
+  const open = context.openWeekdays;
+  const dateChoices = dates.filter((d) => !open || open.includes(weekdayIndex(d))).slice(0, 14).map((d) => ({ value: d, label: shortDate.format(new Date(`${d}T12:00:00-03:00`)) }));
   const barber = barbers.find((b) => b.barberId === search.barbeiro);
   const service = barber?.services.find((s) => s.serviceId === search.servico);
   if (!barber || !service) return { status: "choose", barbers, dates: dateChoices, deposit, selected: null };
 
-  const date = search.data && dates.includes(search.data) ? search.data : localDateOf(now);
-  const slots = (await loadSlots(shop.id, context, barber.barberId, service.serviceId, date, now, staff ? 0 : undefined)) ?? [];
+  const date = search.data && dates.includes(search.data) ? search.data : (dateChoices[0]?.value ?? localDateOf(now));
+  const grid = ((await loadSlotGrid(shop.id, context, barber.barberId, service.serviceId, date, now, staff ? 0 : undefined)) ?? []).map((s) => ({ value: s.startsAt.toISOString(), label: formatLocalTime(s.startsAt), free: s.free }));
   return {
     status: "choose",
     barbers,
@@ -64,7 +68,8 @@ export async function loadBookingPage(shop: HostShop, search: BookingSearch, now
       service,
       date,
       dates: dateChoices,
-      slots: slots.map((s) => ({ value: s.toISOString(), label: formatLocalTime(s) })),
+      slots: grid.filter((s) => s.free).map(({ value, label }) => ({ value, label })),
+      grid,
     },
   };
 }

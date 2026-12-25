@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 
-import { findDemoAsset, DEMO_ASSET_SIZE } from "../../demo-assets/registry";
+import { findDemoAsset } from "../../demo-assets/registry";
 import { photoSlotAction } from "../../photo-actions";
 import type { SlotView } from "../../panel-types";
 import { ActionMessage } from "./panel-parts";
@@ -59,7 +59,7 @@ function Preview({ slot }: { slot: SlotView }) {
     if (!asset) return null;
     return (
       <figure className="flex flex-col gap-1.5">
-        <Image src={asset} alt={slot.alt ?? ""} width={DEMO_ASSET_SIZE.width} height={DEMO_ASSET_SIZE.height} className={frame} />
+        <Image src={asset} alt={slot.alt ?? ""} width={asset.width} height={asset.height} className={frame} />
         <figcaption className="text-sm text-muted">Imagem de demonstração</figcaption>
       </figure>
     );

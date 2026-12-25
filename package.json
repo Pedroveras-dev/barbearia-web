@@ -22,6 +22,7 @@
     "test:e2e": "vitest run --project e2e",
     "auth:recover-owner": "tsx --conditions=react-server scripts/recover-owner.ts",
     "shop:branding": "tsx --conditions=react-server scripts/set-shop-branding.ts",
+    "demo:riscado": "tsx --conditions=react-server scripts/seed-demo-riscado.ts",
     "shop:queue-settings": "tsx --conditions=react-server scripts/set-queue-settings.ts",
     "dev:fila": "tsx --conditions=react-server scripts/dev-queue.ts",
     "media:cleanup": "tsx --conditions=react-server scripts/media-cleanup.ts",

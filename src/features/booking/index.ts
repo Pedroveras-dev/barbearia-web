@@ -10,3 +10,6 @@ export { loadRescheduleView, type RescheduleView } from "./server/reschedule-vie
 export { shopUrl } from "./server/share-url";
 export { isBookingOpen } from "./server/booking-open";
 export { HomeActions } from "./components/home-actions";
+export { PriceTable, PriceLine } from "./components/price-table";
+export { loadHomeOffer, type HomeOffer } from "./server/home-offer";
+export { ReserveButton } from "./components/reserve-button";

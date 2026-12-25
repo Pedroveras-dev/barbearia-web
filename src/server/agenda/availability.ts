@@ -31,13 +31,25 @@ export type AvailabilityInput = {
 export const overlaps = (a: TimeRange, b: TimeRange) => a.startsAt < b.endsAt && b.startsAt < a.endsAt;
 
 export function availableStarts(input: AvailabilityInput): Date[] {
+  return dayGrid(input)
+    .filter((slot) => slot.free)
+    .map((slot) => slot.startsAt);
+}
+
+/**
+ * Every start of the day's grid from the lead time on, free or taken (Figma
+ * C7: taken times are shown crossed out). A start is "taken" when it fits the
+ * working hours but overlaps time off or another booking; the grid says only
+ * that, never whose booking it is.
+ */
+export function dayGrid(input: AvailabilityInput): { startsAt: Date; free: boolean }[] {
   const { date, hours, durationMinutes, bufferMinutes, stepMinutes, leadMinutes, now } = input;
   const timeZone = input.timeZone ?? AGENDA_TIME_ZONE;
   if (!(durationMinutes > 0 && bufferMinutes >= 0 && stepMinutes > 0 && leadMinutes >= 0)) return [];
   const earliest = addMinutes(now, leadMinutes);
   const blocked = [...input.timeOff, ...input.busy];
   const day = WEEKDAYS[weekdayIndex(date)] as Weekday;
-  const starts: Date[] = [];
+  const starts: { startsAt: Date; free: boolean }[] = [];
 
   for (const [from, to] of hours[day]) {
     const open = hhmmToMinutes(from);
@@ -46,11 +58,10 @@ export function availableStarts(input: AvailabilityInput): Date[] {
       const startsAt = zonedInstant(date, minute, timeZone);
       if (startsAt < earliest) continue;
       const occupied = { startsAt, endsAt: addMinutes(startsAt, durationMinutes + bufferMinutes) };
-      if (blocked.some((range) => overlaps(occupied, range))) continue;
-      starts.push(startsAt);
+      starts.push({ startsAt, free: !blocked.some((range) => overlaps(occupied, range)) });
     }
   }
-  return starts.sort((a, b) => a.getTime() - b.getTime());
+  return starts.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
 /**

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { contrastRatio } from "./contrast";
+import { signColor } from "./sign-color";
 
 /**
  * Per-shop visual identity (pure). Configuration is data, never CSS: only
@@ -108,6 +109,8 @@ export function themeCssVariables(theme: ResolvedTheme): Record<string, string> 
     "--bw-focus": c.focus,
     "--bw-radius": radius,
     "--bw-radius-lg": radiusLarge,
+    // Dark color of the live sign, derived from the shop's color (Figma "bw/sign").
+    "--bw-sign": signColor(c.primary),
   };
 }
 

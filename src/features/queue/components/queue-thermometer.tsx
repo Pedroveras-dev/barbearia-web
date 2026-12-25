@@ -1,115 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-
-import { hasPassed, estimatedServerNow, type TimeAnchor } from "../deadline";
 import { describeUpdate } from "../format";
-import type { PublicQueue, PublicQueueView } from "../types";
 import { STATE_EDGE as EDGE, STATE_LABEL as LABEL, stateDetail as detailOf } from "./queue-labels";
 import { QueueStateIcon } from "./queue-state-icon";
-
-type Snapshot = { view: PublicQueueView; serverNow: string };
-/** live: server view still valid · checking: it may have expired, asking the server · failed: expired and the server could not answer. */
-type Phase = "live" | "checking" | "failed";
-
-const CHECK_EVERY_MS = 15_000;
-const POLL_EVERY_MS = 60_000;
-const MAX_TIMEOUT_MS = 2_147_000_000;
+import { useLiveQueue, type Snapshot } from "./use-live-queue";
 
 /**
- * Public thermometer. The server decides the state; the page only keeps it
- * honest over time: at `changesAt` the minutes disappear at once and the page
- * asks the server again. Returning to the tab, coming back online or restoring
- * the page also re-checks. Nothing here can renew the shop's report.
+ * Public thermometer (see useLiveQueue for how it stays current).
  * `compact` is one line for screens whose task is another (the booking).
  */
 export function QueueThermometer({ initial, compact = false }: { initial: Snapshot; compact?: boolean }) {
-  const [snapshot, setSnapshot] = useState(initial);
-  const [phase, setPhase] = useState<Phase>("live");
-  const [nowMs, setNowMs] = useState(() => Date.parse(initial.serverNow));
-  const anchor = useRef<TimeAnchor | null>(null);
-  const current = useRef(initial);
-  const inFlight = useRef(false);
-
-  const accept = useCallback((next: Snapshot) => {
-    anchor.current = { serverNowMs: Date.parse(next.serverNow), perfAtReceipt: performance.now(), dateAtReceipt: Date.now() };
-    current.current = next;
-    setSnapshot(next);
-    setNowMs(Date.parse(next.serverNow));
-    setPhase("live");
-  }, []);
-
-  const expired = useCallback(() => {
-    const a = anchor.current;
-    const changesAt = current.current.view.changesAt;
-    return a !== null && hasPassed(changesAt ? Date.parse(changesAt) : null, a, performance.now(), Date.now());
-  }, []);
-
-  const refresh = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    try {
-      const response = await fetch("/api/fila", { cache: "no-store", headers: { accept: "application/json" } });
-      const data = response.ok ? ((await response.json()) as PublicQueue) : null;
-      if (data?.status !== "ok") throw new Error("queue unavailable");
-      accept({ view: data.view, serverNow: data.serverNow });
-    } catch {
-      if (expired()) setPhase("failed");
-    } finally {
-      inFlight.current = false;
-    }
-  }, [accept, expired]);
-
-  const check = useCallback(() => {
-    const a = anchor.current;
-    if (a) setNowMs(estimatedServerNow(a, performance.now(), Date.now()));
-    if (expired()) {
-      setPhase((p) => (p === "failed" ? p : "checking"));
-      void refresh();
-    }
-  }, [expired, refresh]);
-
-  useEffect(() => {
-    anchor.current = { serverNowMs: Date.parse(initial.serverNow), perfAtReceipt: performance.now(), dateAtReceipt: Date.now() };
-  }, [initial.serverNow]);
-
-  // Exactly at changesAt (timers may be suspended in background tabs; the events below cover that).
-  useEffect(() => {
-    const a = anchor.current;
-    const changesAt = snapshot.view.changesAt;
-    if (!a || !changesAt) return;
-    const wait = Date.parse(changesAt) - estimatedServerNow(a, performance.now(), Date.now());
-    const timer = setTimeout(check, Math.min(Math.max(wait, 0) + 50, MAX_TIMEOUT_MS));
-    return () => clearTimeout(timer);
-  }, [snapshot, check]);
-
-  useEffect(() => {
-    const wake = () => {
-      check();
-      if (document.visibilityState === "visible") void refresh();
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") wake();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", wake);
-    window.addEventListener("pageshow", wake);
-    window.addEventListener("online", wake);
-    const tick = setInterval(check, CHECK_EVERY_MS);
-    const poll = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, POLL_EVERY_MS);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", wake);
-      window.removeEventListener("pageshow", wake);
-      window.removeEventListener("online", wake);
-      clearInterval(tick);
-      clearInterval(poll);
-    };
-  }, [check, refresh]);
-
-  const view = snapshot.view;
+  const { view, phase, nowMs } = useLiveQueue(initial);
   const live = phase === "live";
   const minutes = live && (view.state === "normal" || view.state === "full") ? view.waitMinutes : undefined;
   const label = live ? LABEL[view.state] : phase === "checking" ? "Atualizando…" : "Desatualizado";
@@ -121,14 +22,13 @@ export function QueueThermometer({ initial, compact = false }: { initial: Snapsh
   const updated = live && view.updatedAt && view.state !== "closed" ? describeUpdate(view.updatedAt, nowMs) : null;
 
   if (compact) {
+    // Figma "fila-linha": the queue in one line on the booking screens; state in words, the dot only repeats it.
+    const dot = !live ? "bg-muted" : view.state === "full" ? "bg-danger" : view.state === "normal" || view.state === "empty" ? "bg-success" : "bg-muted";
     return (
-      <div role="status" className={`flex items-center gap-3 rounded-ui border border-l-4 border-border bg-surface px-4 py-3 ${live ? EDGE[view.state] : "border-l-muted"}`}>
-        <QueueStateIcon state={live ? view.state : phase === "checking" ? "checking" : "stale"} />
-        <p>
-          <span className="text-muted">Fila agora: </span>
-          <strong className="font-semibold">{label}</strong>
-          {minutes !== undefined ? ` · cerca de ${minutes} min` : ""}
-        </p>
+      <div role="status" className="flex items-center gap-2 text-sm">
+        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+        <span className="flex-1 text-muted">Fila agora</span>
+        <strong className="font-semibold whitespace-nowrap">{minutes !== undefined ? `cerca de ${minutes} min` : label}</strong>
       </div>
     );
   }

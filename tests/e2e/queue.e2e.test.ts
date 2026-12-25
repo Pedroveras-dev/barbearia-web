@@ -64,14 +64,15 @@ describe("public queue thermometer over HTTP (production build)", () => {
     expect(home.body).toContain("situação da fila ainda estão em preparação");
   });
 
-  it("the home renders the state as text, with minutes only when allowed", async () => {
+  it("the home sign renders the state as text, with minutes only when allowed", async () => {
     const a = await get("/", { host: A });
-    expect(a.body).toContain("Fila agora");
-    expect(a.body).toContain("Fila normal");
-    expect(a.body).toMatch(/cerca de (<!-- -->)?25(<!-- -->)? min/);
+    expect(a.body).toContain("Fila e horários agora");
+    expect(a.body).toContain(">Aberto<");
+    expect(a.body).toMatch(/>25<\/span>/);
+    expect(a.body).toContain("min de espera");
     const b = await get("/", { host: B });
-    expect(b.body).toContain("Desatualizado");
-    expect(b.body).not.toMatch(/cerca de (<!-- -->)?\d+/);
+    expect(b.body).toContain("Sem informação recente");
+    expect(b.body).not.toContain("min de espera");
     expect(b.body).not.toContain("Fila cheia");
   });
 

@@ -1,6 +1,6 @@
 # Estado do trabalho — Barbearia Web
 
-Atualizado em: 20/12/2026 (America/Fortaleza): registro do que entrou na `main` de 12 a 17/12 (PRs 16 a 24) e dos PRs 25 e 26, ainda abertos. Levantamento por leitura do código, dos PRs e da CI; nenhum teste foi executado localmente nesta atualização. A meta de 30/11 passou sem a Fase 1 vendável: faltam a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
+Atualizado em: 25/12/2026 (America/Fortaleza): telas do Figma (Rodada 1), etapa 1, na branch `feat/figma-rodada-1`. Antes: registro do que entrou na `main` de 12 a 17/12 (PRs 16 a 24) e dos PRs 25 e 26, ainda abertos. Levantamento por leitura do código, dos PRs e da CI; nenhum teste foi executado localmente nesta atualização. A meta de 30/11 passou sem a Fase 1 vendável: faltam a Fase 0 (servidor, domínio, HTTPS, backup), o staging, os aceites e o piloto.
 Responsável pela próxima atualização: Jp. Quem está desenvolvendo no momento: **a confirmar** (ver "Equipe" abaixo).
 Decisões, regras e arquitetura adotadas: [`DECISOES.md`](DECISOES.md). Skills: [`SKILLS.md`](SKILLS.md).
 
@@ -31,6 +31,12 @@ Fases 0 a 5 concluídas: **não comprovado**.
 | Integração sem revisão: PRs 16 a 24 sem nenhum review | Aberto (20/12) | Pagamento, OAuth e 2FA estão na `main` sem revisão de segurança formal (P-T22) |
 
 ## Trabalho atual
+
+**25/12 — telas do Figma (Rodada 1), etapa 1: site público e reserva:** pedido de Jp ("integre essas telas e fluxo à barbearia atual"; D-J29). Branch `feat/figma-rodada-1`, a partir da `develop` `faa51dc`.
+- **Feito:** base (tokens, Archivo Narrow, IBM Plex Mono, botões, avisos, monograma, cabeçalho com "Entrar"), A1, C1 (abertura com foto, letreiro ao vivo, barra fixa, tabela de preços, "Cortes da casa", sobre, endereço e horário), C2, C3, C4–C8 (etapas, lista de preços, profissionais em linha, grade de horários, confirmação), C9–C11 (Sua reserva). Barbearia de demonstração "Riscado" por `npm run demo:riscado` (dados do Figma; barbeiros sem senha; sem WhatsApp, porque o número do Figma pode ser de alguém).
+- **Verificação local:** tipos e lint; unidade e integração 800 de 809 (as 8 de mídia que só falham no Windows e o teste instável de Argon2, que passa sozinho); HTTP 118/118; navegador 22/22 (axe, 360 px, alvos de 44 px); comparação lado a lado com o Figma de C1, C2, C3, C5 e do fluxo C6–C8.
+- **Não feito / diferente do Figma:** "Ver antes e depois" não aparece na demonstração (não há par de fotos); botão WhatsApp ausente sem número; rodapé diz "Site feito com" + `PLATFORM_NAME` (o Figma diz "Régua Certa"); as fotos de demonstração foram geradas por IA (o próprio Figma pede trocar antes de mostrar a clientes); "Link desta reserva" e a remarcação continuam na página da reserva, fora do Figma.
+- **Pendente:** etapa 2 (painel); decisão de Jp sobre os PRs 25 e 26 (o 26 contradiz o C4).
 
 **20/12 — auditoria e melhoria de UX/UI:** pedido de Jp. Branch `feat/ux-revisao`, a partir de `docs/registro-dezembro`. **Integrada na `develop` pelo PR 27** (Jp, 21/12; `27a2376`), com CI verde no PR; levou junto o registro de dezembro. **Ainda não está na `main`.** Nenhuma migration, regra de negócio ou permissão mudou.
 

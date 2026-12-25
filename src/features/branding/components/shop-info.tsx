@@ -1,54 +1,51 @@
-import { buttonClasses } from "@/components/ui/button";
-
 import type { ShopInfo as ShopInfoData } from "../server/shop-info";
 
 /**
- * Address, contact and weekly hours of the shop selected by the host. Each
- * block appears only when it has real data; with nothing configured the whole
- * section is omitted (no placeholder address or phone).
+ * Address, contact and weekly hours (Figma C1 "endereco-contato-horario").
+ * Each row appears only with real data; with nothing configured the whole
+ * block is omitted (no placeholder address or phone). The address's second
+ * line is what follows " — " in the stored address.
  */
 const TODAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/Fortaleza", weekday: "short" });
 
 export function ShopInfo({ info, now }: { info: ShopInfoData | null; now: Date }) {
   if (!info || (!info.address && info.contacts.length === 0 && !info.hours)) return null;
   const today = TODAY.format(now).toLowerCase();
+  const [street, area] = splitAddress(info.address);
   return (
-    <section aria-labelledby="informacoes" className="flex flex-col gap-8">
-      <h2 id="informacoes" className="text-title font-semibold">
-        {heading(info)}
-      </h2>
-
-      {info.address || info.contacts.length > 0 ? (
-        <div className="flex flex-col gap-4">
-          {info.address ? <address className="max-w-prose text-lead not-italic">{info.address}</address> : null}
-          {info.contacts.length > 0 ? (
-            <ul className="flex flex-wrap gap-3">
-              {info.contacts.map((contact) => (
-                <li key={contact.kind}>
-                  <a href={contact.href} className={buttonClasses("secondary")}>
-                    <span>{contact.label}</span>
-                    <span className="font-normal">{contact.display}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+    <section aria-label="Endereço, contato e horário" className="flex flex-col border-t border-border">
+      {street ? (
+        <div className="flex gap-4 border-b border-border py-3.5">
+          <h2 className="w-[4.5rem] shrink-0 text-sm text-muted">Endereço</h2>
+          <address className="flex min-w-0 flex-1 flex-col gap-0.5 not-italic">
+            <span className="text-base">{street}</span>
+            {area ? <span className="text-sm text-muted">{area}</span> : null}
+          </address>
         </div>
       ) : null}
+      {info.contacts.map((contact) => (
+        <a key={contact.kind} href={contact.href} target={contact.kind === "whatsapp" ? "_blank" : undefined} rel={contact.kind === "whatsapp" ? "noopener noreferrer" : undefined} className="flex gap-4 border-b border-border py-3.5">
+          <span className="w-[4.5rem] shrink-0 text-sm text-muted">Contato</span>
+          <span className="min-w-0 flex-1 text-base">
+            {contact.label} {contact.display}
+            {contact.kind === "whatsapp" ? <span className="sr-only"> (abre o WhatsApp)</span> : null}
+          </span>
+        </a>
+      ))}
 
       {info.hours ? (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-lg font-semibold">Horário de funcionamento</h3>
-          <dl className="flex max-w-md flex-col">
+        <div className="flex flex-col gap-2 pt-5">
+          <h2 className="text-title-3 font-semibold">Horário de funcionamento</h2>
+          <dl className="flex flex-col">
             {info.hours.map((day) => {
               const current = day.day === today;
               return (
-                <div key={day.day} className={`flex justify-between gap-4 border-b border-border py-2.5 last:border-b-0 ${current ? "font-semibold" : ""}`}>
-                  <dt className={`whitespace-nowrap ${current ? "text-foreground" : "text-muted"}`}>
+                <div key={day.day} className="flex items-start gap-3 border-b border-border py-2.5 last:border-b-0">
+                  <dt className={`flex flex-1 items-center gap-2 whitespace-nowrap ${current ? "font-semibold text-foreground" : "text-muted"}`}>
                     {day.label}
-                    {current ? <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-sm">hoje</span> : null}
+                    {current ? <span className="rounded-full bg-surface px-2 py-0.5 text-sm font-normal text-foreground">hoje</span> : null}
                   </dt>
-                  <dd className="flex flex-col items-end text-right tabular-nums">
+                  <dd className={`flex flex-col items-end text-right whitespace-nowrap tabular-nums ${current ? "font-semibold" : ""}`}>
                     {day.text.split(" e ").map((part) => (
                       <span key={part}>{part}</span>
                     ))}
@@ -64,11 +61,17 @@ export function ShopInfo({ info, now }: { info: ShopInfoData | null; now: Date }
   );
 }
 
-/** Names only what the section really shows, e.g. "Endereço e horário". */
-function heading(info: ShopInfoData): string {
-  const parts = [info.address ? "endereço" : null, info.contacts.length > 0 ? "contato" : null, info.hours ? "horário" : null].filter(
-    (part): part is string => part !== null,
-  );
-  const text = parts.length === 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** "Rua X, 123 — Aldeota, Fortaleza/CE" → ["Rua X, 123", "Aldeota, Fortaleza/CE"]. */
+export function splitAddress(address: string | null): [string | null, string | null] {
+  if (!address) return [null, null];
+  const [street, ...rest] = address.split(" — ");
+  return [street?.trim() || null, rest.join(" — ").trim() || null];
+}
+
+/** Footer line of the inner pages (Figma C2 "footer"): "Rua X, 123 · Aldeota". */
+export function addressLine(address: string | undefined): string | null {
+  const [street, area] = splitAddress(address ?? null);
+  if (!street) return null;
+  const district = area?.split(",")[0]?.trim();
+  return district ? `${street} · ${district}` : street;
 }

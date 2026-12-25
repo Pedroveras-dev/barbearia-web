@@ -46,3 +46,15 @@ describe("parseContentStrict (operator input, T11 fields)", () => {
     if (!result.ok) expect(result.issues).toEqual(expect.arrayContaining(["content.whatsapp", "content.phone", "content.demo"]));
   });
 });
+
+describe("demoArt (Figma prototype art, demonstration shops only)", () => {
+  it("keeps a known art only together with demo: true", () => {
+    expect(resolveContent({ demo: true, demoArt: "riscado" })).toEqual({ demo: true, demoArt: "riscado" });
+    expect(resolveContent({ demoArt: "riscado" })).toEqual({});
+    expect(resolveContent({ demo: true, demoArt: "outra" })).toEqual({ demo: true });
+  });
+  it("refuses demoArt without demo in operator input", () => {
+    expect(parseContentStrict({ demoArt: "riscado" }).ok).toBe(false);
+    expect(parseContentStrict({ demo: true, demoArt: "riscado" }).ok).toBe(true);
+  });
+});

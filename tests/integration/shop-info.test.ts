@@ -56,7 +56,7 @@ describe("public shop info (real PostgreSQL)", () => {
     const a = await shopWithOwner("a");
     await configure("b", B_CONTACT, "sempre-aberta");
 
-    expect(await loadShopInfo(a.id)).toEqual({ address: null, contacts: [], hours: null, demo: false });
+    expect(await loadShopInfo(a.id)).toEqual({ address: null, contacts: [], hours: null, schedule: null, demo: false });
   });
 
   it("changing B's info and hours does not change A's", async () => {

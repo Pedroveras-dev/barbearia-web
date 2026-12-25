@@ -161,15 +161,20 @@ export function tenantDb(shopId: ShopId, executor?: Executor) {
         return row ?? null;
       },
 
-      /** Categories with at least one published haircut, ordered by label (one label per slug). */
+      /**
+       * Categories with at least one published haircut (one label per slug), in
+       * the order of the shop's own list (first haircut's position), then label:
+       * the filter reads like the vitrine below it (Figma C2).
+       */
       async publishedCategories(): Promise<StoredCategory[]> {
         const label = sql<string>`min(${haircuts.categoryLabel})`;
+        const first = sql<number>`min(${haircuts.position})`;
         const rows = await db
           .select({ slug: haircuts.categorySlug, label, count: count() })
           .from(haircuts)
           .where(and(published, isNotNull(haircuts.categorySlug)))
           .groupBy(haircuts.categorySlug)
-          .orderBy(asc(label), asc(haircuts.categorySlug));
+          .orderBy(asc(first), asc(label), asc(haircuts.categorySlug));
         return rows.flatMap((row) => (row.slug === null ? [] : [{ slug: row.slug, label: row.label, count: row.count }]));
       },
 

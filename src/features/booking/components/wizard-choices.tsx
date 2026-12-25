@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 
 import type { BarberChoice } from "../server/public";
+import { PriceLine } from "./price-table";
 
 export type ServiceOption = { serviceId: string; name: string; duration: string; price: string; from: boolean };
 
@@ -21,26 +22,23 @@ export function uniqueServices(barbers: BarberChoice[]): ServiceOption[] {
   return [...byId.values()].map((v) => v.option);
 }
 
-const card = (on: boolean) =>
-  `flex min-h-16 w-full items-center justify-between gap-4 rounded-card border-2 px-4 py-3 text-left ${on ? "border-primary bg-surface" : "border-border bg-background hover:border-foreground"}`;
+/** "R$ 45,00" → "45"; "R$ 42,50" → "42,50" (the wall price of the Figma "preco" line). */
+const wall = (price: string) => price.replace(/^R\$\s*/, "").replace(/,00$/, "");
 
 type Heading = RefObject<HTMLHeadingElement | null>;
 
+/** Figma C5 "Serviço": the price list itself, one tap per line (no cards). */
 export function ServiceStep({ headingRef, services, selected, onChoose }: { headingRef: Heading; services: ServiceOption[]; selected: string | null; onChoose: (id: string) => void }) {
   return (
-    <section aria-labelledby="passo-servico" className="flex flex-col gap-4">
-      <h2 id="passo-servico" ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
+    <section aria-labelledby="passo-servico" data-step="" className="flex flex-col gap-4">
+      <h2 id="passo-servico" ref={headingRef} tabIndex={-1} className="text-title-3 font-semibold outline-none">
         Escolha o serviço
       </h2>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col">
         {services.map((s) => (
           <li key={s.serviceId}>
-            <button type="button" aria-pressed={selected === s.serviceId} onClick={() => onChoose(s.serviceId)} className={card(selected === s.serviceId)}>
-              <span className="flex flex-col">
-                <span className="font-semibold">{s.name}</span>
-                <span className="text-sm text-muted">{s.duration}</span>
-              </span>
-              <span className="font-semibold tabular-nums">{s.from ? `a partir de ${s.price}` : s.price}</span>
+            <button type="button" aria-pressed={selected === s.serviceId} onClick={() => onChoose(s.serviceId)} className="block min-h-14 w-full text-left">
+              <PriceLine name={s.name} price={wall(s.price)} detail={s.from ? `${s.duration} · a partir de` : s.duration} className="py-3.5" />
             </button>
           </li>
         ))}
@@ -49,25 +47,27 @@ export function ServiceStep({ headingRef, services, selected, onChoose }: { head
   );
 }
 
+/** Figma C6 "Profissional": a line per barber with the price, divider below; the chosen one gets a 2 px divider. */
 export function BarberStep({ headingRef, barbers, serviceId, selected, onChoose }: { headingRef: Heading; barbers: BarberChoice[]; serviceId: string; selected: string | null; onChoose: (b: BarberChoice) => void }) {
   return (
-    <section aria-labelledby="passo-profissional" className="flex flex-col gap-4">
-      <h2 id="passo-profissional" ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
+    <section aria-labelledby="passo-profissional" data-step="" className="flex flex-col gap-4">
+      <h2 id="passo-profissional" ref={headingRef} tabIndex={-1} className="text-title-3 font-semibold outline-none">
         Escolha o profissional
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="flex flex-col">
         {barbers.map((b) => {
           const offer = b.services.find((s) => s.serviceId === serviceId);
+          const on = selected === b.barberId;
           return (
             <li key={b.barberId}>
-              <button type="button" aria-pressed={selected === b.barberId} onClick={() => onChoose(b)} className={card(selected === b.barberId)}>
-                <span className="flex items-center gap-3">
-                  <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-primary font-semibold text-on-primary">
-                    {b.name.trim().charAt(0).toUpperCase()}
-                  </span>
-                  <span className="font-semibold">{b.name}</span>
-                </span>
-                {offer ? <span className="font-semibold tabular-nums">{offer.price}</span> : null}
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChoose(b)}
+                className={`flex min-h-[72px] w-full items-center gap-3 py-5 text-left text-base font-semibold ${on ? "border-b-2 border-foreground" : "border-b border-border"}`}
+              >
+                <span className="min-w-0 flex-1">{b.name}</span>
+                {offer ? <span className="whitespace-nowrap tabular-nums">{offer.price}</span> : null}
               </button>
             </li>
           );

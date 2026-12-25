@@ -164,7 +164,7 @@ describe("public haircut catalog over HTTP (production build)", () => {
   it("the home shows the vitrine section with a link to /cortes and no 'em preparação' for the vitrine", async () => {
     const a = await get("/", { host: A });
     expect(a.body).toContain('id="cortes"');
-    expect(a.body).toMatch(/<a[^>]*href="\/cortes"[^>]*>Ver todos os/);
+    expect(a.body).toMatch(/<a[^>]*href="\/cortes"[^>]*>Ver os/);
     expect(a.body).toContain("Degradê Navalhado A");
     expect(a.body).not.toContain("A vitrine de cortes ainda está em preparação");
     expectNone(a.body, B_CUTS);

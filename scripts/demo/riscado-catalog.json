@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "degrade-baixo",
+    "name": "Degradê baixo",
+    "description": "Laterais bem curtas subindo aos poucos até o topo, que fica com volume. Visual alinhado que dura umas 3 semanas.",
+    "category": "Degradê",
+    "status": "published",
+    "position": 10,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-degrade-baixo",
+        "alt": "Degradê baixo: laterais bem curtas subindo aos poucos e topo com volume."
+      }
+    ]
+  },
+  {
+    "slug": "degrade-navalhado",
+    "name": "Degradê navalhado",
+    "description": "Acabamento na navalha nas laterais e na nuca, contorno marcado.",
+    "category": "Degradê",
+    "status": "published",
+    "position": 20,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-degrade-navalhado",
+        "alt": "Degradê navalhado: laterais e nuca na navalha, contorno marcado."
+      }
+    ]
+  },
+  {
+    "slug": "social-classico",
+    "name": "Social clássico",
+    "description": "Corte na tesoura, discreto e alinhado para o dia a dia.",
+    "category": "Social",
+    "status": "published",
+    "position": 30,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-social-classico",
+        "alt": "Social clássico: corte na tesoura, discreto e alinhado."
+      }
+    ]
+  },
+  {
+    "slug": "social-com-risca",
+    "name": "Social com risca",
+    "description": "Clássico com risca lateral desenhada na máquina.",
+    "category": "Social",
+    "status": "published",
+    "position": 40,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-social-classico",
+        "alt": "Social com risca lateral desenhada na máquina."
+      }
+    ]
+  },
+  {
+    "slug": "buzz-cut",
+    "name": "Buzz cut",
+    "description": "Tudo na máquina, mesma altura, prático e sem manutenção.",
+    "category": "Curto",
+    "status": "published",
+    "position": 50,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-buzz-cut",
+        "alt": "Buzz cut: cabelo todo na máquina, na mesma altura."
+      }
+    ]
+  },
+  {
+    "slug": "barba-completa",
+    "name": "Barba completa",
+    "description": "Modelagem, contorno na navalha e toalha quente.",
+    "category": "Barba",
+    "status": "published",
+    "position": 60,
+    "photos": [
+      {
+        "kind": "cover",
+        "asset": "demo:foto-barba-completa",
+        "alt": "Barba completa: modelada, com contorno na navalha."
+      }
+    ]
+  }
+]

@@ -106,7 +106,11 @@ test("visitante reserva em /reservar e vê a reserva no link privado", async ({ 
   if (await page.getByText("Não há horários livres neste dia").isVisible()) {
     await page.getByRole("list", { name: "Dia" }).getByRole("button").nth(1).click();
   }
-  // The first free time comes selected on the wheel.
+  // Figma C7: the day's times as a grid; nothing is chosen until the customer taps one.
+  await expect(wheel.getByRole("radio").first()).not.toBeChecked();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Escolha um horário livre para continuar.")).toBeVisible();
+  await wheel.locator("label").first().click();
   await expect(wheel.getByRole("radio").first()).toBeChecked();
   expect(apiCalls.length, "horários buscados pela rota leve").toBeGreaterThan(0);
   expect(new URL(page.url()).pathname).toBe(new URL(before).pathname); // no page change, only the URL query

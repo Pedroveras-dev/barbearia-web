@@ -1,6 +1,6 @@
 import "server-only";
 
-import { availableStarts } from "@/server/agenda/availability";
+import { dayGrid } from "@/server/agenda/availability";
 import { resolveAgendaConfig, resolveBarberHours, type AgendaConfig } from "@/server/agenda/policy";
 import { addDays, isLocalDate, localDateOf, zonedInstant, type LocalDate } from "@/server/agenda/time";
 import type { ShopId } from "@/server/db/shop-id";
@@ -18,7 +18,13 @@ export type BookingContext = {
   /** Pix deposit required: a valid payment policy AND a connected payment account (Fase 3). */
   deposit: PaymentPolicy | null;
   offers: PublicOffer[];
+  /** Service ids in the shop's own order (position, then name), for lists that merge barbers. */
+  serviceOrder?: string[];
+  /** Weekdays (0 = Sunday) on which at least one bookable barber works; days off are not offered. */
+  openWeekdays?: number[];
 };
+
+const WEEKDAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 
 /**
  * Loads the bookable offer of a shop. Null when the agenda is not configured
@@ -41,7 +47,13 @@ export async function loadBookingContext(shopId: ShopId, paymentsReady: boolean)
         .map((o) => ({ serviceId: o.serviceId, name: o.serviceName, priceCents: o.priceCents, durationMinutes: o.durationMinutes, bufferMinutes: o.bufferMinutes })),
     }))
     .filter((b) => b.services.length > 0);
-  return { config, deposit: policy, offers: list };
+  const working = new Set(list.map((b) => b.barberId));
+  const openWeekdays = new Set<number>();
+  for (const barber of barbers) {
+    const hours = working.has(barber.userId) ? resolveBarberHours(barber.hours) : null;
+    if (hours) for (const [day, intervals] of Object.entries(hours)) if (intervals.length > 0) openWeekdays.add(WEEKDAY_INDEX[day] ?? -1);
+  }
+  return { config, deposit: policy, offers: list, serviceOrder: [...new Set(offers.map((o) => o.serviceId))], openWeekdays: [...openWeekdays] };
 }
 
 export const leadFor = (context: BookingContext) => (context.deposit ? pixLeadMinutes(context.deposit, context.config.minLeadMinutes) : context.config.minLeadMinutes);
@@ -62,6 +74,12 @@ export function isBookableDate(config: AgendaConfig, date: string, now: Date): d
  * chosen start when the booking is written.
  */
 export async function loadSlots(shopId: ShopId, context: BookingContext, barberId: string, serviceId: string, date: string, now: Date, leadMinutes = leadFor(context)): Promise<Date[] | null> {
+  const grid = await loadSlotGrid(shopId, context, barberId, serviceId, date, now, leadMinutes);
+  return grid ? grid.filter((slot) => slot.free).map((slot) => slot.startsAt) : null;
+}
+
+/** The whole grid of the day, free and taken starts (the booking page shows taken ones crossed out). */
+export async function loadSlotGrid(shopId: ShopId, context: BookingContext, barberId: string, serviceId: string, date: string, now: Date, leadMinutes = leadFor(context)): Promise<{ startsAt: Date; free: boolean }[] | null> {
   if (!isBookableDate(context.config, date, now)) return null;
   const offer = context.offers.find((o) => o.barberId === barberId)?.services.find((s) => s.serviceId === serviceId);
   if (!offer) return null;
@@ -71,7 +89,7 @@ export async function loadSlots(shopId: ShopId, context: BookingContext, barberI
   const from = zonedInstant(date, 0);
   const to = zonedInstant(date, 24 * 60 + 8 * 60); // margin past midnight for long services
   const [timeOff, busy] = await Promise.all([db.agenda.listTimeOff(from, to, barberId), db.booking.busy(from, to)]);
-  return availableStarts({
+  return dayGrid({
     date,
     hours: resolveBarberHours(barber.hours),
     timeOff,
