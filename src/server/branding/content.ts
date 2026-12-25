@@ -19,7 +19,16 @@ export type ShopContent = {
   phone?: string;
   /** Fictitious demonstration shop: pages show "dados fictícios". */
   demo?: boolean;
+  /**
+   * Bundled art of a demonstration shop (opening photo, symbol and wordmark of the Figma prototype
+   * "Barbearia Web — Protótipo Rodada 1"). Only kept together with `demo: true`; real shops use
+   * their uploaded logo.
+   */
+  demoArt?: DemoArt;
 };
+
+export const DEMO_ARTS = ["riscado"] as const;
+export type DemoArt = (typeof DEMO_ARTS)[number];
 
 type TextKey = "tagline" | "about" | "neighborhood" | "address";
 const LIMITS: Record<TextKey, number> = { tagline: 120, about: 500, neighborhood: 60, address: 160 };
@@ -40,7 +49,10 @@ export function resolveContent(raw: unknown): ShopContent {
     const value = input[key];
     if (typeof value === "string" && BR_PHONE_DIGITS.test(value)) content[key] = value;
   }
-  if (input.demo === true) content.demo = true;
+  if (input.demo === true) {
+    content.demo = true;
+    if ((DEMO_ARTS as readonly unknown[]).includes(input.demoArt)) content.demoArt = input.demoArt as DemoArt;
+  }
   return content;
 }
 
@@ -54,8 +66,10 @@ const strictSchema = z
     whatsapp: z.string().regex(BR_PHONE_DIGITS).optional(),
     phone: z.string().regex(BR_PHONE_DIGITS).optional(),
     demo: z.boolean().optional(),
+    demoArt: z.enum(DEMO_ARTS).optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => value.demoArt === undefined || value.demo === true, { path: ["demoArt"], message: "only for demo shops" });
 
 /** Operator input: rejected when invalid instead of silently trimmed. */
 export function parseContentStrict(raw: unknown): { ok: true; content: ShopContent } | { ok: false; issues: string[] } {

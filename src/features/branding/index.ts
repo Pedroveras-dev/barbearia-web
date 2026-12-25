@@ -11,3 +11,6 @@ export { ShopInfo } from "./components/shop-info";
 export { loadShopInfo, type ShopInfo as ShopInfoData } from "./server/shop-info";
 export { ShopProfileEditor } from "./components/shop-profile-editor";
 export { loadProfileValues } from "./server/profile-values";
+export { ShopOpening } from "./components/shop-opening";
+export { getShopContent } from "./server/shop-branding";
+export { addressLine, splitAddress } from "./components/shop-info";

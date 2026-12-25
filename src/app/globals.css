@@ -21,6 +21,19 @@
   --bw-focus: #1c1f23;
   --bw-radius: 0.5rem;
   --bw-radius-lg: 0.75rem;
+  /* Figma (Design System → Cores base / Cor da barbearia): the live sign's background is
+     derived from the shop color per shop (ThemeScope); its secondary text is the same for all. */
+  --bw-sign: #16181b;
+  --bw-sign-muted: #b8c4bd;
+  /* Figma notice / queue state pairs (Design System → notice). */
+  --bw-info-bg: #e8eef5;
+  --bw-info-fg: #1e3a5f;
+  --bw-alert-bg: #fbefd9;
+  --bw-alert-fg: #8a4a06;
+  --bw-error-bg: #fbeaea;
+  --bw-error-fg: #9b1c1c;
+  --bw-success-bg: #e6f2ea;
+  --bw-success-fg: #1e6b43;
 }
 
 @theme inline {
@@ -35,11 +48,23 @@
   --color-success: var(--bw-success);
   --color-danger: var(--bw-danger);
   --color-focus: var(--bw-focus);
+  --color-sign: var(--bw-sign);
+  --color-sign-muted: var(--bw-sign-muted);
+  --color-info-bg: var(--bw-info-bg);
+  --color-info-fg: var(--bw-info-fg);
+  --color-alert-bg: var(--bw-alert-bg);
+  --color-alert-fg: var(--bw-alert-fg);
+  --color-error-bg: var(--bw-error-bg);
+  --color-error-fg: var(--bw-error-fg);
+  --color-success-bg: var(--bw-success-bg);
+  --color-success-fg: var(--bw-success-fg);
 
   --radius-ui: var(--bw-radius);
   --radius-card: var(--bw-radius-lg);
 
   --font-sans: var(--font-outfit);
+  --font-urbano: var(--font-archivo-narrow);
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Type scale (mobile first; display grows on wide screens via utilities). */
   --text-display: 2.75rem;
@@ -50,6 +75,39 @@
   --text-title--letter-spacing: -0.015em;
   --text-lead: 1.1875rem;
   --text-lead--line-height: 1.5;
+
+  /* Figma text styles (Design System → Tipografia). */
+  --text-urbano-display: 3.5rem; /* Display/Urbano 56/52 */
+  --text-urbano-display--line-height: 3.25rem;
+  --text-urbano-title: 1.875rem; /* Título/Urbano 30/32, -0.5% */
+  --text-urbano-title--line-height: 2rem;
+  --text-urbano-title--letter-spacing: -0.005em;
+  --text-sign-number: 4rem; /* Número/Letreiro 64/56, -2% */
+  --text-sign-number--line-height: 3.5rem;
+  --text-sign-number--letter-spacing: -0.02em;
+  --text-title-1: 1.75rem; /* Title 1 28/32 */
+  --text-title-1--line-height: 2rem;
+  --text-title-2: 1.375rem; /* Title 2 22/28 */
+  --text-title-2--line-height: 1.75rem;
+  --text-title-3: 1.1875rem; /* Title 3 19/28 */
+  --text-title-3--line-height: 1.75rem;
+  --text-lead-figma: 1.1875rem; /* Lead 19/28 */
+  --text-lead-figma--line-height: 1.75rem;
+}
+
+/* Figma: numbers are always tabular. */
+.font-urbano {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Figma (Movimento): button press scale(0.97), 160 ms; reduced motion keeps opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-press]:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  [data-press] {
+    transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), filter 160ms;
+  }
 }
 
 body {
@@ -64,7 +122,7 @@ body {
 
 /* The only ornament: a thin solid line in the shop's own color (decorative). */
 .bw-brand-line {
-  height: 0.1875rem;
+  height: 0.25rem; /* Figma top-bar accent-line: 4 px */
   background: var(--bw-primary);
 }
 
@@ -117,4 +175,38 @@ body {
 @keyframes bw-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Figma (Movimento): the sign's big number changes with a 6 px slide + fade in 200 ms;
+   the fixed actions slide in; reduced motion keeps opacity only. */
+@keyframes bw-sign-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes bw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-sign-number] {
+    animation: bw-sign-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  [data-step] {
+    animation: bw-step-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sign-number],
+  [data-step] {
+    animation: bw-fade-in 200ms linear both;
+  }
+}
+@keyframes bw-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
 }

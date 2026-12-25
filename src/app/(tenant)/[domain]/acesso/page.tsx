@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LoadingFallback } from "@/components/ui/loading-fallback";
-import { AccessChoice, getShopBranding, ShopFooter, ShopHeader } from "@/features/branding";
+import { AccessChoice, getShopBranding, ShopFooter, ShopHeader, StaffEntry } from "@/features/branding";
 import { getCurrentShop } from "@/features/shops";
 import { buildMetadata } from "@/server/seo";
 
@@ -25,9 +25,12 @@ async function Access({ params }: Pick<PageProps<"/[domain]/acesso">, "params">)
 
   return (
     <>
-      <ShopHeader back={{ href: "/", label: "Voltar para o início" }} name={shop.name} monogram={theme.monogram} shopId={shop.id} />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 py-10 sm:py-16">
-        <h1 className="text-title font-semibold">Como você quer entrar?</h1>
+      <ShopHeader name={shop.name} monogram={theme.monogram} shopId={shop.id}>
+        <StaffEntry />
+      </ShopHeader>
+      {/* Figma A1: main pt 40, pb 48, px 16, gap 32. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-10 pb-12">
+        <h1 className="font-urbano text-urbano-title font-bold">Como você quer entrar?</h1>
         <AccessChoice />
       </main>
       <ShopFooter name={shop.name} />
